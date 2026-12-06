@@ -808,6 +808,58 @@ void main() {
       expect(find.text('Filter'), findsOneWidget);
     });
 
+    group('my tasting', () {
+      Finder editButton() => find.text('Edit');
+
+      Future<int> open(WidgetTester tester, Coffee coffee) async {
+        late int id;
+        await _pumpApp(tester, seed: (r) async => id = await r.saveCoffee(coffee));
+        appRouter.go('/coffee/$id');
+        await _settle(tester);
+        return id;
+      }
+
+      testWidgets('not tasted: stars to rate and Add tasting notes', (tester) async {
+        await open(tester, Coffee(name: 'Solo'));
+        expect(find.text('How did you find it?'), findsOneWidget);
+        expect(find.text('Add tasting notes'), findsOneWidget);
+        expect(editButton(), findsNothing);
+      });
+
+      testWidgets('stars alone keep Add tasting notes and stay editable', (tester) async {
+        final id = await open(tester, Coffee(name: 'Solo', rating: 4));
+        expect(find.text('Add tasting notes'), findsOneWidget);
+        expect(editButton(), findsNothing);
+        final input = tester.widget<RatingInput>(find.byType(RatingInput));
+        expect(input.value, 4);
+        // Changing the stars saves at once, and the button stays.
+        input.onChanged(3);
+        await _settle(tester);
+        final repo = ProviderScope.containerOf(tester.element(find.byType(RatingInput)))
+            .read(repositoryProvider);
+        expect((await tester.runAsync(() => repo.getCoffee(id)))!.rating, 3);
+        expect(find.text('Add tasting notes'), findsOneWidget);
+      });
+
+      testWidgets('would-buy-again alone no longer leaves an empty card', (tester) async {
+        await open(tester, Coffee(name: 'Solo', wouldBuyAgain: true));
+        expect(find.text('Would buy again'), findsOneWidget); // the chip
+        expect(find.text('How did you find it?'), findsOneWidget);
+        expect(find.text('Add tasting notes'), findsOneWidget);
+        expect(editButton(), findsNothing);
+      });
+
+      testWidgets('with notes, the card shows them and Edit replaces the button',
+          (tester) async {
+        await open(tester, Coffee(name: 'Solo', rating: 4.5, acidity: 4,
+            personalNotes: 'Very fruity'));
+        expect(find.text('Very fruity'), findsOneWidget);
+        expect(find.text('4.5'), findsOneWidget);
+        expect(find.text('Add tasting notes'), findsNothing);
+        expect(editButton(), findsOneWidget);
+      });
+    });
+
     testWidgets('a new bag starts from the last one and saves with quick picks', (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
