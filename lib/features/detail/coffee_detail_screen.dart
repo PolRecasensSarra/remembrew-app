@@ -13,6 +13,7 @@ import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
 import '../common/moka_pot_icon.dart';
+import '../common/two_column_masonry.dart';
 import '../edit/tile_pickers.dart';
 import 'recipes_section.dart';
 import 'tasting_screen.dart';
@@ -513,26 +514,13 @@ class _SpecGrid extends StatelessWidget {
     return _grid(context, specs);
   }
 
-  /// Two cards per row. Both cards of a row share the height of the taller
-  /// one, so a value that wraps never leaves a gap beside its neighbour.
+  /// Two columns of cards, each as tall as its own text. A card goes under
+  /// the shorter column, so a value that wraps never leaves a gap.
   Widget _grid(BuildContext context, List<(IconData, String, String?)> specs) {
-    const gap = 12.0;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < specs.length; i += 2) ...[
-        if (i > 0) const SizedBox(height: gap),
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: _SpecCard(spec: specs[i])),
-            const SizedBox(width: gap),
-            Expanded(
-              child: i + 1 < specs.length
-                  ? _SpecCard(spec: specs[i + 1])
-                  : const SizedBox.shrink(),
-            ),
-          ]),
-        ),
-      ],
-    ]);
+    return TwoColumnMasonry(
+      spacing: 12,
+      children: [for (final s in specs) _SpecCard(spec: s)],
+    );
   }
 }
 
