@@ -605,6 +605,42 @@ void main() {
       expect(find.text('Guji'), findsOneWidget);
     });
 
+    testWidgets('spec cards keep their own height and pack into two columns', (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Chiapas', arabicaPercent: 100, origins: [
+          Origin(
+            countryCode: 'MX',
+            region: 'Chiapas (Sierra Madre)',
+            altitudeMin: 1400,
+            process: ProcessMethod.washed,
+            varieties: 'Bourbon, Typica, Caturra',
+            producer: 'Comunidades La Soledad y Aguas Calientes (EthicHub)',
+          ),
+        ]));
+      });
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      Rect box(String label) => tester.getRect(find.byKey(ValueKey('spec-$label')));
+      // Each card is as tall as its own text: no stretching to a neighbour.
+      expect(box('Origin').height, lessThan(box('Region').height));
+      expect(box('Variety').height, lessThan(box('Producer').height));
+      // Two columns of equal width, 12 px apart, starting on the same line.
+      expect(box('Origin').top, box('Region').top);
+      expect(box('Origin').width, box('Region').width);
+      expect(box('Region').left - box('Origin').right, 12);
+      // Every card sits 12 px under the one above it in its column, with
+      // the next card going to whichever column is shorter.
+      final left = [for (final l in ['Origin', 'Altitude', 'Variety', 'Arabica']) box(l)];
+      final right = [for (final l in ['Region', 'Process', 'Producer']) box(l)];
+      for (final column in [left, right]) {
+        for (var i = 1; i < column.length; i++) {
+          expect(column[i].left, column[0].left);
+          expect(column[i].top - column[i - 1].bottom, 12);
+        }
+      }
+    });
+
     testWidgets('a new bag starts from the last one and saves with quick picks', (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {

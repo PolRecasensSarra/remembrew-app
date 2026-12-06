@@ -13,6 +13,7 @@ import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
 import '../common/moka_pot_icon.dart';
+import '../common/two_column_masonry.dart';
 import '../edit/tile_pickers.dart';
 import 'recipes_section.dart';
 import 'tasting_screen.dart';
@@ -513,46 +514,51 @@ class _SpecGrid extends StatelessWidget {
     return _grid(context, specs);
   }
 
+  /// Two columns of cards, each as tall as its own text. A card goes under
+  /// the shorter column, so a value that wraps never leaves a gap.
   Widget _grid(BuildContext context, List<(IconData, String, String?)> specs) {
-    return LayoutBuilder(builder: (context, box) {
-      final w = (box.maxWidth - 12) / 2;
-      return Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          for (final s in specs)
-            SizedBox(
-              width: w,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Icon(s.$1, size: 16, color: Theme.of(context).colorScheme.primary),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(s.$2.toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelSmall),
-                        ),
-                      ]),
-                      const SizedBox(height: 6),
-                      Text(s.$3!,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
+    return TwoColumnMasonry(
+      spacing: 12,
+      children: [for (final s in specs) _SpecCard(spec: s)],
+    );
+  }
+}
+
+/// One detail of the origin grid: an icon and label above the value.
+class _SpecCard extends StatelessWidget {
+  const _SpecCard({required this.spec});
+  final (IconData, String, String?) spec;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label, value) = spec;
+    return Card(
+      key: ValueKey('spec-$label'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall),
               ),
-            ),
-        ],
-      );
-    });
+            ]),
+            const SizedBox(height: 6),
+            Text(value!,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
   }
 }
 
