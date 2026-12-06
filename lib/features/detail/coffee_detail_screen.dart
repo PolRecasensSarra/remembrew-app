@@ -190,11 +190,26 @@ class _DetailView extends ConsumerWidget {
                 const SectionLabel('Origin & process'),
                 _SpecGrid(coffee: c),
 
+                // ------------------------------------------- recommended for
+                // Every roaster says what a coffee is for ("Good for",
+                // "Uso recomendado"); only a few give a light-to-dark level,
+                // so the use comes first and the roast level after it.
+                if (c.bestFor.isNotEmpty) ...[
+                  const SectionLabel('Recommended for'),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final b in BrewTarget.values)
+                        if (c.bestFor.contains(b)) _BestForTile(target: b),
+                    ],
+                  ),
+                ],
+
                 // ---------------------------------------------------- roast
-                // What the roast is for, then how dark, then the methods.
-                if (c.roastLevel != null || c.bestFor.isNotEmpty) ...[
+                if (c.roastLevel != null) ...[
                   const SectionLabel('Roast'),
-                  _RoastSection(coffee: c),
+                  RoastBar(level: c.roastLevel, height: 10, showLabels: true),
                 ],
 
                 // ------------------------------------------------- tasting
@@ -617,52 +632,6 @@ class _OriginComponentTile extends StatelessWidget {
         ]),
       ),
     );
-  }
-}
-
-/// The roast as specialty roasters label it: what it is developed for
-/// (filter, espresso or omni) as the headline, the light-to-dark bar only
-/// when the level is known, then the brew methods it suits.
-class _RoastSection extends StatelessWidget {
-  const _RoastSection({required this.coffee});
-  final Coffee coffee;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = coffee;
-    final t = Theme.of(context).textTheme;
-    final profile = c.roastProfile;
-    // The profile already says filter / espresso / omni; the tiles list the
-    // other methods so nothing shows twice.
-    final shown = switch (profile) {
-      RoastProfile.filter => {BrewTarget.filter, BrewTarget.omni},
-      RoastProfile.espresso => {BrewTarget.espresso, BrewTarget.omni},
-      RoastProfile.omni => {BrewTarget.filter, BrewTarget.espresso, BrewTarget.omni},
-      null => <BrewTarget>{},
-    };
-    final methods = [
-      for (final b in BrewTarget.values)
-        if (c.bestFor.contains(b) && !shown.contains(b)) b,
-    ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (profile != null) ...[
-        Text(profile.label, key: const ValueKey('roast-profile'), style: t.titleMedium),
-        const SizedBox(height: 12),
-      ],
-      if (c.roastLevel != null) ...[
-        RoastBar(level: c.roastLevel, height: 8, showLabels: true),
-        const SizedBox(height: 16),
-      ],
-      if (methods.isNotEmpty) ...[
-        Text(profile == null ? 'Recommended for' : 'Also good for', style: t.labelLarge),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [for (final b in methods) _BestForTile(target: b)],
-        ),
-      ],
-    ]);
   }
 }
 

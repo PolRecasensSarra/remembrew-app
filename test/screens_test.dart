@@ -314,8 +314,8 @@ void main() {
           scrollable: find.byType(Scrollable).first);
       double top(String text) =>
           tester.getTopLeft(find.text(text, skipOffstage: false)).dy;
-      expect(top('Composition'), lessThan(top('Roast')));
-      expect(top('Roast'), lessThan(top('Recommended for')));
+      expect(top('Composition'), lessThan(top('Use & roast')));
+      expect(top('Use & roast'), lessThan(top('Recommended for')));
       expect(top('Recommended for'), lessThan(top('Roast level')));
     });
 
@@ -758,53 +758,57 @@ void main() {
       expect(find.text('Commercial · Whole bean · Blend'), findsOneWidget);
     });
 
-    testWidgets('origin comes before the roast, and the roast leads with its use',
-        (tester) async {
+    testWidgets('origin, then what it is for, then the roast level', (tester) async {
       late int id;
       await _pumpApp(tester, seed: (r) async {
         id = await r.saveCoffee(Coffee(
-          name: 'Chelchele',
-          roastLevel: RoastLevel.light,
-          bestFor: {BrewTarget.filter, BrewTarget.aeroPress},
-          origins: [Origin(countryCode: 'ET', process: ProcessMethod.natural)],
+          name: 'Crema',
+          roastLevel: RoastLevel.mediumDark,
+          bestFor: {BrewTarget.espresso, BrewTarget.milk, BrewTarget.moka},
+          origins: [Origin(countryCode: 'BR', process: ProcessMethod.natural)],
         ));
       });
       appRouter.go('/coffee/$id');
       await _settle(tester);
       double top(String text) => tester.getTopLeft(find.text(text)).dy;
-      expect(top('ORIGIN & PROCESS'), lessThan(top('ROAST')));
+      expect(top('ORIGIN & PROCESS'), lessThan(top('RECOMMENDED FOR')));
+      expect(top('RECOMMENDED FOR'), lessThan(top('ROAST')));
       expect(top('ROAST'), lessThan(top('MY TASTING')));
-      expect(find.text('Filter roast'), findsOneWidget);
-      expect(top('Filter roast'), lessThan(top('LIGHT')));
-      // Filter is the headline, so the tiles only add the other methods.
-      expect(find.text('Also good for'), findsOneWidget);
-      expect(find.text('AeroPress'), findsOneWidget);
-      expect(find.text('Filter'), findsNothing);
-      expect(find.text('RECOMMENDED FOR'), findsNothing);
+      // Every use shows as a tile, espresso included: nothing is folded
+      // into a roast headline.
+      for (final use in ['Espresso', 'Milk drinks', 'Moka pot']) {
+        expect(find.text(use), findsOneWidget, reason: use);
+      }
+      expect(find.text('Espresso roast'), findsNothing);
+      expect(find.byType(RoastBar), findsOneWidget);
     });
 
-    testWidgets('no roast data hides the roast section', (tester) async {
+    testWidgets('no roast data hides both sections', (tester) async {
       late int id;
       await _pumpApp(tester, seed: (r) async => id = await r.saveCoffee(Coffee(name: 'Solo')));
       appRouter.go('/coffee/$id');
       await _settle(tester);
       expect(find.text('ROAST'), findsNothing);
+      expect(find.text('RECOMMENDED FOR'), findsNothing);
       expect(find.byType(RoastBar), findsNothing);
     });
 
-    testWidgets('a roast level alone shows the bar without a profile', (tester) async {
-      late int id;
+    testWidgets('each section shows on its own', (tester) async {
+      late int a, b;
       await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Solo', roastLevel: RoastLevel.dark,
-            bestFor: {BrewTarget.moka}));
+        a = await r.saveCoffee(Coffee(name: 'Level only', roastLevel: RoastLevel.dark));
+        b = await r.saveCoffee(Coffee(name: 'Use only', bestFor: {BrewTarget.filter}));
       });
-      appRouter.go('/coffee/$id');
+      appRouter.go('/coffee/$a');
       await _settle(tester);
       expect(find.text('ROAST'), findsOneWidget);
-      expect(find.byType(RoastBar), findsOneWidget);
-      expect(find.byKey(const ValueKey('roast-profile')), findsNothing);
-      expect(find.text('Recommended for'), findsOneWidget);
-      expect(find.text('Moka pot'), findsOneWidget);
+      expect(find.text('RECOMMENDED FOR'), findsNothing);
+
+      appRouter.go('/coffee/$b');
+      await _settle(tester);
+      expect(find.text('ROAST'), findsNothing);
+      expect(find.text('RECOMMENDED FOR'), findsOneWidget);
+      expect(find.text('Filter'), findsOneWidget);
     });
 
     testWidgets('a new bag starts from the last one and saves with quick picks', (tester) async {

@@ -596,9 +596,9 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
             ]),
 
             // ------------------------------------------------------- roast
-            // Same order as the coffee sheet: what it is roasted for, then
-            // how dark.
-            FormSection(title: 'Roast', icon: Icons.local_fire_department_outlined, children: [
+            // Same order as the coffee sheet: what it is good for, then the
+            // roast level.
+            FormSection(title: 'Use & roast', icon: Icons.local_fire_department_outlined, children: [
               Labeled(
                 label: 'Recommended for',
                 child: BrewTargetTiles(
