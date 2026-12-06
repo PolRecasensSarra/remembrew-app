@@ -513,46 +513,64 @@ class _SpecGrid extends StatelessWidget {
     return _grid(context, specs);
   }
 
+  /// Two cards per row. Both cards of a row share the height of the taller
+  /// one, so a value that wraps never leaves a gap beside its neighbour.
   Widget _grid(BuildContext context, List<(IconData, String, String?)> specs) {
-    return LayoutBuilder(builder: (context, box) {
-      final w = (box.maxWidth - 12) / 2;
-      return Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          for (final s in specs)
-            SizedBox(
-              width: w,
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Icon(s.$1, size: 16, color: Theme.of(context).colorScheme.primary),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(s.$2.toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelSmall),
-                        ),
-                      ]),
-                      const SizedBox(height: 6),
-                      Text(s.$3!,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
+    const gap = 12.0;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (var i = 0; i < specs.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: gap),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: _SpecCard(spec: specs[i])),
+            const SizedBox(width: gap),
+            Expanded(
+              child: i + 1 < specs.length
+                  ? _SpecCard(spec: specs[i + 1])
+                  : const SizedBox.shrink(),
             ),
-        ],
-      );
-    });
+          ]),
+        ),
+      ],
+    ]);
+  }
+}
+
+/// One detail of the origin grid: an icon and label above the value.
+class _SpecCard extends StatelessWidget {
+  const _SpecCard({required this.spec});
+  final (IconData, String, String?) spec;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label, value) = spec;
+    return Card(
+      key: ValueKey('spec-$label'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            Text(value!,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
   }
 }
 

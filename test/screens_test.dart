@@ -605,6 +605,36 @@ void main() {
       expect(find.text('Guji'), findsOneWidget);
     });
 
+    testWidgets('spec cards in a row share one height when a value wraps', (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Chiapas', arabicaPercent: 100, origins: [
+          Origin(
+            countryCode: 'MX',
+            region: 'Chiapas (Sierra Madre)',
+            altitudeMin: 1400,
+            process: ProcessMethod.washed,
+            varieties: 'Bourbon, Typica, Caturra',
+            producer: 'Comunidades La Soledad y Aguas Calientes (EthicHub)',
+          ),
+        ]));
+      });
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      double height(String label) =>
+          tester.getSize(find.byKey(ValueKey('spec-$label'))).height;
+      double top(String label) =>
+          tester.getTopLeft(find.byKey(ValueKey('spec-$label'))).dy;
+      expect(height('Origin'), height('Region'));
+      expect(top('Origin'), top('Region'));
+      expect(height('Variety'), height('Producer'));
+      expect(top('Variety'), top('Producer'));
+      // The same 12 px gap between every row.
+      expect(top('Altitude') - (top('Origin') + height('Origin')), 12);
+      expect(top('Variety') - (top('Altitude') + height('Altitude')), 12);
+      expect(top('Arabica') - (top('Variety') + height('Variety')), 12);
+    });
+
     testWidgets('a new bag starts from the last one and saves with quick picks', (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
