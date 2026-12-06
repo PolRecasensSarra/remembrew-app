@@ -571,6 +571,26 @@ void main() {
       expect(find.text('Coffee not found'), findsOneWidget);
     });
 
+    testWidgets('buttons over the photo have a backing so they show on any photo',
+        (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async => id = await r.saveCoffee(Coffee(name: 'Burundi')));
+      appRouter.go('/');
+      await _settle(tester);
+      appRouter.push('/coffee/$id');
+      await _settle(tester);
+
+      final scheme = Theme.of(tester.element(find.text('Burundi').first)).colorScheme;
+      final backing = scheme.surface.withValues(alpha: 0.8);
+      Color? fill(Finder button) => tester
+          .widget<Material>(find.descendant(of: button, matching: find.byType(Material)).first)
+          .color;
+
+      expect(fill(find.widgetWithIcon(IconButton, Icons.edit_outlined)), backing);
+      expect(fill(find.widgetWithIcon(IconButton, Icons.star_outline_rounded)), backing);
+      expect(fill(find.byType(BackButton)), backing);
+    });
+
     testWidgets('a blend shows each component with its own process', (tester) async {
       late int id;
       await _pumpApp(tester, seed: (r) async {
