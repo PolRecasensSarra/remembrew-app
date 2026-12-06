@@ -9,6 +9,7 @@ import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/equipment.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/features/common/widgets.dart';
 import 'package:remembrew/features/edit/origin_fields.dart';
 import 'package:remembrew/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,6 +63,19 @@ Future<void> _seedTwo(CoffeeRepository r) async {
 
 void main() {
   group('library', () {
+    testWidgets('a card shows no roast: neither the level nor what it is for',
+        (tester) async {
+      await _pumpApp(tester, seed: (r) async {
+        await r.saveCoffee(Coffee(name: 'Chelchele', roastLevel: RoastLevel.light,
+            bestFor: {BrewTarget.filter}, scaScore: 88));
+      });
+      await tester.tap(find.text('Library'));
+      await _settle(tester);
+      expect(find.text('Chelchele'), findsOneWidget);
+      expect(find.byType(RoastBar), findsNothing);
+      expect(find.textContaining('roast'), findsNothing);
+    });
+
     testWidgets('search filters the library itself as you type', (tester) async {
       await _pumpApp(tester, seed: _seedTwo);
       // At home only has the coffee with a bag; the library has both.
@@ -292,6 +306,15 @@ void main() {
       // Shared info comes first, the origin after it.
       expect(tester.getTopLeft(find.text('In the cup')).dy,
           lessThan(tester.getTopLeft(find.text('Composition')).dy));
+      // Same order as the coffee sheet: origin, then the roast, which
+      // starts with what it is for.
+      await tester.scrollUntilVisible(find.text('Roast level'), 200,
+          scrollable: find.byType(Scrollable).first);
+      double top(String text) =>
+          tester.getTopLeft(find.text(text, skipOffstage: false)).dy;
+      expect(top('Composition'), lessThan(top('Use & roast')));
+      expect(top('Use & roast'), lessThan(top('Recommended for')));
+      expect(top('Recommended for'), lessThan(top('Roast level')));
     });
 
     testWidgets('a blend lists its components; each opens to edit its own details',
@@ -359,6 +382,26 @@ void main() {
       final saved = (await tester.runAsync(() => repo.getCoffee(id)))!;
       expect(saved.origins.map((o) => o.countryCode), ['BR']);
       expect(saved.composition, Composition.blend);
+    });
+
+    testWidgets('the Roast section saves what it is for and the level', (tester) async {
+      late int id;
+      final repo = await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Chelchele'));
+      });
+      appRouter.push('/coffee/$id/edit');
+      await _settle(tester);
+      for (final tile in [find.text('Filter'), find.text('Light')]) {
+        await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await _settle(tester);
+      }
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      final saved = (await tester.runAsync(() => repo.getCoffee(id)))!;
+      expect(saved.bestFor, {BrewTarget.filter});
+      expect(saved.roastLevel, RoastLevel.light);
     });
 
     Future<void> openEdit(WidgetTester tester, int id) async {
@@ -651,7 +694,7 @@ void main() {
       expect(box('Region').left - box('Origin').right, 12);
       // Every card sits 12 px under the one above it in its column, with
       // the next card going to whichever column is shorter.
-      final left = [for (final l in ['Origin', 'Altitude', 'Variety', 'Arabica']) box(l)];
+      final left = [for (final l in ['Origin', 'Altitude', 'Variety']) box(l)];
       final right = [for (final l in ['Region', 'Process', 'Producer']) box(l)];
       for (final column in [left, right]) {
         for (var i = 1; i < column.length; i++) {
@@ -659,6 +702,110 @@ void main() {
           expect(column[i].top - column[i - 1].bottom, 12);
         }
       }
+      // The Arabica share is a chip at the top now, not an origin card.
+      expect(find.byKey(const ValueKey('spec-Arabica')), findsNothing);
+      expect(find.text('100% Arabica'), findsOneWidget);
+    });
+
+    testWidgets('chips keep only what tells one coffee from another', (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(
+          name: 'Chelchele',
+          isSpecialty: true,
+          scaScore: 88.25,
+          species: Species.arabica,
+          arabicaPercent: 100,
+          isDecaf: true,
+          wouldBuyAgain: true,
+          origins: [Origin(countryCode: 'ET')],
+        ));
+      });
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      for (final chip in ['100% Arabica', 'Decaf', 'Would buy again']) {
+        expect(find.text(chip), findsOneWidget, reason: chip);
+      }
+      // Grade, form and composition move to Details, in one line.
+      expect(find.text('Whole bean'), findsNothing);
+      expect(find.text('Single origin'), findsNothing);
+      expect(find.text('Specialty · Whole bean · Single origin'), findsOneWidget);
+      expect(find.text('Blend'), findsNothing);
+    });
+
+    testWidgets('a blend with robusta shows its arabica share and a Blend chip',
+        (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(
+          name: 'Crema Bar',
+          species: Species.arabicaRobusta,
+          arabicaPercent: 70,
+          composition: Composition.blend,
+          origins: [
+            Origin(countryCode: 'BR', percent: 70),
+            Origin(countryCode: 'VN', percent: 30),
+          ],
+        ));
+      });
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      expect(find.text('70% Arabica'), findsOneWidget);
+      expect(find.text('Blend'), findsOneWidget);
+      expect(find.text('Commercial · Whole bean · Blend'), findsOneWidget);
+    });
+
+    testWidgets('origin, then what it is for, then the roast level', (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(
+          name: 'Crema',
+          roastLevel: RoastLevel.mediumDark,
+          bestFor: {BrewTarget.espresso, BrewTarget.milk, BrewTarget.moka},
+          origins: [Origin(countryCode: 'BR', process: ProcessMethod.natural)],
+        ));
+      });
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(top('ORIGIN & PROCESS'), lessThan(top('RECOMMENDED FOR')));
+      expect(top('RECOMMENDED FOR'), lessThan(top('ROAST')));
+      expect(top('ROAST'), lessThan(top('MY TASTING')));
+      // Every use shows as a tile, espresso included: nothing is folded
+      // into a roast headline.
+      for (final use in ['Espresso', 'Milk drinks', 'Moka pot']) {
+        expect(find.text(use), findsOneWidget, reason: use);
+      }
+      expect(find.text('Espresso roast'), findsNothing);
+      expect(find.byType(RoastBar), findsOneWidget);
+    });
+
+    testWidgets('no roast data hides both sections', (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async => id = await r.saveCoffee(Coffee(name: 'Solo')));
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      expect(find.text('ROAST'), findsNothing);
+      expect(find.text('RECOMMENDED FOR'), findsNothing);
+      expect(find.byType(RoastBar), findsNothing);
+    });
+
+    testWidgets('each section shows on its own', (tester) async {
+      late int a, b;
+      await _pumpApp(tester, seed: (r) async {
+        a = await r.saveCoffee(Coffee(name: 'Level only', roastLevel: RoastLevel.dark));
+        b = await r.saveCoffee(Coffee(name: 'Use only', bestFor: {BrewTarget.filter}));
+      });
+      appRouter.go('/coffee/$a');
+      await _settle(tester);
+      expect(find.text('ROAST'), findsOneWidget);
+      expect(find.text('RECOMMENDED FOR'), findsNothing);
+
+      appRouter.go('/coffee/$b');
+      await _settle(tester);
+      expect(find.text('ROAST'), findsNothing);
+      expect(find.text('RECOMMENDED FOR'), findsOneWidget);
+      expect(find.text('Filter'), findsOneWidget);
     });
 
     testWidgets('a new bag starts from the last one and saves with quick picks', (tester) async {

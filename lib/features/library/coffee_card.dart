@@ -139,9 +139,6 @@ class CoffeeCard extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        if (c.roastLevel != null)
-                          SizedBox(width: 56, child: RoastBar(level: c.roastLevel, height: 5)),
-                        if (c.roastLevel != null) const SizedBox(width: 8),
                         if (c.scaScore != null) ...[
                           ScaBadge(score: c.scaScore!),
                           const SizedBox(width: 8),
