@@ -216,6 +216,17 @@ class Coffee {
       (flavorNotes ?? '').isNotEmpty ||
       (personalNotes ?? '').isNotEmpty;
 
+  /// Tasting written down beyond the stars and would-buy-again: the
+  /// profile, aromas, flavours or notes. Without it the sheet keeps
+  /// offering "Add tasting notes".
+  bool get hasTastingNotes =>
+      [acidity, body, sweetness, bitterness, aftertaste].any((v) => v != null) ||
+      aromaTags.isNotEmpty ||
+      flavorTags.isNotEmpty ||
+      (aromaNotes ?? '').isNotEmpty ||
+      (flavorNotes ?? '').isNotEmpty ||
+      (personalNotes ?? '').isNotEmpty;
+
   String get displayRoaster => (roaster == null || roaster!.isEmpty)
       ? 'Unknown roaster'
       : roaster!;

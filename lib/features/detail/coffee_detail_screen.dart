@@ -214,7 +214,7 @@ class _DetailView extends ConsumerWidget {
 
                 // ------------------------------------------------- tasting
                 SectionLabel('My tasting',
-                    trailing: !c.hasTasting ? null : TextButton.icon(
+                    trailing: !c.hasTastingNotes ? null : TextButton.icon(
                       onPressed: () => showTastingEditor(context, c),
                       icon: const Icon(Icons.edit_outlined, size: 18),
                       label: const Text('Edit'),
@@ -678,10 +678,11 @@ class _TastingCard extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final hasProfile = [c.acidity, c.body, c.sweetness, c.bitterness, c.aftertaste]
         .any((v) => v != null);
-    final empty = !c.hasTasting;
 
-    if (empty) {
-      // Not tasted yet: rate it with one tap, or open the full tasting.
+    if (!c.hasTastingNotes) {
+      // Nothing written yet, at most the stars: rate it with one tap, and
+      // keep "Add tasting notes" in sight until there are notes to show.
+      // Stars alone or would-buy-again alone never leave an empty card.
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -689,7 +690,7 @@ class _TastingCard extends ConsumerWidget {
             Text('How did you find it?', style: t.titleMedium),
             const SizedBox(height: 4),
             RatingInput(
-              value: null,
+              value: c.rating,
               onChanged: (v) =>
                   ref.read(repositoryProvider).saveCoffee(c.copy()..rating = v),
             ),

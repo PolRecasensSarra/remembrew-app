@@ -167,6 +167,19 @@ void main() {
       expect(Coffee(roasterNotes: ['Cocoa']).hasTasting, isFalse);
     });
 
+    test('hasTastingNotes ignores the stars and would-buy-again', () {
+      expect(Coffee().hasTastingNotes, isFalse);
+      expect(Coffee(rating: 4, wouldBuyAgain: true).hasTastingNotes, isFalse);
+      expect(Coffee(personalNotes: '').hasTastingNotes, isFalse);
+      expect(Coffee(acidity: 3).hasTastingNotes, isTrue);
+      expect(Coffee(aftertaste: 2).hasTastingNotes, isTrue);
+      expect(Coffee(aromaTags: ['Rose']).hasTastingNotes, isTrue);
+      expect(Coffee(flavorTags: ['Lime']).hasTastingNotes, isTrue);
+      expect(Coffee(aromaNotes: 'x').hasTastingNotes, isTrue);
+      expect(Coffee(flavorNotes: 'x').hasTastingNotes, isTrue);
+      expect(Coffee(personalNotes: 'x').hasTastingNotes, isTrue);
+    });
+
     test('displayRoaster', () {
       expect(Coffee().displayRoaster, 'Unknown roaster');
       expect(Coffee(roaster: '').displayRoaster, 'Unknown roaster');
