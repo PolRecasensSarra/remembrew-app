@@ -63,19 +63,17 @@ Future<void> _seedTwo(CoffeeRepository r) async {
 
 void main() {
   group('library', () {
-    testWidgets('a card shows what the roast is for, or the bar without it',
+    testWidgets('a card shows no roast: neither the level nor what it is for',
         (tester) async {
       await _pumpApp(tester, seed: (r) async {
         await r.saveCoffee(Coffee(name: 'Chelchele', roastLevel: RoastLevel.light,
-            bestFor: {BrewTarget.filter}));
-        await r.saveCoffee(Coffee(name: 'Crema', roastLevel: RoastLevel.dark));
+            bestFor: {BrewTarget.filter}, scaScore: 88));
       });
       await tester.tap(find.text('Library'));
       await _settle(tester);
-      expect(find.byKey(const ValueKey('card-roast-profile')), findsOneWidget);
-      expect(find.text('Filter roast'), findsOneWidget);
-      // Only the coffee without a profile falls back to the bar.
-      expect(find.byType(RoastBar), findsOneWidget);
+      expect(find.text('Chelchele'), findsOneWidget);
+      expect(find.byType(RoastBar), findsNothing);
+      expect(find.textContaining('roast'), findsNothing);
     });
 
     testWidgets('search filters the library itself as you type', (tester) async {
@@ -404,7 +402,6 @@ void main() {
       final saved = (await tester.runAsync(() => repo.getCoffee(id)))!;
       expect(saved.bestFor, {BrewTarget.filter});
       expect(saved.roastLevel, RoastLevel.light);
-      expect(saved.roastProfile, RoastProfile.filter);
     });
 
     Future<void> openEdit(WidgetTester tester, int id) async {

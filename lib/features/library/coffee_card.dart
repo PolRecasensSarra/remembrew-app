@@ -139,17 +139,6 @@ class CoffeeCard extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        // What the roast is for, as roasters label it; the
-                        // light-to-dark bar only when that is all we know.
-                        if (c.roastProfile != null) ...[
-                          Text(c.roastProfile!.label,
-                              key: const ValueKey('card-roast-profile'),
-                              style: t.labelSmall?.copyWith(color: scheme.primary)),
-                          const SizedBox(width: 8),
-                        ] else if (c.roastLevel != null) ...[
-                          SizedBox(width: 56, child: RoastBar(level: c.roastLevel, height: 5)),
-                          const SizedBox(width: 8),
-                        ],
                         if (c.scaScore != null) ...[
                           ScaBadge(score: c.scaScore!),
                           const SizedBox(width: 8),

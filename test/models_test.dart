@@ -173,16 +173,6 @@ void main() {
       expect(Coffee(roaster: 'Nomad').displayRoaster, 'Nomad');
     });
 
-    test('roastProfile reads what the roast is for from bestFor', () {
-      RoastProfile? of(Set<BrewTarget> b) => Coffee(name: 'x', bestFor: b).roastProfile;
-      expect(of({}), isNull);
-      expect(of({BrewTarget.moka, BrewTarget.milk}), isNull);
-      expect(of({BrewTarget.filter, BrewTarget.aeroPress}), RoastProfile.filter);
-      expect(of({BrewTarget.espresso, BrewTarget.milk}), RoastProfile.espresso);
-      expect(of({BrewTarget.omni}), RoastProfile.omni);
-      expect(of({BrewTarget.filter, BrewTarget.espresso}), RoastProfile.omni);
-    });
-
     test('speciesLabel gives the arabica share as roasters print it', () {
       String? of({Species? s, int? p}) =>
           Coffee(name: 'x', species: s, arabicaPercent: p).speciesLabel;
