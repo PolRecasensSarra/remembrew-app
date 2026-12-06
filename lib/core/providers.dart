@@ -139,6 +139,12 @@ final coffeeListProvider = FutureProvider<List<CoffeeListItem>>((ref) {
   return ref.watch(repositoryProvider).search(filter);
 });
 
+/// Whether a library coffee is on the wishlist.
+final isWishlistedProvider = FutureProvider.family<bool, int>((ref, coffeeId) {
+  ref.watch(dataRevisionProvider);
+  return ref.watch(repositoryProvider).isWishlisted(coffeeId);
+});
+
 final coffeeDetailProvider =
     FutureProvider.family<CoffeeDetail?, int>((ref, id) {
   ref.watch(dataRevisionProvider);

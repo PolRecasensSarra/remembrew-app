@@ -69,8 +69,24 @@ class CoffeeRepository {
   /// with the state of its current bag (see [currentBag]). In
   /// [ShelfView.atHome], one item per coffee and state (open / unopened) of
   /// the bags still at home; coffees with no bag at home are left out.
-  Future<List<CoffeeListItem>> search(CoffeeFilter filter) =>
-      filter.shelf == ShelfView.atHome ? _atHome(filter) : _library(filter);
+  /// In [ShelfView.wishlist], the coffees on the wishlist, the last added
+  /// first, with no bag state.
+  Future<List<CoffeeListItem>> search(CoffeeFilter filter) => switch (filter.shelf) {
+        ShelfView.atHome => _atHome(filter),
+        ShelfView.library => _library(filter),
+        ShelfView.wishlist => _wishlist(filter),
+      };
+
+  Future<List<CoffeeListItem>> _wishlist(CoffeeFilter filter) async {
+    final clause = buildFilterClause(filter);
+    final rows = await db.rawQuery('''
+      SELECT c.*, $_listColumns, 'none' AS bag_state
+      FROM wishlist w JOIN coffees c ON c.id = w.coffee_id
+      WHERE ${clause.where}
+      ORDER BY w.added_at DESC, w.id DESC
+    ''', clause.args);
+    return _items(rows);
+  }
 
   Future<List<CoffeeListItem>> _library(CoffeeFilter filter) async {
     final clause = buildFilterClause(filter);
@@ -296,10 +312,16 @@ class CoffeeRepository {
     _notify();
   }
 
+  /// Saves a bag. A new bag means the coffee was bought, so it leaves the
+  /// wishlist in the same transaction (see [wishlistAddedAt] to offer undo).
   Future<int> savePurchase(Purchase p) async {
     final int id;
     if (p.id == null) {
-      id = await db.insert('purchases', p.toRow());
+      id = await db.transaction((txn) async {
+        final id = await txn.insert('purchases', p.toRow());
+        await txn.delete('wishlist', where: 'coffee_id = ?', whereArgs: [p.coffeeId]);
+        return id;
+      });
       p.id = id;
     } else {
       id = p.id!;
@@ -311,6 +333,41 @@ class CoffeeRepository {
 
   Future<void> deletePurchase(int id) async {
     await db.delete('purchases', where: 'id = ?', whereArgs: [id]);
+    _notify();
+  }
+
+  // --------------------------------------------------------------- wishlist
+
+  /// Library coffees on the wishlist, the last added first.
+  Future<List<CoffeeListItem>> wishlist() =>
+      _wishlist(const CoffeeFilter(shelf: ShelfView.wishlist));
+
+  Future<bool> isWishlisted(int coffeeId) async =>
+      await wishlistAddedAt(coffeeId) != null;
+
+  /// When [coffeeId] was put on the wishlist, or null if it is not on it.
+  Future<DateTime?> wishlistAddedAt(int coffeeId) async {
+    final rows = await db.query('wishlist',
+        columns: ['added_at'], where: 'coffee_id = ?', whereArgs: [coffeeId]);
+    return rows.isEmpty ? null : _date(rows.first['added_at']);
+  }
+
+  /// Puts a library coffee on the wishlist. Does nothing if it is already
+  /// there. [addedAt] restores the original date when undoing a removal.
+  Future<void> addToWishlist(int coffeeId, {DateTime? addedAt}) async {
+    await db.insert(
+      'wishlist',
+      {
+        'coffee_id': coffeeId,
+        'added_at': (addedAt ?? DateTime.now()).millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+    _notify();
+  }
+
+  Future<void> removeFromWishlist(int coffeeId) async {
+    await db.delete('wishlist', where: 'coffee_id = ?', whereArgs: [coffeeId]);
     _notify();
   }
 
@@ -498,6 +555,7 @@ class CoffeeRepository {
         'purchases': await db.query('purchases'),
         'equipment': await db.query('equipment'),
         'recipes': await db.query('recipes'),
+        'wishlist': await db.query('wishlist'),
       };
 
   /// Restores a dump. With [replace] every existing row (coffees and
@@ -521,6 +579,7 @@ class CoffeeRepository {
       if (replace) {
         await txn.delete('coffees'); // cascades to children
         await txn.delete('equipment');
+        await txn.delete('wishlist'); // catalog-only entries
       } else {
         for (final r in await txn.query('coffees', columns: ['name', 'roaster'])) {
           existing.add(_dedupeKey(r));
@@ -553,6 +612,23 @@ class CoffeeRepository {
       }
       // Backups made before v6 keep farm/altitude/varieties on the coffee.
       await moveOriginDetails(txn);
+
+      // Backups made before v4 have no wishlist. Entries of the future Coffee
+      // DB (catalog_id only) are kept as they are.
+      for (final row in data['wishlist'] ?? const <Map<String, Object?>>[]) {
+        final oldCoffee = (row['coffee_id'] as num?)?.toInt();
+        final coffeeId = oldCoffee == null ? null : idMap[oldCoffee];
+        if (coffeeId == null && row['catalog_id'] == null) continue;
+        await txn.insert(
+          'wishlist',
+          {
+            'coffee_id': coffeeId,
+            'catalog_id': row['catalog_id'],
+            'added_at': row['added_at'],
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
 
       final eqMap = <int, int>{};
       for (final row in data['equipment'] ?? const <Map<String, Object?>>[]) {

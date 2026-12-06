@@ -165,6 +165,26 @@ void main() {
       expect((await c.read(statsProvider.future)).totalSpent, 7);
     });
 
+    test('the wishlist shelf and the bookmark state refresh after writes', () async {
+      final c = await _container({});
+      final repo = c.read(repositoryProvider);
+      final id = await repo.saveCoffee(Coffee(name: 'Later'));
+      c.read(filterProvider.notifier)
+          .update(const CoffeeFilter(shelf: ShelfView.wishlist));
+      final sub = c.listen(coffeeListProvider, (_, _) {});
+      final sub2 = c.listen(isWishlistedProvider(id), (_, _) {});
+      addTearDown(sub.close);
+      addTearDown(sub2.close);
+      c.listen(dataRevisionProvider, (_, _) {});
+      expect(await c.read(coffeeListProvider.future), isEmpty);
+      expect(await c.read(isWishlistedProvider(id).future), isFalse);
+
+      await repo.addToWishlist(id);
+      await Future<void>.delayed(Duration.zero);
+      expect((await c.read(coffeeListProvider.future)).single.coffee.name, 'Later');
+      expect(await c.read(isWishlistedProvider(id).future), isTrue);
+    });
+
     test('recipe detail is null for a missing recipe', () async {
       final c = await _container({});
       expect(await c.read(recipeDetailProvider(42).future), isNull);

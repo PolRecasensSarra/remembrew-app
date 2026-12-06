@@ -12,7 +12,8 @@ class AppDatabase {
   /// v6: farm, altitude, varieties and blend share per origin.
   /// v7: harvest per origin.
   /// v8: process per origin.
-  static const int schemaVersion = 8;
+  /// v9: wishlist.
+  static const int schemaVersion = 9;
   static const String fileName = 'remembrew.db';
 
   /// [legacyGrindMax] is the grinder range the user had configured in v1;
@@ -27,6 +28,7 @@ class AppDatabase {
         onCreate: (db, _) async {
           await createCoreTables(db);
           await createEquipmentTables(db);
+          await createWishlistTable(db);
         },
         onUpgrade: (db, from, to) async {
           if (from < 2) {
@@ -47,6 +49,7 @@ class AppDatabase {
             }
             await moveOriginDetails(db);
           }
+          if (from < 9) await createWishlistTable(db);
         },
       ),
     );
@@ -147,6 +150,20 @@ class AppDatabase {
     final cols = await db.rawQuery('PRAGMA table_info($table)');
     if (cols.any((c) => c['name'] == column)) return;
     await db.execute('ALTER TABLE $table ADD COLUMN $column $type');
+  }
+
+  /// Coffees saved to buy later. An entry points either to a library coffee
+  /// ([coffee_id]) or, once the shared Coffee DB exists, to a catalog coffee
+  /// that is not in the library ([catalog_id]). Each coffee appears once.
+  static Future<void> createWishlistTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS wishlist (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        coffee_id INTEGER UNIQUE REFERENCES coffees(id) ON DELETE CASCADE,
+        catalog_id TEXT UNIQUE,
+        added_at INTEGER NOT NULL,
+        CHECK (coffee_id IS NOT NULL OR catalog_id IS NOT NULL)
+      )''');
   }
 
   static Future<void> createEquipmentTables(DatabaseExecutor db) async {

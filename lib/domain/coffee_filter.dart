@@ -16,10 +16,12 @@ class NumRange<T extends num> {
 }
 
 /// Which coffees the library shows: the bags you have at home (open and
-/// unopened), or every coffee you have ever logged.
+/// unopened), every coffee you have ever logged, or the coffees saved to buy
+/// later (read-only).
 enum ShelfView {
   atHome('At home'),
-  library('Library');
+  library('Library'),
+  wishlist('Wishlist');
 
   const ShelfView(this.label);
   final String label;

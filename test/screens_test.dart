@@ -979,6 +979,163 @@ void main() {
     });
   });
 
+  group('wishlist', () {
+    // The message slides in (after any previous one slides out) before Undo
+    // can be tapped.
+    Future<void> tapUndo(WidgetTester tester) async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await tester.tap(find.text('Undo'));
+      await _settle(tester);
+    }
+
+    Future<void> dismissMessages(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the library has a third shelf; empty, it says how to fill it',
+        (tester) async {
+      await _pumpApp(tester, seed: _seedTwo);
+      expect(find.text('At home'), findsOneWidget);
+      expect(find.text('Library'), findsOneWidget);
+      await tester.tap(find.text('Wishlist'));
+      await _settle(tester);
+      expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
+      expect(find.text('Kenya Nyeri'), findsNothing);
+    });
+
+    testWidgets('the three shelves fit on a small phone', (tester) async {
+      await _pumpApp(tester, seed: _seedTwo);
+      await tester.binding.setSurfaceSize(const Size(360, 700));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Wishlist'), findsOneWidget);
+    });
+
+    testWidgets('the bookmark on a coffee puts it on the Wishlist, and takes it off',
+        (tester) async {
+      late int id;
+      await _pumpApp(tester,
+          seed: (r) async => id = await r.saveCoffee(Coffee(name: 'Kenya Nyeri')));
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+
+      await tester.tap(find.byTooltip('Add to Wishlist'));
+      await _settle(tester);
+      expect(find.text('Added to Wishlist'), findsOneWidget);
+      expect(find.byTooltip('Remove from Wishlist'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove from Wishlist'));
+      await _settle(tester);
+      expect(find.byTooltip('Add to Wishlist'), findsOneWidget);
+      await tapUndo(tester);
+      expect(find.byTooltip('Remove from Wishlist'), findsOneWidget);
+      await dismissMessages(tester);
+    });
+
+    testWidgets('a wishlisted coffee opens a read-only sheet', (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(
+          name: 'Kenya Nyeri',
+          roaster: 'Nomad',
+          rating: 4.5,
+          barcode: '8412345678905',
+          roasterNotes: ['Blackcurrant'],
+          origins: [Origin(countryCode: 'KE', region: 'Nyeri')],
+        ));
+        await r.addToWishlist(id);
+      });
+      await tester.tap(find.text('Wishlist'));
+      await _settle(tester);
+      expect(find.text('Kenya Nyeri'), findsOneWidget);
+      expect(find.text('1 coffee'), findsOneWidget);
+      // The card shows the bag, not my rating.
+      expect(find.byType(RatingStars), findsNothing);
+      await tester.tap(find.text('Kenya Nyeri'));
+      await _settle(tester);
+
+      // Only what is on the bag.
+      expect(find.text('NOMAD'), findsWidgets);
+      expect(find.text('Blackcurrant'), findsWidgets);
+      expect(find.text('Open in my library'), findsOneWidget);
+      // Nothing to edit, and none of the personal parts.
+      for (final tooltip in ['Edit', 'Add to favourites', 'Edit bag', 'Add to Wishlist']) {
+        expect(find.byTooltip(tooltip), findsNothing, reason: tooltip);
+      }
+      for (final text in ['This bag', 'My tasting', 'How I brew it', 'Purchases',
+          'No bag logged yet.', 'Log a bag']) {
+        expect(find.text(text), findsNothing, reason: text);
+      }
+      final scroll = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(find.text('8412345678905'), 200, scrollable: scroll);
+      expect(find.text('8412345678905'), findsOneWidget);
+
+      // The library sheet is one tap away.
+      await tester.scrollUntilVisible(find.text('Open in my library'), 200, scrollable: scroll);
+      await tester.tap(find.text('Open in my library'));
+      await _settle(tester);
+      expect(find.byTooltip('Edit'), findsOneWidget);
+    });
+
+    testWidgets('removing from the read-only sheet goes back, with undo', (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Kenya Nyeri'));
+        await r.addToWishlist(id, addedAt: DateTime(2026, 1, 1));
+      });
+      await tester.tap(find.text('Wishlist'));
+      await _settle(tester);
+      await tester.tap(find.text('Kenya Nyeri'));
+      await _settle(tester);
+
+      await tester.tap(find.byTooltip('Remove from Wishlist'));
+      await _settle(tester);
+      expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
+      expect(find.text('Removed from Wishlist'), findsOneWidget);
+
+      await tapUndo(tester);
+      expect(find.text('Kenya Nyeri'), findsOneWidget);
+      await dismissMessages(tester);
+    });
+
+    testWidgets('logging a new bag takes the coffee off the Wishlist, with undo',
+        (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Kenya Nyeri'));
+        await r.addToWishlist(id);
+      });
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      await tester.tap(find.text('Log a bag'));
+      await _settle(tester);
+      await tester.tap(find.text('Save bag'));
+      await _settle(tester);
+
+      expect(find.byTooltip('Add to Wishlist'), findsOneWidget);
+      expect(find.text('Removed from Wishlist'), findsOneWidget);
+      await tapUndo(tester);
+      expect(find.byTooltip('Remove from Wishlist'), findsOneWidget);
+      await dismissMessages(tester);
+    });
+
+    testWidgets('a bag of a coffee not on the Wishlist shows no message', (tester) async {
+      late int id;
+      await _pumpApp(tester,
+          seed: (r) async => id = await r.saveCoffee(Coffee(name: 'Kenya Nyeri')));
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      await tester.tap(find.text('Log a bag'));
+      await _settle(tester);
+      await tester.tap(find.text('Save bag'));
+      await _settle(tester);
+      expect(find.text('Removed from Wishlist'), findsNothing);
+    });
+  });
+
   group('stats', () {
     testWidgets('empty library shows the empty state', (tester) async {
       await _pumpApp(tester, location: '/stats');
