@@ -220,6 +220,29 @@ class Coffee {
       ? 'Unknown roaster'
       : roaster!;
 
+  /// What the roast is developed for, read from [bestFor]: omni when marked
+  /// so or when good for both filter and espresso. Null when neither.
+  RoastProfile? get roastProfile {
+    final filter = bestFor.contains(BrewTarget.filter);
+    final espresso = bestFor.contains(BrewTarget.espresso);
+    if (bestFor.contains(BrewTarget.omni) || (filter && espresso)) return RoastProfile.omni;
+    if (filter) return RoastProfile.filter;
+    if (espresso) return RoastProfile.espresso;
+    return null;
+  }
+
+  /// "100% Arabica", "70% Arabica" for a blend with robusta, or the species
+  /// alone when no share is known. Null when nothing is known.
+  String? get speciesLabel {
+    final p = arabicaPercent;
+    if (p != null && species != Species.robusta && species != Species.other) {
+      if (p >= 100) return Species.arabica.label;
+      if (p <= 0) return Species.robusta.label;
+      return '$p% Arabica';
+    }
+    return species?.label;
+  }
+
   /// Farm, altitude and varieties live on each origin. The coffee-level
   /// fields only hold them for a coffee without any origin (or data saved
   /// before v6); these getters read whichever applies.

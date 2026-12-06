@@ -173,37 +173,28 @@ class _DetailView extends ConsumerWidget {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    // Only what tells one coffee from another, as roasters
+                    // label a bag. Form and grade go to Details below.
                     if (c.scaScore != null) ScaBadge(score: c.scaScore!, large: true),
-                    _Tag(c.isSpecialty ? 'Specialty' : 'Commercial',
-                        highlight: c.isSpecialty),
-                    _Tag(c.form.label),
-                    _Tag(c.composition.label),
+                    if (c.speciesLabel != null) _Tag(c.speciesLabel!),
                     if (c.isDecaf) const _Tag('Decaf'),
-                    if (c.species != null) _Tag(c.species!.label),
+                    if (c.composition == Composition.blend) const _Tag('Blend'),
                     if (c.wouldBuyAgain == true) const _Tag('Would buy again', highlight: true),
                   ],
                 ),
 
                 _BagSection(detail: detail),
 
-                // ---------------------------------------------------- roast
-                const SectionLabel('Roast'),
-                RoastBar(level: c.roastLevel, height: 10, showLabels: true),
-
                 // ---------------------------------------------------- specs
+                // Origin first: every roaster leads with where it comes from.
                 const SectionLabel('Origin & process'),
                 _SpecGrid(coffee: c),
 
-                if (c.bestFor.isNotEmpty) ...[
-                  const SectionLabel('Recommended for'),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final b in BrewTarget.values)
-                        if (c.bestFor.contains(b)) _BestForTile(target: b),
-                    ],
-                  ),
+                // ---------------------------------------------------- roast
+                // What the roast is for, then how dark, then the methods.
+                if (c.roastLevel != null || c.bestFor.isNotEmpty) ...[
+                  const SectionLabel('Roast'),
+                  _RoastSection(coffee: c),
                 ],
 
                 // ------------------------------------------------- tasting
@@ -233,8 +224,20 @@ class _DetailView extends ConsumerWidget {
                     )),
                 _PurchaseList(purchases: detail.purchases),
 
-                if (c.barcode != null || c.sourceUrl != null) ...[
-                  const SectionLabel('Reference'),
+                // -------------------------------------------------- details
+                const SectionLabel('Details'),
+                ListTile(
+                  key: const ValueKey('details-type'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(c.form == CoffeeForm.ground ? Icons.grain : Icons.coffee_outlined),
+                  title: Text([
+                    c.isSpecialty ? 'Specialty' : 'Commercial',
+                    c.form.label,
+                    c.composition.label,
+                  ].join(' · ')),
+                  subtitle: const Text('Type'),
+                ),
+                ...[
                   if (c.barcode != null)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -496,11 +499,6 @@ class _SpecGrid extends StatelessWidget {
       if (!perComponent) (Icons.eco_outlined, 'Variety', c.varietiesLabel),
       if (!perComponent) (Icons.agriculture_outlined, 'Producer', c.producerLabel),
       if (!perComponent) (Icons.event_outlined, 'Harvest', c.harvestLabel),
-      (
-        Icons.percent,
-        'Arabica',
-        c.arabicaPercent == null ? null : '${c.arabicaPercent}%'
-      ),
     ].where((s) => s.$3 != null && s.$3!.isNotEmpty).toList();
 
     if (perComponent) {
@@ -619,6 +617,52 @@ class _OriginComponentTile extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+/// The roast as specialty roasters label it: what it is developed for
+/// (filter, espresso or omni) as the headline, the light-to-dark bar only
+/// when the level is known, then the brew methods it suits.
+class _RoastSection extends StatelessWidget {
+  const _RoastSection({required this.coffee});
+  final Coffee coffee;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = coffee;
+    final t = Theme.of(context).textTheme;
+    final profile = c.roastProfile;
+    // The profile already says filter / espresso / omni; the tiles list the
+    // other methods so nothing shows twice.
+    final shown = switch (profile) {
+      RoastProfile.filter => {BrewTarget.filter, BrewTarget.omni},
+      RoastProfile.espresso => {BrewTarget.espresso, BrewTarget.omni},
+      RoastProfile.omni => {BrewTarget.filter, BrewTarget.espresso, BrewTarget.omni},
+      null => <BrewTarget>{},
+    };
+    final methods = [
+      for (final b in BrewTarget.values)
+        if (c.bestFor.contains(b) && !shown.contains(b)) b,
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (profile != null) ...[
+        Text(profile.label, key: const ValueKey('roast-profile'), style: t.titleMedium),
+        const SizedBox(height: 12),
+      ],
+      if (c.roastLevel != null) ...[
+        RoastBar(level: c.roastLevel, height: 8, showLabels: true),
+        const SizedBox(height: 16),
+      ],
+      if (methods.isNotEmpty) ...[
+        Text(profile == null ? 'Recommended for' : 'Also good for', style: t.labelLarge),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [for (final b in methods) _BestForTile(target: b)],
+        ),
+      ],
+    ]);
   }
 }
 

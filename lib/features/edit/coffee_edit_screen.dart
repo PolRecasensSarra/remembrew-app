@@ -504,27 +504,13 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
 
             // ------------------------------------------------- in the cup
             // What the roaster gives for the whole bag, blend or not.
-            FormSection(title: 'In the cup', icon: Icons.local_fire_department_outlined, children: [
-              Labeled(
-                label: 'Roast level',
-                child: RoastTiles(
-                  selected: c.roastLevel,
-                  onChanged: (r) => setState(() => c.roastLevel = r),
-                ),
-              ),
+            FormSection(title: 'In the cup', icon: Icons.local_cafe_outlined, children: [
               Labeled(
                 label: "Roaster's tasting notes",
                 child: TagEditor(
                   tags: c.roasterNotes,
                   title: "Roaster's notes",
                   onChanged: (v) => setState(() => c.roasterNotes = v),
-                ),
-              ),
-              Labeled(
-                label: 'Recommended for',
-                child: BrewTargetTiles(
-                  selected: c.bestFor,
-                  onChanged: (v) => setState(() => c.bestFor = v),
                 ),
               ),
               Labeled(
@@ -607,6 +593,26 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
             // Where it comes from: one origin, or each component of a blend.
             FormSection(title: 'Composition', icon: Icons.public, children: [
               ..._compositionFields(c, t, scheme),
+            ]),
+
+            // ------------------------------------------------------- roast
+            // Same order as the coffee sheet: what it is roasted for, then
+            // how dark.
+            FormSection(title: 'Roast', icon: Icons.local_fire_department_outlined, children: [
+              Labeled(
+                label: 'Recommended for',
+                child: BrewTargetTiles(
+                  selected: c.bestFor,
+                  onChanged: (v) => setState(() => c.bestFor = v),
+                ),
+              ),
+              Labeled(
+                label: 'Roast level',
+                child: RoastTiles(
+                  selected: c.roastLevel,
+                  onChanged: (r) => setState(() => c.roastLevel = r),
+                ),
+              ),
             ]),
 
             if (_isNew)

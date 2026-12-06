@@ -77,6 +77,18 @@ enum BrewTarget {
   final String label;
 }
 
+/// What a specialty roast is developed for. Roasters rarely say light or
+/// dark; they label the roast by its use: for filter, for espresso, or
+/// omni (both). Derived from [BrewTarget]s, never stored.
+enum RoastProfile {
+  filter('Filter roast'),
+  espresso('Espresso roast'),
+  omni('Omni roast');
+
+  const RoastProfile(this.label);
+  final String label;
+}
+
 /// Drinks of the original Magnifica-only model (schema v1). Only used to
 /// migrate old databases and backups into equipment recipes.
 enum LegacyDrink {
