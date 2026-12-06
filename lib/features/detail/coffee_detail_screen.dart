@@ -95,43 +95,52 @@ class _DetailView extends ConsumerWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 300,
-            actions: [
-              IconButton(
-                tooltip: c.isFavorite ? 'Remove from favourites' : 'Add to favourites',
-                icon: Icon(c.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-                    color: c.isFavorite ? Colors.amber.shade700 : null),
-                onPressed: () => repo.setFavorite(c.id!, !c.isFavorite),
-              ),
-              IconButton(
-                tooltip: 'Edit',
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: () => context.push('/coffee/${c.id}/edit'),
-              ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: Hero(
-                tag: 'coffee-thumb-${c.id}',
-                child: hasPhoto
-                    ? Image.file(File(c.photoPath!), fit: BoxFit.cover)
-                    : DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [heroColor.withValues(alpha: 0.55), heroColor],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
+          // The back, favourite and edit buttons sit on the photo, which can be
+          // any colour: a white bag hides light icons, a black one dark icons.
+          // A round surface-coloured backing keeps them readable on any photo;
+          // once the bar collapses onto the surface it blends in.
+          IconButtonTheme(
+            data: IconButtonThemeData(style: heroActionStyle(scheme)),
+            child: SliverAppBar(
+              pinned: true,
+              expandedHeight: 300,
+              actionsPadding: const EdgeInsets.only(right: 8),
+              actions: [
+                IconButton(
+                  tooltip: c.isFavorite ? 'Remove from favourites' : 'Add to favourites',
+                  icon: Icon(c.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                      color: c.isFavorite ? Colors.amber.shade700 : null),
+                  onPressed: () => repo.setFavorite(c.id!, !c.isFavorite),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'Edit',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => context.push('/coffee/${c.id}/edit'),
+                ),
+              ],
+              flexibleSpace: FlexibleSpaceBar(
+                background: Hero(
+                  tag: 'coffee-thumb-${c.id}',
+                  child: hasPhoto
+                      ? Image.file(File(c.photoPath!), fit: BoxFit.cover)
+                      : DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [heroColor.withValues(alpha: 0.55), heroColor],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              c.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
+                              size: 110,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
                           ),
                         ),
-                        child: Center(
-                          child: Icon(
-                            c.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
-                            size: 110,
-                            color: Colors.white.withValues(alpha: 0.85),
-                          ),
-                        ),
-                      ),
+                ),
               ),
             ),
           ),
@@ -793,3 +802,8 @@ class _PurchaseList extends ConsumerWidget {
     );
   }
 }
+
+/// Style for the buttons drawn over the coffee's photo: a round, mostly opaque
+/// surface backing so the icon stays readable whatever the photo's colour.
+ButtonStyle heroActionStyle(ColorScheme scheme) =>
+    IconButton.styleFrom(backgroundColor: scheme.surface.withValues(alpha: 0.8));
