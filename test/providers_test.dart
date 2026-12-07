@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:remembrew/core/app_tabs.dart';
 import 'package:remembrew/core/providers.dart';
 import 'package:remembrew/domain/account.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
@@ -212,6 +213,23 @@ void main() {
       ]);
       addTearDown(again.dispose);
       expect(again.read(wishlistSortProvider), WishlistSort.added);
+    });
+
+    test('every tap on the tab on screen is a new reselect, even the same tab', () async {
+      final c = await _container({});
+      final seen = <TabReselect?>[];
+      final sub = c.listen(tabReselectProvider, (_, next) => seen.add(next));
+      addTearDown(sub.close);
+      expect(c.read(tabReselectProvider), isNull);
+      final n = c.read(tabReselectProvider.notifier);
+      n.reselect(AppTab.wishlist);
+      n.reselect(AppTab.wishlist);
+      n.reselect(AppTab.you);
+      expect(seen, [
+        (tab: AppTab.wishlist, count: 1),
+        (tab: AppTab.wishlist, count: 2),
+        (tab: AppTab.you, count: 3),
+      ]);
     });
 
     test('the account is local until accounts exist', () async {

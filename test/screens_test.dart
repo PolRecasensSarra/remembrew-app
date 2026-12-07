@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/core/providers.dart';
@@ -14,6 +15,7 @@ import 'package:remembrew/features/library/coffee_card.dart';
 import 'package:remembrew/features/edit/origin_fields.dart';
 import 'package:remembrew/features/recipes/recipe_screen.dart';
 import 'package:remembrew/features/recipes/recipes_screen.dart';
+import 'package:remembrew/features/wishlist/wishlist_screen.dart';
 import 'package:remembrew/features/you/you_screen.dart';
 import 'package:remembrew/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,6 +65,18 @@ Future<void> _seedTwo(CoffeeRepository r) async {
   final id = await r.saveCoffee(Coffee(name: 'Kenya Nyeri', roaster: 'Nomad'));
   await r.savePurchase(Purchase(coffeeId: id, price: 14, currency: 'EUR', weightG: 250));
   await r.saveCoffee(Coffee(name: 'Brazil Cerrado', roaster: 'Right Side'));
+}
+
+/// Enough for every tab to scroll: 25 coffees on the Wishlist, 25 recipes.
+Future<void> _seedLong(CoffeeRepository r) async {
+  final v60 = await r.saveEquipment(Equipment.fromTemplate(EquipmentType.pourOver, name: 'V60'));
+  for (var i = 0; i < 25; i++) {
+    final id = await r.saveCoffee(Coffee(name: 'Coffee $i', roaster: 'Roaster $i'));
+    await r.addToWishlist(id);
+    await r.saveRecipe(Recipe(coffeeId: id, equipmentId: v60, drink: 'Filter'));
+  }
+  final home = await r.saveCoffee(Coffee(name: 'At home coffee'));
+  await r.savePurchase(Purchase(coffeeId: home, price: 14, currency: 'EUR'));
 }
 
 void main() {
@@ -1324,6 +1338,106 @@ void main() {
       await tester.pumpAndSettle();
       expect(offset(), 0);
     });
+
+    // Every tab but Coffees, which has its own test above.
+    for (final (tab, screen) in [
+      ('Wishlist', WishlistScreen),
+      ('Recipes', RecipesScreen),
+      ('You', YouScreen),
+    ]) {
+      testWidgets('tapping $tab again scrolls it to the top; other tabs leave it alone',
+          (tester) async {
+        await _pumpApp(tester, seed: _seedLong);
+        // Short enough for You to scroll too.
+        await tester.binding.setSurfaceSize(const Size(400, 420));
+        Finder bar(String t) =>
+            find.descendant(of: find.byType(NavigationBar), matching: find.text(t));
+        await tester.tap(bar(tab));
+        await _settle(tester);
+        double offset() => tester
+            .state<ScrollableState>(
+                find.descendant(of: find.byType(screen), matching: find.byType(Scrollable)).first)
+            .position
+            .pixels;
+        await tester.drag(find.byType(screen), const Offset(0, -300));
+        await tester.pumpAndSettle();
+        final scrolled = offset();
+        expect(scrolled, greaterThan(0));
+
+        // Tapping Coffees twice does not move this tab's list.
+        await tester.tap(bar('Coffees'));
+        await _settle(tester);
+        await tester.tap(bar('Coffees'));
+        await tester.pumpAndSettle();
+        await tester.tap(bar(tab));
+        await _settle(tester);
+        expect(offset(), scrolled);
+
+        await tester.tap(bar(tab));
+        await tester.pumpAndSettle();
+        expect(offset(), 0);
+      });
+    }
+
+    testWidgets('each tab keeps its place while you visit the others', (tester) async {
+      await _pumpApp(tester);
+      await tester.tap(find.byTooltip('Search'));
+      await _settle(tester);
+      await tester.enterText(find.byType(TextField), 'kenya');
+      await _settle(tester);
+      await tester.tap(find.text('You'));
+      await _settle(tester);
+      await tester.tap(find.text('Coffees'));
+      await _settle(tester);
+      expect(find.widgetWithText(TextField, 'kenya'), findsOneWidget);
+    });
+
+    testWidgets('back on Coffees leaves the app', (tester) async {
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform,
+          (call) async {
+        calls.add(call.method);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await _pumpApp(tester);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(calls, contains('SystemNavigator.pop'));
+    });
+
+    testWidgets('back from another tab does not leave the app', (tester) async {
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform,
+          (call) async {
+        calls.add(call.method);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await _pumpApp(tester);
+      for (final tab in ['Wishlist', 'Recipes', 'You']) {
+        await tester.tap(find.text(tab));
+        await _settle(tester);
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(find.text('Your coffee shelf is empty'), findsOneWidget, reason: tab);
+      }
+      expect(calls, isNot(contains('SystemNavigator.pop')));
+    });
+
+    testWidgets('back from a screen over a tab returns to that tab, not Coffees',
+        (tester) async {
+      await _pumpApp(tester, location: '/you');
+      await tester.tap(find.byTooltip('Settings'));
+      await _settle(tester);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('On this phone'), findsOneWidget);
+      expect(find.byType(NavigationBar).hitTestable(), findsOneWidget);
+    });
   });
 
   group('you', () {
@@ -1362,6 +1476,8 @@ void main() {
         await r.savePurchase(Purchase(coffeeId: id, price: 22, currency: 'USD'));
       });
       expect(find.text("2 purchases in USD aren't counted in Spent."), findsOneWidget);
+      // Spent adds up the euros only.
+      expect(find.text('€14.00'), findsOneWidget);
     });
 
     test('the note on purchases left out of Spent reads well', () {
@@ -1417,6 +1533,15 @@ void main() {
       }
       expect(find.text('My equipment'), findsNothing);
       expect(find.textContaining('Stats only'), findsNothing);
+    });
+
+    testWidgets('the sections come in their order', (tester) async {
+      await _pumpApp(tester, location: '/settings');
+      // Tall enough to build every section.
+      await tester.binding.setSurfaceSize(const Size(500, 4000));
+      await tester.pumpAndSettle();
+      expect([for (final l in tester.widgetList<SectionLabel>(find.byType(SectionLabel))) l.text],
+          ['Appearance', 'Freshness', 'Purchases', 'Backup', 'Public databases', 'About']);
     });
   });
 
