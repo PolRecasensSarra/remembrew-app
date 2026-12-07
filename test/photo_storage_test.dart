@@ -43,9 +43,15 @@ void main() {
   });
 
   test('every saved photo gets its own name', () async {
-    final a = await PhotoStorage.saveBytes(Uint8List.fromList([1]));
-    final b = await PhotoStorage.saveBytes(Uint8List.fromList([2]));
-    expect(a, isNot(b));
+    // Saved in a row, faster than the clock ticks on some systems: none may
+    // overwrite another.
+    final paths = [
+      for (var i = 0; i < 20; i++) await PhotoStorage.saveBytes(Uint8List.fromList([i])),
+    ];
+    expect(paths.toSet(), hasLength(20));
+    for (final (i, path) in paths.indexed) {
+      expect(File(path).readAsBytesSync(), [i]);
+    }
   });
 
   group('download', () {
