@@ -79,6 +79,14 @@ Future<void> _seedLong(CoffeeRepository r) async {
   await r.savePurchase(Purchase(coffeeId: home, price: 14, currency: 'EUR'));
 }
 
+/// A library whose coffees can no longer be saved (a full disk, say).
+class _FailingSaveRepository extends CoffeeRepository {
+  _FailingSaveRepository(super.db);
+
+  @override
+  Future<int> saveCoffee(Coffee coffee) async => throw StateError('disk full');
+}
+
 void main() {
   group('library', () {
     testWidgets('a card shows no roast: neither the level nor what it is for',
@@ -264,6 +272,35 @@ void main() {
   });
 
   group('edit', () {
+    testWidgets('a save that fails keeps the form, ready to try again', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(500, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      sqfliteFfiInit();
+      final repo = (await tester.runAsync(() async => _FailingSaveRepository(
+          await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath))))!;
+      addTearDown(() => tester.runAsync(repo.close));
+      appRouter.go('/add');
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo),
+          sharedPrefsProvider.overrideWithValue(prefs),
+        ],
+        child: const RemembrewApp(),
+      ));
+      await _settle(tester);
+      await tester.enterText(find.byType(TextFormField).first, 'Kenya Nyeri');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await _settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Could not save the coffee'), findsOneWidget);
+      // Still on the form, and Save works again.
+      expect(find.widgetWithText(TextFormField, 'Kenya Nyeri'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save')).onPressed,
+          isNotNull);
+    });
+
     testWidgets('name is required, then a new coffee is saved and opened', (tester) async {
       final repo = await _pumpApp(tester, location: '/add');
       await tester.tap(find.text('Save'));
@@ -1546,6 +1583,34 @@ void main() {
   });
 
   group('recipes', () {
+    testWidgets('a picked equipment left without recipes shows every recipe again',
+        (tester) async {
+      late int mokaRecipe;
+      final repo = await _pumpApp(tester, location: '/recipes', seed: (r) async {
+        final kenya = await r.saveCoffee(Coffee(name: 'Kenya Nyeri'));
+        final brazil = await r.saveCoffee(Coffee(name: 'Brazil Cerrado'));
+        final v60 = await r.saveEquipment(
+            Equipment.fromTemplate(EquipmentType.pourOver, name: 'V60'));
+        final moka = await r.saveEquipment(
+            Equipment.fromTemplate(EquipmentType.moka, name: 'Moka'));
+        await r.saveRecipe(Recipe(coffeeId: kenya, equipmentId: v60, drink: 'Filter'));
+        mokaRecipe =
+            await r.saveRecipe(Recipe(coffeeId: brazil, equipmentId: moka, drink: 'Moka'));
+      });
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Moka'));
+      await _settle(tester);
+      expect(find.text('Kenya Nyeri'), findsNothing);
+      expect(find.text('Brazil Cerrado'), findsOneWidget);
+
+      await tester.runAsync(() => repo.deleteRecipe(mokaRecipe));
+      await _settle(tester);
+      expect(find.widgetWithText(ChoiceChip, 'Moka'), findsNothing);
+      expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'All equipment')).selected,
+          isTrue);
+      expect(find.text('Kenya Nyeri'), findsOneWidget);
+      expect(find.text('No recipes match'), findsNothing);
+    });
+
     testWidgets('Equipment in the app bar opens My equipment', (tester) async {
       await _pumpApp(tester, location: '/recipes');
       expect(find.textContaining('Add your machines and brewers in Equipment'), findsOneWidget);

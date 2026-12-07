@@ -78,8 +78,7 @@ class CoffeeRepository {
   /// with the state of its current bag (see [currentBag]). In
   /// [ShelfView.atHome], one item per coffee and state (open / unopened) of
   /// the bags still at home; coffees with no bag at home are left out.
-  /// In [ShelfView.wishlist], the coffees on the wishlist, the last added
-  /// first, with no bag state.
+  /// The Wishlist has its own query: [wishlist].
   Future<List<CoffeeListItem>> search(CoffeeFilter filter) => switch (filter.shelf) {
         ShelfView.atHome => _atHome(filter),
         ShelfView.library => _library(filter),

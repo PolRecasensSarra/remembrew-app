@@ -87,8 +87,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   : null,
             );
           }
-          final items = all.where(_matches).toList();
           final usedEquipment = {for (final i in all) i.recipe.equipmentId};
+          // The picked equipment has no recipes left (deleted, or its last
+          // recipe was): its chip is gone, so show every recipe again.
+          if (!usedEquipment.contains(_equipmentId)) _equipmentId = null;
+          final items = all.where(_matches).toList();
 
           // Group by equipment, keeping the provider's order inside groups.
           final groups = <int, List<RecipeListItem>>{};

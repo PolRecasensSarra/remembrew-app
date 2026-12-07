@@ -6,6 +6,7 @@ import 'package:remembrew/core/providers.dart';
 import 'package:remembrew/domain/account.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
+import 'package:remembrew/domain/equipment.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -133,6 +134,58 @@ void main() {
       // A new sort resets the direction unless asked.
       n.setSort(SortOption.name);
       expect(c.read(filterProvider).sortReversed, isFalse);
+    });
+
+    test('equipment, roasters and countries that are gone leave the filter', () async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = await openTestRepo(separate: true);
+      final c = ProviderContainer(overrides: [
+        sharedPrefsProvider.overrideWithValue(await SharedPreferences.getInstance()),
+        repositoryProvider.overrideWithValue(repo),
+      ]);
+      addTearDown(c.dispose);
+      c.listen(dataRevisionProvider, (_, _) {});
+      final kenya = Coffee(name: 'Kenya Nyeri', roaster: 'Nomad',
+          origins: [Origin(countryCode: 'KE')]);
+      await repo.saveCoffee(kenya);
+      await repo.saveCoffee(Coffee(name: 'Brazil', roaster: 'Right Side',
+          origins: [Origin(countryCode: 'BR')]));
+      final v60 = await repo.saveEquipment(
+          Equipment.fromTemplate(EquipmentType.pourOver, name: 'V60'));
+      final moka = await repo.saveEquipment(
+          Equipment.fromTemplate(EquipmentType.moka, name: 'Moka'));
+
+      final n = c.read(filterProvider.notifier);
+      n.update(c.read(filterProvider).copyWith(
+          equipmentIds: {v60, moka}, roasters: {'Nomad', 'Right Side'}, countries: {'KE', 'BR'}));
+      // Lets the lists reload after a write, and the filter hear of it.
+      Future<void> settle() async {
+        await Future<void>.delayed(Duration.zero);
+        await c.read(equipmentListProvider.future);
+        await c.read(roastersProvider.future);
+        await c.read(usedCountriesProvider.future);
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      await settle();
+      // Everything still exists: nothing changes.
+      expect(c.read(filterProvider).equipmentIds, {v60, moka});
+      expect(c.read(filterProvider).roasters, {'Nomad', 'Right Side'});
+      expect(c.read(filterProvider).countries, {'KE', 'BR'});
+
+      await repo.deleteEquipment(moka);
+      await settle();
+      expect(c.read(filterProvider).equipmentIds, {v60});
+
+      // Renaming the roaster and moving the origin: the old ones go.
+      await repo.saveCoffee(kenya
+        ..roaster = 'Nomad Coffee'
+        ..origins = [Origin(countryCode: 'ET')]);
+      await settle();
+      final f = c.read(filterProvider);
+      expect(f.roasters, {'Right Side'});
+      expect(f.countries, {'BR'});
+      expect(f.activeCount, 3);
     });
   });
 
