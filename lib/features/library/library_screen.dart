@@ -218,7 +218,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           // coffee" would read as adding to it. Hidden rather than null, so
           // it goes in the same frame as the list instead of shrinking away.
           : Visibility(
-              visible: filter.shelf != ShelfView.wishlist,
+              // Follows the shelf of the list on screen, so it changes with it.
+              visible: (list.value?.filter.shelf ?? filter.shelf) != ShelfView.wishlist,
               child: FloatingActionButton.extended(
                 onPressed: () => showAddCoffeeSheet(context),
                 icon: const Icon(Icons.add),
@@ -336,7 +337,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
           ...list.when(
       skipLoadingOnReload: true,
-            data: (data) {
+            data: (shown) {
+              // Draw the list as the shelf it was loaded for: while the next
+              // one loads, the previous list is still shown.
+              final filter = shown.filter;
+              final data = shown.items;
               // Wishlist coffees swiped away stay hidden until the data no
               // longer has them.
               _swiped.removeWhere((id) => !data.any((i) => i.coffee.id == id));
@@ -369,7 +374,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               ),
                               OutlinedButton(
                                 onPressed: () =>
-                                    notifier.update(filter.copyWith(shelf: ShelfView.library)),
+                                    notifier.update(
+                                        ref.read(filterProvider).copyWith(shelf: ShelfView.library)),
                                 child: const Text('Open library'),
                               ),
                             ]),
@@ -383,7 +389,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                             // offers to clear: here it is the way out.
                             action: FilledButton.tonal(
                               onPressed: () => notifier
-                                  .update(filter.clearFilters().copyWith(query: '')),
+                                  .update(ref.read(filterProvider).clearFilters().copyWith(query: '')),
                               child: const Text('Clear filters'),
                             ),
                           )
@@ -646,7 +652,7 @@ class _WishlistSortButton extends ConsumerWidget {
       tooltip: 'Sort Wishlist',
       initialValue: filter.wishlistSort,
       onSelected: (s) =>
-          ref.read(filterProvider.notifier).update(filter.copyWith(wishlistSort: s)),
+          ref.read(filterProvider.notifier).update(ref.read(filterProvider).copyWith(wishlistSort: s)),
       itemBuilder: (_) => [
         for (final s in WishlistSort.values)
           CheckedPopupMenuItem(value: s, checked: s == filter.wishlistSort, child: Text(s.label)),

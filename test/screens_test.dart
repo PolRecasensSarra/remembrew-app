@@ -10,6 +10,7 @@ import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/equipment.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/common/widgets.dart';
+import 'package:remembrew/features/library/coffee_card.dart';
 import 'package:remembrew/features/edit/origin_fields.dart';
 import 'package:remembrew/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1001,9 +1002,6 @@ void main() {
       expect(find.text('At home'), findsOneWidget);
       expect(find.text('Library'), findsOneWidget);
       await tester.tap(find.text('Wishlist'));
-      // "Add coffee" goes in the same frame, with no shrinking animation.
-      await tester.pump();
-      expect(find.text('Add coffee'), findsNothing);
       await _settle(tester);
       expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
       expect(find.text('Kenya Nyeri'), findsNothing);
@@ -1011,6 +1009,36 @@ void main() {
       expect(find.text('Add coffee'), findsNothing);
       await tester.tap(find.text('Library'));
       await _settle(tester);
+      expect(find.text('Add coffee'), findsOneWidget);
+    });
+
+    testWidgets('switching shelves never draws one shelf as the other', (tester) async {
+      await _pumpApp(tester, seed: _seedTwo);
+      await tester.tap(find.text('Library'));
+      await _settle(tester);
+      final badge = find.byKey(const ValueKey('wishlist-badge'));
+
+      // The frame right after the tap still shows the Library list, drawn as
+      // the Library: no Wishlist tags or swipe, and Add coffee with it.
+      await tester.tap(find.text('Wishlist'));
+      await tester.pump();
+      expect(find.byType(CoffeeCard), findsNWidgets(2));
+      expect(badge, findsNothing);
+      expect(find.byType(Dismissible), findsNothing);
+      expect(find.text('Add coffee'), findsOneWidget);
+      // Then everything switches at once.
+      await _settle(tester);
+      expect(find.byType(CoffeeCard), findsNothing);
+      expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
+      expect(find.text('Add coffee'), findsNothing);
+
+      // Back: the empty Wishlist stays the Wishlist until the Library loads.
+      await tester.tap(find.text('Library'));
+      await tester.pump();
+      expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
+      expect(find.text('Add coffee'), findsNothing);
+      await _settle(tester);
+      expect(find.byType(CoffeeCard), findsNWidgets(2));
       expect(find.text('Add coffee'), findsOneWidget);
     });
 

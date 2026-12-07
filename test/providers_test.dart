@@ -141,19 +141,19 @@ void main() {
       addTearDown(sub.close);
       // Let the change stream subscribe before the first write.
       c.listen(dataRevisionProvider, (_, _) {});
-      expect(await c.read(coffeeListProvider.future), isEmpty);
+      expect((await c.read(coffeeListProvider.future)).items, isEmpty);
 
       final repo = c.read(repositoryProvider);
       final id = await repo.saveCoffee(Coffee(name: 'Fresh'));
       await Future<void>.delayed(Duration.zero);
       // No bag yet: in the library, not at home.
-      expect(await c.read(coffeeListProvider.future), isEmpty);
+      expect((await c.read(coffeeListProvider.future)).items, isEmpty);
       await repo.savePurchase(Purchase(coffeeId: id));
       await Future<void>.delayed(Duration.zero);
-      expect((await c.read(coffeeListProvider.future)).single.coffee.name, 'Fresh');
+      expect((await c.read(coffeeListProvider.future)).items.single.coffee.name, 'Fresh');
 
       c.read(filterProvider.notifier).setQuery('nothing like it');
-      expect(await c.read(coffeeListProvider.future), isEmpty);
+      expect((await c.read(coffeeListProvider.future)).items, isEmpty);
     });
 
     test('stats use the chosen currency', () async {
@@ -176,12 +176,12 @@ void main() {
       addTearDown(sub.close);
       addTearDown(sub2.close);
       c.listen(dataRevisionProvider, (_, _) {});
-      expect(await c.read(coffeeListProvider.future), isEmpty);
+      expect((await c.read(coffeeListProvider.future)).items, isEmpty);
       expect(await c.read(isWishlistedProvider(id).future), isFalse);
 
       await repo.addToWishlist(id);
       await Future<void>.delayed(Duration.zero);
-      expect((await c.read(coffeeListProvider.future)).single.coffee.name, 'Later');
+      expect((await c.read(coffeeListProvider.future)).items.single.coffee.name, 'Later');
       expect(await c.read(isWishlistedProvider(id).future), isTrue);
     });
 

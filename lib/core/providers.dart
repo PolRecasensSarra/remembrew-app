@@ -134,10 +134,16 @@ class FilterNotifier extends Notifier<CoffeeFilter> {
 final filterProvider =
     NotifierProvider<FilterNotifier, CoffeeFilter>(FilterNotifier.new);
 
-final coffeeListProvider = FutureProvider<List<CoffeeListItem>>((ref) {
+/// A list of coffees and the filter it was loaded with.
+typedef ShelfList = ({CoffeeFilter filter, List<CoffeeListItem> items});
+
+/// The coffees the library screen shows. It carries its filter because,
+/// while the next list loads, the screen keeps showing the previous one and
+/// must draw it as the shelf it came from, not the shelf just picked.
+final coffeeListProvider = FutureProvider<ShelfList>((ref) async {
   ref.watch(dataRevisionProvider);
   final filter = ref.watch(filterProvider);
-  return ref.watch(repositoryProvider).search(filter);
+  return (filter: filter, items: await ref.watch(repositoryProvider).search(filter));
 });
 
 /// Whether a library coffee is on the wishlist.
