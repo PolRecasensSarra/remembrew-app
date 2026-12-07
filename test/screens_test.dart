@@ -12,6 +12,9 @@ import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/common/widgets.dart';
 import 'package:remembrew/features/library/coffee_card.dart';
 import 'package:remembrew/features/edit/origin_fields.dart';
+import 'package:remembrew/features/recipes/recipe_screen.dart';
+import 'package:remembrew/features/recipes/recipes_screen.dart';
+import 'package:remembrew/features/you/you_screen.dart';
 import 'package:remembrew/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -631,7 +634,7 @@ void main() {
           .color;
 
       expect(fill(find.widgetWithIcon(IconButton, Icons.edit_outlined)), backing);
-      expect(fill(find.widgetWithIcon(IconButton, Icons.star_outline_rounded)), backing);
+      expect(fill(find.widgetWithIcon(IconButton, Icons.favorite_border)), backing);
       expect(fill(find.byType(BackButton)), backing);
     });
 
@@ -996,58 +999,33 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the library has a third shelf; empty, it says how to fill it',
+    testWidgets('the Wishlist is a tab of its own; empty, it leads to the library',
         (tester) async {
       await _pumpApp(tester, seed: _seedTwo);
+      // Coffees keeps two shelves.
+      expect(find.byType(SegmentedButton<ShelfView>), findsOneWidget);
       expect(find.text('At home'), findsOneWidget);
       expect(find.text('Library'), findsOneWidget);
+
       await tester.tap(find.text('Wishlist'));
       await _settle(tester);
+      expect(find.byType(SegmentedButton<ShelfView>), findsNothing);
       expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
-      expect(find.text('Kenya Nyeri'), findsNothing);
       // Nothing is created on the Wishlist, so there is no "Add coffee".
       expect(find.text('Add coffee'), findsNothing);
-      await tester.tap(find.text('Library'));
-      await _settle(tester);
-      expect(find.text('Add coffee'), findsOneWidget);
-    });
 
-    testWidgets('switching shelves never draws one shelf as the other', (tester) async {
-      await _pumpApp(tester, seed: _seedTwo);
-      await tester.tap(find.text('Library'));
-      await _settle(tester);
-      final badge = find.byKey(const ValueKey('wishlist-badge'));
-
-      // The frame right after the tap still shows the Library list, drawn as
-      // the Library: no Wishlist tags or swipe, and Add coffee with it.
-      await tester.tap(find.text('Wishlist'));
-      await tester.pump();
-      expect(find.byType(CoffeeCard), findsNWidgets(2));
-      expect(badge, findsNothing);
-      expect(find.byType(Dismissible), findsNothing);
-      expect(find.text('Add coffee'), findsOneWidget);
-      // Then everything switches at once.
-      await _settle(tester);
-      expect(find.byType(CoffeeCard), findsNothing);
-      expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
-      expect(find.text('Add coffee'), findsNothing);
-
-      // Back: the empty Wishlist stays the Wishlist until the Library loads.
-      await tester.tap(find.text('Library'));
-      await tester.pump();
-      expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
-      expect(find.text('Add coffee'), findsNothing);
+      await tester.tap(find.text('Open library'));
       await _settle(tester);
       expect(find.byType(CoffeeCard), findsNWidgets(2));
       expect(find.text('Add coffee'), findsOneWidget);
     });
 
-    testWidgets('the three shelves fit on a small phone', (tester) async {
+    testWidgets('the two shelves fit on a small phone', (tester) async {
       await _pumpApp(tester, seed: _seedTwo);
       await tester.binding.setSurfaceSize(const Size(360, 700));
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(find.text('Wishlist'), findsOneWidget);
+      expect(find.text('Library'), findsOneWidget);
     });
 
     testWidgets('the bookmark on a coffee puts it on the Wishlist, and takes it off',
@@ -1061,6 +1039,7 @@ void main() {
       await tester.tap(find.byTooltip('Add to Wishlist'));
       await _settle(tester);
       expect(find.text('Added to Wishlist'), findsOneWidget);
+      expect(find.text('View'), findsOneWidget);
       expect(find.byTooltip('Remove from Wishlist'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Remove from Wishlist'));
@@ -1068,6 +1047,24 @@ void main() {
       expect(find.byTooltip('Add to Wishlist'), findsOneWidget);
       await tapUndo(tester);
       expect(find.byTooltip('Remove from Wishlist'), findsOneWidget);
+      await dismissMessages(tester);
+    });
+
+    testWidgets('View on "Added to Wishlist" opens the Wishlist tab', (tester) async {
+      late int id;
+      await _pumpApp(tester,
+          seed: (r) async => id = await r.saveCoffee(Coffee(name: 'Kenya Nyeri')));
+      appRouter.push('/coffee/$id');
+      await _settle(tester);
+      await tester.tap(find.byTooltip('Add to Wishlist'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await tester.tap(find.text('View'));
+      await _settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Wishlist'), findsOneWidget);
+      expect(find.text('Kenya Nyeri').hitTestable(), findsOneWidget);
       await dismissMessages(tester);
     });
 
@@ -1266,27 +1263,224 @@ void main() {
     });
   });
 
+  group('bottom bar', () {
+    testWidgets('four tabs in order: Coffees, Wishlist, Recipes, You', (tester) async {
+      await _pumpApp(tester);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect([for (final d in bar.destinations) (d as NavigationDestination).label],
+          ['Coffees', 'Wishlist', 'Recipes', 'You']);
+      // No count on the Wishlist tab.
+      expect(find.descendant(of: find.byType(NavigationBar), matching: find.byType(Badge)),
+          findsNothing);
+      for (final (tab, shows) in [
+        ('Wishlist', 'Nothing on your Wishlist yet'),
+        ('Recipes', 'No recipes yet'),
+        ('You', 'On this phone'),
+        ('Coffees', 'Your coffee shelf is empty'),
+      ]) {
+        await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+        await _settle(tester);
+        expect(find.text(shows), findsOneWidget, reason: tab);
+      }
+    });
+
+    testWidgets('back from another tab goes to Coffees', (tester) async {
+      await _pumpApp(tester);
+      await tester.tap(find.text('Recipes'));
+      await _settle(tester);
+      expect(find.text('No recipes yet'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text('Your coffee shelf is empty'), findsOneWidget);
+    });
+
+    testWidgets('back on Coffees closes the search first', (tester) async {
+      await _pumpApp(tester);
+      await tester.tap(find.byTooltip('Search'));
+      await _settle(tester);
+      expect(find.byTooltip('Close search'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.byTooltip('Close search'), findsNothing);
+      expect(find.text('Your coffee shelf is empty'), findsOneWidget);
+    });
+
+    testWidgets('tapping the tab on screen scrolls its list back to the top', (tester) async {
+      await _pumpApp(tester, seed: (r) async {
+        for (var i = 0; i < 25; i++) {
+          await r.saveCoffee(Coffee(name: 'Coffee $i'));
+        }
+      });
+      await tester.tap(find.text('Library'));
+      await _settle(tester);
+      double offset() =>
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+      await tester.pumpAndSettle();
+      expect(offset(), greaterThan(0));
+
+      await tester.tap(find.descendant(
+          of: find.byType(NavigationBar), matching: find.text('Coffees')));
+      await tester.pumpAndSettle();
+      expect(offset(), 0);
+    });
+  });
+
+  group('you', () {
+    testWidgets('an empty library shows the account and no stats yet', (tester) async {
+      await _pumpApp(tester, location: '/you');
+      expect(find.text('On this phone'), findsOneWidget);
+      expect(find.text('Your library is only saved on this phone.'), findsOneWidget);
+      expect(find.text('No stats yet'), findsOneWidget);
+      expect(find.text('See all stats'), findsNothing);
+    });
+
+    testWidgets('with data: the six numbers and a way to every stat', (tester) async {
+      await _pumpApp(tester, location: '/you', seed: _seedTwo);
+      expect(find.text('On this phone'), findsOneWidget);
+      for (final label in ['Coffees', 'Specialty', 'Purchases', 'Spent (EUR)',
+          'Coffee bought', 'Avg. rating']) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
+      // Every purchase is in euros: nothing left out of Spent.
+      expect(find.textContaining('counted in Spent'), findsNothing);
+      // The charts are on their own screen.
+      expect(find.text('ORIGINS TRIED'), findsNothing);
+
+      await tester.tap(find.text('See all stats'));
+      await _settle(tester);
+      expect(find.widgetWithText(AppBar, 'Stats'), findsOneWidget);
+      expect(find.byType(NavigationBar).hitTestable(), findsNothing);
+      expect(find.text('Spent (EUR)').hitTestable(), findsNothing);
+    });
+
+    testWidgets('purchases in other currencies are pointed out', (tester) async {
+      await _pumpApp(tester, location: '/you', seed: (r) async {
+        final id = await r.saveCoffee(Coffee(name: 'Kenya Nyeri'));
+        await r.savePurchase(Purchase(coffeeId: id, price: 14, currency: 'EUR'));
+        await r.savePurchase(Purchase(coffeeId: id, price: 20, currency: 'USD'));
+        await r.savePurchase(Purchase(coffeeId: id, price: 22, currency: 'USD'));
+      });
+      expect(find.text("2 purchases in USD aren't counted in Spent."), findsOneWidget);
+    });
+
+    test('the note on purchases left out of Spent reads well', () {
+      expect(uncountedPurchasesNote({'USD': 1}), "1 purchase in USD isn't counted in Spent.");
+      expect(uncountedPurchasesNote({'GBP': 1, 'USD': 2}),
+          "1 purchase in GBP and 2 in USD aren't counted in Spent.");
+      expect(uncountedPurchasesNote({'CHF': 1, 'GBP': 1, 'USD': 3}),
+          "1 purchase in CHF, 1 in GBP and 3 in USD aren't counted in Spent.");
+    });
+
+    testWidgets('the gear opens Settings over the bottom bar', (tester) async {
+      await _pumpApp(tester, location: '/you');
+      await tester.tap(find.byTooltip('Settings'));
+      await _settle(tester);
+      expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
+      expect(find.byType(NavigationBar).hitTestable(), findsNothing);
+    });
+  });
+
   group('stats', () {
-    testWidgets('empty library shows the empty state', (tester) async {
-      await _pumpApp(tester, location: '/stats');
+    testWidgets('without origins, roasts or ratings it says so', (tester) async {
+      await _pumpApp(tester, location: '/stats', seed: _seedTwo);
       expect(find.text('No stats yet'), findsOneWidget);
     });
 
-    testWidgets('with data it shows stats instead', (tester) async {
-      await _pumpApp(tester, location: '/stats', seed: _seedTwo);
-      expect(find.text('No stats yet'), findsNothing);
-      expect(find.text('Stats'), findsWidgets);
+    testWidgets('origins, roasts, processes and top rated, opening a coffee', (tester) async {
+      await _pumpApp(tester, location: '/stats', seed: (r) async {
+        await r.saveCoffee(Coffee(name: 'Kenya Nyeri', rating: 4.5,
+            roastLevel: RoastLevel.light, process: ProcessMethod.washed,
+            origins: [Origin(countryCode: 'KE')]));
+      });
+      for (final t in ['ORIGINS TRIED', 'ROAST LEVELS', 'PROCESSES', 'TOP RATED']) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      await tester.tap(find.text('Kenya Nyeri'));
+      await _settle(tester);
+      expect(find.text('MY TASTING'), findsOneWidget);
+      // Back from the coffee, still on Stats.
+      appRouter.pop();
+      await _settle(tester);
+      expect(find.text('TOP RATED'), findsOneWidget);
     });
   });
 
   group('settings', () {
-    testWidgets('shows the main sections', (tester) async {
+    testWidgets('shows the main sections, without the equipment', (tester) async {
       await _pumpApp(tester, location: '/settings');
-      for (final t in ['My equipment', 'Currency', 'Export library', 'Import backup']) {
+      for (final t in ['Currency', 'Default for new purchases.', 'Export library',
+          'Import backup']) {
         await tester.scrollUntilVisible(find.text(t), 200,
             scrollable: find.byType(Scrollable).first);
         expect(find.text(t), findsOneWidget, reason: t);
       }
+      expect(find.text('My equipment'), findsNothing);
+      expect(find.textContaining('Stats only'), findsNothing);
+    });
+  });
+
+  group('recipes', () {
+    testWidgets('Equipment in the app bar opens My equipment', (tester) async {
+      await _pumpApp(tester, location: '/recipes');
+      expect(find.textContaining('Add your machines and brewers in Equipment'), findsOneWidget);
+      await tester.tap(
+          find.descendant(of: find.byType(AppBar), matching: find.text('Equipment')));
+      await _settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'My equipment'), findsOneWidget);
+    });
+
+    testWidgets('favourites are hearts; the bookmark is only the Wishlist', (tester) async {
+      late int coffee;
+      late int recipe;
+      final repo = await _pumpApp(tester, seed: (r) async {
+        coffee = await r.saveCoffee(Coffee(name: 'Kenya Nyeri', isFavorite: true));
+        final v60 = await r.saveEquipment(
+            Equipment.fromTemplate(EquipmentType.pourOver, name: 'V60'));
+        recipe = await r.saveRecipe(Recipe(coffeeId: coffee, equipmentId: v60,
+            drink: 'Filter', isFavorite: true));
+        await r.saveRecipe(Recipe(coffeeId: coffee, equipmentId: v60, drink: 'Iced'));
+      });
+      Finder heart(IconData icon) => find.byWidgetPredicate((w) => w is Icon && w.icon == icon);
+      // Inside [screen]: the bottom bar's Wishlist tab is the bookmark.
+      Finder bookmarks(Type screen) => find.descendant(
+          of: find.byType(screen),
+          matching: find.byWidgetPredicate((w) =>
+              w is Icon && (w.icon == Icons.bookmark || w.icon == Icons.bookmark_border)));
+
+      // The card: one heart (the coffee's), the recipe line with its equipment.
+      await tester.tap(find.text('Library'));
+      await _settle(tester);
+      final card = find.byType(CoffeeCard);
+      expect(find.descendant(of: card, matching: heart(Icons.favorite)), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text('V60 · Filter')), findsOneWidget);
+      expect(find.descendant(of: card, matching: heart(Icons.filter_alt_outlined)), findsOneWidget);
+
+      // Recipes tab: the row and the chip.
+      await tester.tap(find.text('Recipes'));
+      await _settle(tester);
+      expect(heart(Icons.favorite), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'Favourites'), findsOneWidget);
+      expect(heart(Icons.favorite_border), findsOneWidget);
+      expect(bookmarks(RecipesScreen), findsNothing);
+
+      // The coffee's sheet: its heart and one per recipe, tappable.
+      appRouter.push('/coffee/$coffee');
+      await _settle(tester);
+      expect(find.byTooltip('Remove from favourites'), findsNWidgets(2));
+      expect(find.byTooltip('Mark as favourite'), findsOneWidget);
+      await tester.ensureVisible(find.byTooltip('Mark as favourite'));
+      await tester.tap(find.byTooltip('Mark as favourite'));
+      await _settle(tester);
+      final recipes = (await tester.runAsync(() => repo.getDetail(coffee)))!.recipes;
+      expect(recipes.every((r) => r.isFavorite), isTrue);
+
+      // The recipe's own screen.
+      appRouter.push('/recipe/$recipe');
+      await _settle(tester);
+      expect(find.widgetWithIcon(IconButton, Icons.favorite).hitTestable(), findsOneWidget);
+      expect(bookmarks(RecipeScreen), findsNothing);
     });
   });
 

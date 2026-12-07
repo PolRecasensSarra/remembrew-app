@@ -158,13 +158,11 @@ void main() {
     });
   });
 
-  test('the Wishlist order survives copies and clearing filters', () {
-    const f = CoffeeFilter(shelf: ShelfView.wishlist);
-    expect(f.wishlistSort, WishlistSort.added);
-    final byName = f.copyWith(wishlistSort: WishlistSort.name, minSca: 85.0);
-    expect(byName.wishlistSort, WishlistSort.name);
-    expect(byName.copyWith(query: 'x').wishlistSort, WishlistSort.name);
-    expect(byName.clearFilters().wishlistSort, WishlistSort.name);
-    expect(byName.clearFilters().minSca, isNull);
+  test('the shelf survives copies and clearing filters; the Wishlist is not one', () {
+    expect(ShelfView.values, [ShelfView.atHome, ShelfView.library]);
+    final f = const CoffeeFilter(shelf: ShelfView.atHome).copyWith(minSca: 85.0);
+    expect(f.copyWith(query: 'x').shelf, ShelfView.atHome);
+    expect(f.clearFilters().shelf, ShelfView.atHome);
+    expect(f.clearFilters().minSca, isNull);
   });
 }

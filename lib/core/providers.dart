@@ -6,6 +6,7 @@ import '../data/backup_service.dart';
 import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
 import '../data/remote/open_food_facts_client.dart';
+import '../domain/account.dart';
 import '../domain/coffee_filter.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
@@ -111,6 +112,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
 final settingsProvider =
     NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
 
+// ------------------------------------------------------------------ account
+
+/// Who the library belongs to. Always [LocalAccount] until the Coffee DB
+/// brings accounts.
+final accountProvider = Provider<Account>((ref) => const LocalAccount());
+
 // -------------------------------------------------------------- remote APIs
 
 final openFoodFactsProvider = Provider((ref) => OpenFoodFactsClient());
@@ -144,6 +151,27 @@ final coffeeListProvider = FutureProvider<ShelfList>((ref) async {
   ref.watch(dataRevisionProvider);
   final filter = ref.watch(filterProvider);
   return (filter: filter, items: await ref.watch(repositoryProvider).search(filter));
+});
+
+/// The Wishlist's order. Temporary, like the library's filters: it stays
+/// while the app is open and starts again from "Date added".
+class WishlistSortNotifier extends Notifier<WishlistSort> {
+  @override
+  WishlistSort build() => WishlistSort.added;
+
+  void set(WishlistSort s) => state = s;
+}
+
+final wishlistSortProvider =
+    NotifierProvider<WishlistSortNotifier, WishlistSort>(WishlistSortNotifier.new);
+
+/// The coffees on the Wishlist, in its order. Carries the order it was loaded
+/// with, like [coffeeListProvider] carries its filter.
+final wishlistProvider =
+    FutureProvider<({WishlistSort sort, List<CoffeeListItem> items})>((ref) async {
+  ref.watch(dataRevisionProvider);
+  final sort = ref.watch(wishlistSortProvider);
+  return (sort: sort, items: await ref.watch(repositoryProvider).wishlist(sort: sort));
 });
 
 /// Whether a library coffee is on the wishlist.

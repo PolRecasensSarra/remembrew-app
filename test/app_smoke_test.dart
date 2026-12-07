@@ -32,7 +32,9 @@ void main() {
     expect(find.text('Remembrew', findRichText: true), findsOneWidget);
     expect(find.text('Your coffee shelf is empty'), findsOneWidget);
 
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('You'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();

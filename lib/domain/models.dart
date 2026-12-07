@@ -585,6 +585,7 @@ BagState bagStateOf(Purchase? bag, List<Purchase> purchases) {
 class CoffeeListItem {
   CoffeeListItem(this.coffee, this.lastPurchase, this.purchaseCount,
       {this.favoriteRecipe,
+      this.favoriteRecipeType,
       this.roastDate,
       this.openedDate,
       this.finishedDate,
@@ -596,6 +597,9 @@ class CoffeeListItem {
 
   /// "Equipment · Drink" of the recipe marked as favourite, if any.
   final String? favoriteRecipe;
+
+  /// Equipment of that recipe, for its glyph on the card.
+  final EquipmentType? favoriteRecipeType;
 
   /// Dates of the bag this item is about (see [currentBag]), for freshness.
   final DateTime? roastDate;

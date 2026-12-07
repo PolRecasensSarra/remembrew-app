@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/core/providers.dart';
+import 'package:remembrew/domain/account.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/models.dart';
@@ -165,24 +166,57 @@ void main() {
       expect((await c.read(statsProvider.future)).totalSpent, 7);
     });
 
-    test('the wishlist shelf and the bookmark state refresh after writes', () async {
+    test('the Wishlist and the bookmark state refresh after writes', () async {
       final c = await _container({});
       final repo = c.read(repositoryProvider);
       final id = await repo.saveCoffee(Coffee(name: 'Later'));
-      c.read(filterProvider.notifier)
-          .update(const CoffeeFilter(shelf: ShelfView.wishlist));
-      final sub = c.listen(coffeeListProvider, (_, _) {});
+      final sub = c.listen(wishlistProvider, (_, _) {});
       final sub2 = c.listen(isWishlistedProvider(id), (_, _) {});
       addTearDown(sub.close);
       addTearDown(sub2.close);
       c.listen(dataRevisionProvider, (_, _) {});
-      expect((await c.read(coffeeListProvider.future)).items, isEmpty);
+      expect((await c.read(wishlistProvider.future)).items, isEmpty);
       expect(await c.read(isWishlistedProvider(id).future), isFalse);
 
       await repo.addToWishlist(id);
       await Future<void>.delayed(Duration.zero);
-      expect((await c.read(coffeeListProvider.future)).items.single.coffee.name, 'Later');
+      expect((await c.read(wishlistProvider.future)).items.single.coffee.name, 'Later');
       expect(await c.read(isWishlistedProvider(id).future), isTrue);
+    });
+
+    test('the Wishlist order is temporary and reloads the list', () async {
+      final c = await _container({});
+      final repo = c.read(repositoryProvider);
+      final b = await repo.saveCoffee(Coffee(name: 'B coffee'));
+      final a = await repo.saveCoffee(Coffee(name: 'A coffee'));
+      await repo.addToWishlist(a, addedAt: DateTime(2026, 1));
+      await repo.addToWishlist(b, addedAt: DateTime(2026, 2));
+      final sub = c.listen(wishlistProvider, (_, _) {});
+      addTearDown(sub.close);
+
+      expect(c.read(wishlistSortProvider), WishlistSort.added);
+      var list = await c.read(wishlistProvider.future);
+      expect(list.sort, WishlistSort.added);
+      expect([for (final i in list.items) i.coffee.name], ['B coffee', 'A coffee']);
+
+      c.read(wishlistSortProvider.notifier).set(WishlistSort.name);
+      list = await c.read(wishlistProvider.future);
+      expect(list.sort, WishlistSort.name);
+      expect([for (final i in list.items) i.coffee.name], ['A coffee', 'B coffee']);
+
+      // Nothing is saved: a new start is back to "Date added".
+      final prefs = c.read(sharedPrefsProvider);
+      final again = ProviderContainer(overrides: [
+        sharedPrefsProvider.overrideWithValue(prefs),
+        repositoryProvider.overrideWithValue(repo),
+      ]);
+      addTearDown(again.dispose);
+      expect(again.read(wishlistSortProvider), WishlistSort.added);
+    });
+
+    test('the account is local until accounts exist', () async {
+      final c = await _container({});
+      expect(c.read(accountProvider), isA<LocalAccount>());
     });
 
     test('recipe detail is null for a missing recipe', () async {

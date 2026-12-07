@@ -33,6 +33,9 @@ lib/
     library/                List, search bar, filters
     detail/                 Coffee sheet, machine settings, purchases
     edit/                   Add / edit form
+    wishlist/               Coffees saved to buy later
+    you/                    Account header and headline stats
+    recipes/  equipment/    Recipes and brewing gear
     scanner/  lookup/  settings/  stats/
 test/                       Repository, filter, backup and parser tests
 ```

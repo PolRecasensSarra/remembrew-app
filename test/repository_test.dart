@@ -153,6 +153,8 @@ void main() {
 
     final item = (await repo.search(const CoffeeFilter(query: 'kieni'))).first;
     expect(item.favoriteRecipe, 'V60 · Filter');
+    // Its equipment, for the glyph on the card.
+    expect(item.favoriteRecipeType, EquipmentType.pourOver);
 
     // "Brewed with" filter.
     expect(_names(await repo.search(CoffeeFilter(equipmentIds: {v60}))), ['Kieni AA']);
@@ -427,6 +429,7 @@ void main() {
         expect(item.purchaseCount, 0);
         expect(item.lastPurchase, isNull);
         expect(item.favoriteRecipe, isNull);
+        expect(item.favoriteRecipeType, isNull);
         expect(item.state, BagState.none);
       }
       expect(r.firstWhere((i) => i.coffee.name == 'House Blend').coffee.origins.length, 2);
@@ -729,6 +732,24 @@ void main() {
       expect(s.averageRating, isNull);
       expect(s.byCountry, isEmpty);
       expect(s.topRated, isEmpty);
+      expect(s.uncountedByCurrency, isEmpty);
+    });
+
+    test('purchases priced in other currencies are counted apart from Spent', () async {
+      final id = await idOf('kieni');
+      await repo.savePurchase(Purchase(coffeeId: id, price: 12, currency: 'EUR'));
+      await repo.savePurchase(Purchase(coffeeId: id, price: 20, currency: 'USD'));
+      await repo.savePurchase(Purchase(coffeeId: id, price: 18, currency: 'USD'));
+      await repo.savePurchase(Purchase(coffeeId: id, price: 9, currency: 'GBP'));
+      // No price: nothing is left out of Spent.
+      await repo.savePurchase(Purchase(coffeeId: id, currency: 'JPY'));
+
+      final eur = await repo.stats(currency: 'EUR');
+      expect(eur.totalSpent, 12);
+      expect(eur.uncountedByCurrency, {'GBP': 1, 'USD': 2});
+      final usd = await repo.stats(currency: 'USD');
+      expect(usd.totalSpent, 38);
+      expect(usd.uncountedByCurrency, {'EUR': 1, 'GBP': 1});
     });
 
     test('average rating, processes, roasts and top rated', () async {
@@ -751,7 +772,6 @@ void main() {
   });
 
   group('wishlist', () {
-    const wishlistShelf = CoffeeFilter(shelf: ShelfView.wishlist);
     List<String> inOrder(List<CoffeeListItem> items) => [for (final i in items) i.coffee.name];
 
     test('starts empty; adding is idempotent; the last added comes first', () async {
@@ -769,12 +789,10 @@ void main() {
       expect(await repo.wishlistAddedAt(kieni), DateTime(2026, 1));
     });
 
-    test('the wishlist shelf lists only wishlisted coffees, with filters', () async {
-      final kieni = await idOf('kieni');
-      await repo.addToWishlist(kieni);
+    test('lists only wishlisted coffees and leaves the library unchanged', () async {
+      await repo.addToWishlist(await idOf('kieni'));
       await repo.addToWishlist(await idOf('santos'));
-      expect(await repo.search(wishlistShelf), hasLength(2));
-      expect(inOrder(await repo.search(wishlistShelf.copyWith(query: 'nomad'))), ['Kieni AA']);
+      expect(inOrder(await repo.wishlist()), unorderedEquals(['Kieni AA', 'Santos Espresso']));
       // The library and the shelf at home are unchanged by the wishlist.
       expect(await repo.search(const CoffeeFilter()), hasLength(3));
     });
@@ -803,8 +821,7 @@ void main() {
       for (final (n, i) in all.indexed) {
         await repo.addToWishlist(i.coffee.id!, addedAt: DateTime(2026, 1, n + 1));
       }
-      Future<List<CoffeeListItem>> by(WishlistSort s) =>
-          repo.search(wishlistShelf.copyWith(wishlistSort: s));
+      Future<List<CoffeeListItem>> by(WishlistSort s) => repo.wishlist(sort: s);
 
       final added = await by(WishlistSort.added);
       expect([for (final i in added) i.coffee.id],

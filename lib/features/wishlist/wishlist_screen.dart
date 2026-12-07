@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/app_tabs.dart';
+import '../../core/providers.dart';
+import '../../domain/coffee_filter.dart';
+import '../../domain/enums.dart';
+import '../common/widgets.dart';
+import '../library/coffee_card.dart';
+
+/// Wishlist tab: the shopping list. Coffees get here with the bookmark on
+/// their sheet; logging a bag of one takes it off. No filters: only an order.
+class WishlistScreen extends ConsumerStatefulWidget {
+  const WishlistScreen({super.key});
+
+  @override
+  ConsumerState<WishlistScreen> createState() => _WishlistScreenState();
+}
+
+class _WishlistScreenState extends ConsumerState<WishlistScreen> {
+  final _scroll = ScrollController();
+
+  /// Coffees swiped away, hidden until the data no longer has them.
+  final _swiped = <int>{};
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _remove(int id) async {
+    setState(() => _swiped.add(id));
+    final repo = ref.read(repositoryProvider);
+    final addedAt = await repo.wishlistAddedAt(id);
+    await repo.removeFromWishlist(id);
+    if (!mounted) return;
+    showAppMessage(context, 'Removed from Wishlist',
+        icon: Icons.bookmark_remove_outlined, actionLabel: 'Undo', onAction: () {
+      if (mounted) setState(() => _swiped.remove(id));
+      repo.addToWishlist(id, addedAt: addedAt);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    scrollToTopOnReselect(ref, AppTab.wishlist, _scroll);
+    final list = ref.watch(wishlistProvider);
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Wishlist')),
+      body: list.when(
+        skipLoadingOnReload: true,
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => EmptyState(
+            icon: Icons.error_outline, title: 'Something went wrong', message: '$e'),
+        data: (shown) {
+          final data = shown.items;
+          _swiped.removeWhere((id) => !data.any((i) => i.coffee.id == id));
+          final items = [for (final i in data) if (!_swiped.contains(i.coffee.id)) i];
+          if (items.isEmpty) {
+            return EmptyState(
+              icon: Icons.bookmark_border,
+              title: 'Nothing on your Wishlist yet',
+              message: 'Tap the bookmark on any coffee to save it for later.',
+              action: OutlinedButton(
+                onPressed: () {
+                  final filter = ref.read(filterProvider.notifier);
+                  filter.update(ref.read(filterProvider).copyWith(shelf: ShelfView.library));
+                  context.go('/');
+                },
+                child: const Text('Open library'),
+              ),
+            );
+          }
+          return ListView.separated(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            itemCount: items.length + 1,
+            separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 4 : 10),
+            itemBuilder: (_, i) {
+              if (i == 0) {
+                return Row(children: [
+                  Text(plural(items.length, 'coffee'),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.outline)),
+                  const Spacer(),
+                  _SortButton(sort: shown.sort),
+                ]);
+              }
+              final item = items[i - 1];
+              final id = item.coffee.id!;
+              // Swipe a coffee away, as in a shopping list.
+              return Dismissible(
+                key: ValueKey('wishlist-$id'),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 24),
+                  decoration: BoxDecoration(
+                    color: scheme.errorContainer,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(Icons.bookmark_remove_outlined, color: scheme.onErrorContainer),
+                ),
+                onDismissed: (_) => _remove(id),
+                child: CoffeeCard(
+                  item: item,
+                  showState: false,
+                  hero: false,
+                  personal: false,
+                  // Wishlist coffees open their read-only sheet.
+                  onTap: () => context.push('/wishlist/coffee/$id'),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The Wishlist's order: date added, roaster or name.
+class _SortButton extends ConsumerWidget {
+  const _SortButton({required this.sort});
+  final WishlistSort sort;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<WishlistSort>(
+      tooltip: 'Sort Wishlist',
+      initialValue: sort,
+      onSelected: ref.read(wishlistSortProvider.notifier).set,
+      itemBuilder: (_) => [
+        for (final s in WishlistSort.values)
+          CheckedPopupMenuItem(value: s, checked: s == sort, child: Text(s.label)),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.swap_vert, size: 20, color: scheme.primary),
+          const SizedBox(width: 8),
+          Text(sort.label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.primary)),
+        ]),
+      ),
+    );
+  }
+}

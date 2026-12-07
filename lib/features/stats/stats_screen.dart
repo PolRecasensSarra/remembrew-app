@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme.dart';
@@ -10,76 +9,44 @@ import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../common/widgets.dart';
 
+/// Every stat beyond the six numbers on You: origins, roast levels,
+/// processes and the top rated coffees. Opened from You › See all stats.
 class StatsScreen extends ConsumerWidget {
   const StatsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(statsProvider);
-    final currency = ref.watch(settingsProvider.select((s) => s.currency));
     return Scaffold(
       appBar: AppBar(title: const Text('Stats')),
       body: stats.when(
-      skipLoadingOnReload: true,
+        skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
-        data: (s) => s.coffeeCount == 0
+        data: (s) => s.byCountry.isEmpty &&
+                s.byRoast.isEmpty &&
+                s.byProcess.isEmpty &&
+                s.topRated.isEmpty
             ? const EmptyState(
                 icon: Icons.insights,
                 title: 'No stats yet',
-                message: 'Add a few coffees to see where your beans come from.')
-            : _StatsBody(stats: s, currency: currency),
+                message: 'Add origins, roast levels and ratings to your coffees to see them here.')
+            : _StatsBody(stats: s),
       ),
     );
   }
 }
 
 class _StatsBody extends StatelessWidget {
-  const _StatsBody({required this.stats, required this.currency});
+  const _StatsBody({required this.stats});
   final LibraryStats stats;
-  final String currency;
 
   @override
   Widget build(BuildContext context) {
     final s = stats;
-    final money = NumberFormat.simpleCurrency(name: currency);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
       children: [
-        const SizedBox(height: 8),
-        GridView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          // Fixed height that grows with the system font size, so tiles
-          // never clip on narrow phones (360 dp) or with large text.
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            mainAxisExtent: 52 + MediaQuery.textScalerOf(context).scale(52),
-          ),
-          children: [
-            _StatTile(label: 'Coffees', value: '${s.coffeeCount}', icon: Icons.coffee),
-            _StatTile(
-                label: 'Specialty',
-                value: '${s.specialtyCount}',
-                icon: Icons.workspace_premium_outlined),
-            _StatTile(
-                label: 'Purchases', value: '${s.purchaseCount}', icon: Icons.shopping_bag_outlined),
-            _StatTile(
-                label: 'Spent ($currency)',
-                value: money.format(s.totalSpent),
-                icon: Icons.payments_outlined),
-            _StatTile(
-                label: 'Coffee bought',
-                value: '${s.totalKg.toStringAsFixed(s.totalKg < 10 ? 2 : 1)} kg',
-                icon: Icons.scale_outlined),
-            _StatTile(
-                label: 'Avg. rating',
-                value: s.averageRating == null ? '–' : s.averageRating!.toStringAsFixed(1),
-                icon: Icons.star_outline),
-          ],
-        ),
         if (s.byCountry.isNotEmpty) ...[
           const SectionLabel('Origins tried'),
           _Bars(entries: {
@@ -121,42 +88,6 @@ class _StatsBody extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({required this.label, required this.value, required this.icon});
-  final String label;
-  final String value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            Icon(icon, color: scheme.primary, size: 20),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-            ),
-            Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium),
-          ],
-        ),
-      ),
     );
   }
 }
