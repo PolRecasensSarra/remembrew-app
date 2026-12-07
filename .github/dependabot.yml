@@ -9,7 +9,9 @@ updates:
         patterns: ['*']
   # Keeps the SHA-pinned actions (and their `# vX.Y.Z` comments) up to date.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/setup-flutter
     schedule:
       interval: weekly
     groups:

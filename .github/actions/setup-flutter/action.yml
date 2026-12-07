@@ -1,0 +1,70 @@
+name: Set up Flutter
+description: >
+  Installs a stable Flutter SDK on a Linux x64 runner from Google's official
+  archive (checked against the SHA-256 Google publishes), with the SDK and
+  pub caches. It replaces subosito/flutter-action, which calls actions/cache
+  by tag inside itself: the repository's "require actions pinned to a
+  full-length commit SHA" setting rejects that even when the step is skipped.
+
+inputs:
+  flutter-version:
+    description: Stable Flutter version to install, e.g. 3.38.3.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: sdk
+      shell: bash
+      env:
+        VERSION: ${{ inputs.flutter-version }}
+      run: |
+        if [ "$RUNNER_OS" != Linux ] || [ "$RUNNER_ARCH" != X64 ]; then
+          echo "::error::setup-flutter only supports Linux x64 runners."
+          exit 1
+        fi
+        echo "path=$RUNNER_TOOL_CACHE/flutter/$VERSION" >> "$GITHUB_OUTPUT"
+
+    - id: cache-sdk
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ${{ steps.sdk.outputs.path }}
+        key: flutter-sdk-linux-x64-${{ inputs.flutter-version }}
+
+    - name: Download Flutter
+      if: steps.cache-sdk.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.flutter-version }}
+        SDK: ${{ steps.sdk.outputs.path }}
+      run: |
+        base=https://storage.googleapis.com/flutter_infra_release/releases
+        release="$(curl -fsSL "$base/releases_linux.json" | jq -c --arg v "$VERSION" \
+          '[.releases[] | select(.version == $v and .channel == "stable" and (.dart_sdk_arch // "x64") == "x64")][0]')"
+        if [ "$release" = null ]; then
+          echo "::error::Flutter $VERSION (stable, linux x64) is not in Google's release list."
+          exit 1
+        fi
+        archive="$(jq -r .archive <<<"$release")"
+        sha256="$(jq -r .sha256 <<<"$release")"
+        curl -fsSL "$base/$archive" -o "$RUNNER_TEMP/flutter.tar.xz"
+        echo "$sha256  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
+        mkdir -p "$SDK"
+        tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$SDK" --strip-components=1
+        rm "$RUNNER_TEMP/flutter.tar.xz"
+
+    - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.pub-cache
+        key: pub-linux-x64-${{ inputs.flutter-version }}-${{ hashFiles('**/pubspec.lock') }}
+
+    - name: Put Flutter on the PATH
+      shell: bash
+      env:
+        SDK: ${{ steps.sdk.outputs.path }}
+      run: |
+        echo "$SDK/bin" >> "$GITHUB_PATH"
+        echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+        echo "FLUTTER_ROOT=$SDK" >> "$GITHUB_ENV"
+        "$SDK/bin/flutter" config --no-analytics >/dev/null
+        "$SDK/bin/flutter" --version

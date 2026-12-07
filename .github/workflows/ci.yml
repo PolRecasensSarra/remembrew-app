@@ -87,8 +87,8 @@ jobs:
           files="$(git diff --name-only HEAD^1 HEAD)"
           echo "$files"
           match() { grep -qE "$1" <<<"$files" && echo true || echo false; }
-          echo "code=$(match '^(lib/|test/|assets/|pubspec\.(yaml|lock)$|analysis_options\.yaml$|ci/check_coverage\.dart$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
-          echo "android=$(match '^(android/|pubspec\.lock$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "code=$(match '^(lib/|test/|assets/|pubspec\.(yaml|lock)$|analysis_options\.yaml$|ci/check_coverage\.dart$|\.github/workflows/ci\.yml$|\.github/actions/)')" >> "$GITHUB_OUTPUT"
+          echo "android=$(match '^(android/|pubspec\.lock$|\.github/workflows/ci\.yml$|\.github/actions/)')" >> "$GITHUB_OUTPUT"
 
   checks:
     name: checks
@@ -99,11 +99,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
 
       # sqflite_common_ffi (used by the tests) needs the native SQLite library.
       - name: Install SQLite
@@ -144,11 +142,9 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/setup-flutter
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
 
       - run: flutter pub get
 
