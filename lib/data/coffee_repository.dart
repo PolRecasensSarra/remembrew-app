@@ -79,11 +79,24 @@ class CoffeeRepository {
 
   Future<List<CoffeeListItem>> _wishlist(CoffeeFilter filter) async {
     final clause = buildFilterClause(filter);
+    // The state only feeds the card's tag: a bag at home now ("At home"),
+    // else one bought before ("Bought before").
+    final order = switch (filter.wishlistSort) {
+      WishlistSort.added => 'w.added_at DESC, w.id DESC',
+      WishlistSort.roaster =>
+        "c.roaster IS NULL OR c.roaster = '', c.roaster COLLATE NOCASE, c.name COLLATE NOCASE",
+      WishlistSort.name => 'c.name COLLATE NOCASE, c.id',
+    };
     final rows = await db.rawQuery('''
-      SELECT c.*, $_listColumns, 'none' AS bag_state
+      SELECT c.*, $_listColumns,
+        CASE WHEN EXISTS (SELECT 1 FROM purchases p
+                          WHERE p.coffee_id = c.id AND ${atHomeBag('p')}) THEN 'unopened'
+             WHEN EXISTS (SELECT 1 FROM purchases p WHERE p.coffee_id = c.id)
+               THEN 'finished'
+             ELSE 'none' END AS bag_state
       FROM wishlist w JOIN coffees c ON c.id = w.coffee_id
       WHERE ${clause.where}
-      ORDER BY w.added_at DESC, w.id DESC
+      ORDER BY $order
     ''', clause.args);
     return _items(rows);
   }

@@ -159,6 +159,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
+  /// Wishlist coffees swiped away, hidden until the data no longer has them.
+  final _swiped = <int>{};
+
+  Future<void> _removeFromWishlist(int id) async {
+    setState(() => _swiped.add(id));
+    final repo = ref.read(repositoryProvider);
+    final addedAt = await repo.wishlistAddedAt(id);
+    await repo.removeFromWishlist(id);
+    if (!mounted) return;
+    showAppMessage(context, 'Removed from Wishlist',
+        icon: Icons.bookmark_remove_outlined,
+        actionLabel: 'Undo', onAction: () {
+      if (mounted) setState(() => _swiped.remove(id));
+      repo.addToWishlist(id, addedAt: addedAt);
+    });
+  }
+
   void _toggleCompare(int id) {
     final picked = _compare ?? [];
     setState(() {
@@ -312,7 +329,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
           ...list.when(
       skipLoadingOnReload: true,
-            data: (items) {
+            data: (data) {
+              // Wishlist coffees swiped away stay hidden until the data no
+              // longer has them.
+              _swiped.removeWhere((id) => !data.any((i) => i.coffee.id == id));
+              final items = [for (final i in data) if (!_swiped.contains(i.coffee.id)) i];
               if (items.isEmpty) {
                 final narrowed =
                     filter.query.isNotEmpty || filter.activeCount > 0;
@@ -376,7 +397,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               final wishlist = filter.shelf == ShelfView.wishlist;
               Widget card(CoffeeListItem item, {bool showState = true, bool hero = true}) {
                 final id = item.coffee.id!;
-                return CoffeeCard(
+                final tile = CoffeeCard(
                   item: item,
                   showState: showState,
                   hero: hero,
@@ -389,6 +410,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           ? () => context.push('/wishlist/coffee/$id')
                           : null,
                   onLongPress: compare == null ? null : () => _toggleCompare(id),
+                );
+                if (!wishlist || compare != null) return tile;
+                // Swipe a Wishlist coffee away, as in a shopping list.
+                return Dismissible(
+                  key: ValueKey('wishlist-$id'),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 24),
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(Icons.bookmark_remove_outlined, color: scheme.onErrorContainer),
+                  ),
+                  onDismissed: (_) => _removeFromWishlist(id),
+                  child: tile,
                 );
               }
 
@@ -451,9 +489,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               ?.copyWith(color: scheme.outline),
                         ),
                         const SizedBox(width: 12),
-                        // The wishlist keeps the order coffees were added in.
                         if (wishlist)
-                          const Spacer()
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: _WishlistSortButton(filter: filter),
+                            ),
+                          )
                         else
                         Expanded(
                           child: Align(
@@ -581,6 +623,36 @@ class _Wordmark extends StatelessWidget {
           style: style,
         ),
       ],
+    );
+  }
+}
+
+/// The Wishlist's own order: date added, roaster or name.
+class _WishlistSortButton extends ConsumerWidget {
+  const _WishlistSortButton({required this.filter});
+  final CoffeeFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<WishlistSort>(
+      tooltip: 'Sort Wishlist',
+      initialValue: filter.wishlistSort,
+      onSelected: (s) =>
+          ref.read(filterProvider.notifier).update(filter.copyWith(wishlistSort: s)),
+      itemBuilder: (_) => [
+        for (final s in WishlistSort.values)
+          CheckedPopupMenuItem(value: s, checked: s == filter.wishlistSort, child: Text(s.label)),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.swap_vert, size: 20, color: scheme.primary),
+          const SizedBox(width: 8),
+          Text(filter.wishlistSort.label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.primary)),
+        ]),
+      ),
     );
   }
 }

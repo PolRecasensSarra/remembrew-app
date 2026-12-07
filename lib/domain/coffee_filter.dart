@@ -52,6 +52,7 @@ class CoffeeFilter {
     this.sort = SortOption.recent,
     this.sortReversed = false,
     this.shelf = ShelfView.library,
+    this.wishlistSort = WishlistSort.added,
   });
 
   final String query;
@@ -83,6 +84,9 @@ class CoffeeFilter {
   /// The library screen starts on [ShelfView.atHome].
   final ShelfView shelf;
 
+  /// Order of [ShelfView.wishlist], which ignores [sort].
+  final WishlistSort wishlistSort;
+
   /// Number of active filters (excluding text query and sort).
   int get activeCount => [
         countries.isNotEmpty,
@@ -106,7 +110,12 @@ class CoffeeFilter {
       ].where((e) => e).length;
 
   CoffeeFilter clearFilters() =>
-      CoffeeFilter(query: query, sort: sort, sortReversed: sortReversed, shelf: shelf);
+      CoffeeFilter(
+          query: query,
+          sort: sort,
+          sortReversed: sortReversed,
+          shelf: shelf,
+          wishlistSort: wishlistSort);
 
   static const _keep = Object();
 
@@ -133,6 +142,7 @@ class CoffeeFilter {
     SortOption? sort,
     bool? sortReversed,
     ShelfView? shelf,
+    WishlistSort? wishlistSort,
   }) =>
       CoffeeFilter(
         query: query ?? this.query,
@@ -163,5 +173,6 @@ class CoffeeFilter {
         sort: sort ?? this.sort,
         sortReversed: sortReversed ?? this.sortReversed,
         shelf: shelf ?? this.shelf,
+        wishlistSort: wishlistSort ?? this.wishlistSort,
       );
 }

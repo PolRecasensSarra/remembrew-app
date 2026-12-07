@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/backup_service.dart';
+import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
 import '../data/remote/open_food_facts_client.dart';
 import '../domain/coffee_filter.dart';
@@ -143,6 +144,16 @@ final coffeeListProvider = FutureProvider<List<CoffeeListItem>>((ref) {
 final isWishlistedProvider = FutureProvider.family<bool, int>((ref, coffeeId) {
   ref.watch(dataRevisionProvider);
   return ref.watch(repositoryProvider).isWishlisted(coffeeId);
+});
+
+/// The coffee catalog the Wishlist reads from (the library for now).
+final coffeeCatalogProvider =
+    Provider<CoffeeCatalog>((ref) => LibraryCatalog(ref.watch(repositoryProvider)));
+
+/// The catalog sheet of a coffee, with nothing personal.
+final catalogEntryProvider = FutureProvider.family<Coffee?, int>((ref, id) {
+  ref.watch(dataRevisionProvider);
+  return ref.watch(coffeeCatalogProvider).entry(id);
 });
 
 final coffeeDetailProvider =

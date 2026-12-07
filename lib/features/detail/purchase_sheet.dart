@@ -15,9 +15,12 @@ import '../edit/form_widgets.dart';
 import 'freshness_bar.dart';
 
 /// Add / edit a purchase of a coffee (full-screen form).
-void showPurchaseSheet(BuildContext context, {required int coffeeId, Purchase? existing}) {
-  pushFormPage<void>(context, (_) => PurchaseForm(coffeeId: coffeeId, existing: existing));
-}
+/// Opens the bag form. Completes with true when a bag was saved.
+Future<bool> showPurchaseSheet(BuildContext context,
+        {required int coffeeId, Purchase? existing}) async =>
+    await pushFormPage<bool>(
+        context, (_) => PurchaseForm(coffeeId: coffeeId, existing: existing)) ??
+    false;
 
 /// Usual bag sizes, in grams.
 const _bagSizes = [100, 250, 340, 500, 1000];
@@ -125,7 +128,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
           actionLabel: 'Undo',
           onAction: () => repo.addToWishlist(coffeeId, addedAt: wishlistedAt));
     }
-    Navigator.pop(context);
+    Navigator.pop(context, true);
   }
 
   Future<void> _delete() async {

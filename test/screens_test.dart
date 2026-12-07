@@ -1060,7 +1060,7 @@ void main() {
       // Only what is on the bag.
       expect(find.text('NOMAD'), findsWidgets);
       expect(find.text('Blackcurrant'), findsWidgets);
-      expect(find.text('Open in my library'), findsOneWidget);
+      expect(find.text('I bought it'), findsOneWidget);
       // Nothing to edit, and none of the personal parts.
       for (final tooltip in ['Edit', 'Add to favourites', 'Edit bag', 'Add to Wishlist']) {
         expect(find.byTooltip(tooltip), findsNothing, reason: tooltip);
@@ -1072,12 +1072,106 @@ void main() {
       final scroll = find.byType(Scrollable).first;
       await tester.scrollUntilVisible(find.text('8412345678905'), 200, scrollable: scroll);
       expect(find.text('8412345678905'), findsOneWidget);
+      expect(find.text('Open in my library'), findsNothing);
+    });
 
-      // The library sheet is one tap away.
-      await tester.scrollUntilVisible(find.text('Open in my library'), 200, scrollable: scroll);
-      await tester.tap(find.text('Open in my library'));
+    testWidgets('I bought it logs the bag and opens the library sheet', (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Kenya Nyeri'));
+        await r.addToWishlist(id);
+      });
+      await tester.tap(find.text('Wishlist'));
       await _settle(tester);
+      await tester.tap(find.text('Kenya Nyeri'));
+      await _settle(tester);
+
+      await tester.tap(find.text('I bought it'));
+      await _settle(tester);
+      await tester.tap(find.text('Save bag'));
+      await _settle(tester);
+
+      // The library sheet, with the bag, and the coffee off the list.
       expect(find.byTooltip('Edit'), findsOneWidget);
+      expect(find.byTooltip('Add to Wishlist'), findsOneWidget);
+      expect(find.text('Removed from Wishlist'), findsOneWidget);
+      await dismissMessages(tester);
+    });
+
+    testWidgets('closing the bag form without saving stays on the Wishlist sheet',
+        (tester) async {
+      await _pumpApp(tester, seed: (r) async {
+        await r.addToWishlist(await r.saveCoffee(Coffee(name: 'Kenya Nyeri')));
+      });
+      await tester.tap(find.text('Wishlist'));
+      await _settle(tester);
+      await tester.tap(find.text('Kenya Nyeri'));
+      await _settle(tester);
+      await tester.tap(find.text('I bought it'));
+      await _settle(tester);
+      await tester.tap(find.byTooltip('Cancel'));
+      await _settle(tester);
+      expect(find.text('I bought it'), findsOneWidget);
+      expect(find.byTooltip('Remove from Wishlist'), findsOneWidget);
+    });
+
+    testWidgets('cards tag coffees at home or bought before, and sort', (tester) async {
+      await _pumpApp(tester, seed: (r) async {
+        final home = await r.saveCoffee(Coffee(name: 'Alpha', roaster: 'Zeta'));
+        await r.savePurchase(Purchase(coffeeId: home));
+        final before = await r.saveCoffee(Coffee(name: 'Beta', roaster: 'Yota'));
+        await r.savePurchase(Purchase(
+            coffeeId: before, date: DateTime(2026, 6), finishedDate: DateTime(2026, 7)));
+        final never = await r.saveCoffee(Coffee(name: 'Gamma', roaster: 'Xeno'));
+        await r.addToWishlist(home, addedAt: DateTime(2026, 1, 1));
+        await r.addToWishlist(before, addedAt: DateTime(2026, 1, 2));
+        await r.addToWishlist(never, addedAt: DateTime(2026, 1, 3));
+      });
+      await tester.tap(find.text('Wishlist'));
+      await _settle(tester);
+      expect(find.text('At home'), findsWidgets); // the segment and the tag
+      expect(find.text('Bought before'), findsOneWidget);
+      expect(find.byKey(const ValueKey('wishlist-badge')), findsNWidgets(2));
+
+      double y(String name) => tester.getTopLeft(find.text(name)).dy;
+      // Date added, newest first.
+      expect(y('Gamma') < y('Beta') && y('Beta') < y('Alpha'), isTrue);
+
+      await tester.tap(find.byTooltip('Sort Wishlist'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byWidgetPredicate(
+          (w) => w is CheckedPopupMenuItem && w.value == WishlistSort.name));
+      await _settle(tester);
+      expect(y('Alpha') < y('Beta') && y('Beta') < y('Gamma'), isTrue);
+
+      await tester.tap(find.byTooltip('Sort Wishlist'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byWidgetPredicate(
+          (w) => w is CheckedPopupMenuItem && w.value == WishlistSort.roaster));
+      await _settle(tester);
+      expect(y('Gamma') < y('Beta') && y('Beta') < y('Alpha'), isTrue);
+    });
+
+    testWidgets('swiping a card takes it off the Wishlist, with undo', (tester) async {
+      await _pumpApp(tester, seed: (r) async {
+        await r.addToWishlist(await r.saveCoffee(Coffee(name: 'Kenya Nyeri')));
+      });
+      await tester.tap(find.text('Wishlist'));
+      await _settle(tester);
+      await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+      // The card slides out and its space closes before it is removed.
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await _settle(tester);
+      expect(find.text('Kenya Nyeri'), findsNothing);
+      expect(find.text('Removed from Wishlist'), findsOneWidget);
+      await _settle(tester);
+      expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
+
+      await tapUndo(tester);
+      expect(find.text('Kenya Nyeri'), findsOneWidget);
+      await dismissMessages(tester);
     });
 
     testWidgets('removing from the read-only sheet goes back, with undo', (tester) async {

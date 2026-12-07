@@ -41,12 +41,16 @@ class CoffeeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = item.coffee;
-    final freshness = item.state.atHome
+    // A Wishlist card shows the catalog sheet only: no freshness of a bag,
+    // no tasting, just a discreet tag if it is at home or was bought before.
+    final freshness = personal && item.state.atHome
         ? Freshness.of(c, roastDate: item.roastDate, openedDate: item.openedDate)
         : null;
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final notes = c.roasterNotes.isNotEmpty ? c.roasterNotes : c.flavorTags;
+    final notes =
+        c.roasterNotes.isNotEmpty || !personal ? c.roasterNotes : c.flavorTags;
+    final badge = personal ? null : item.wishlistBadge;
 
     final isSelected = selected == true;
     return Card(
@@ -154,6 +158,19 @@ class CoffeeCard extends ConsumerWidget {
                         ],
                         // Takes the remaining width; the stars shrink instead of
                         // overflowing on narrow phones.
+                        if (badge != null) ...[
+                          const Spacer(),
+                          Container(
+                            key: const ValueKey('wishlist-badge'),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(badge,
+                                style: t.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                          ),
+                        ],
                         if (personal && c.rating != null)
                           Expanded(
                             child: FittedBox(

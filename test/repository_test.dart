@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:remembrew/data/backup_service.dart';
+import 'package:remembrew/data/coffee_catalog.dart';
 import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
@@ -768,20 +769,79 @@ void main() {
       expect(await repo.wishlistAddedAt(kieni), DateTime(2026, 1));
     });
 
-    test('the wishlist shelf lists only wishlisted coffees, with filters and no bag state',
-        () async {
+    test('the wishlist shelf lists only wishlisted coffees, with filters', () async {
       final kieni = await idOf('kieni');
-      await repo.savePurchase(Purchase(coffeeId: await idOf('santos')));
       await repo.addToWishlist(kieni);
       await repo.addToWishlist(await idOf('santos'));
-      final items = await repo.search(wishlistShelf);
-      expect(items, hasLength(2));
-      for (final i in items) {
-        expect(i.state, BagState.none);
-      }
+      expect(await repo.search(wishlistShelf), hasLength(2));
       expect(inOrder(await repo.search(wishlistShelf.copyWith(query: 'nomad'))), ['Kieni AA']);
       // The library and the shelf at home are unchanged by the wishlist.
       expect(await repo.search(const CoffeeFilter()), hasLength(3));
+    });
+
+    test('the tag says if a coffee is at home now or was bought before', () async {
+      final kieni = await idOf('kieni');
+      final santos = await idOf('santos');
+      // Bags logged before putting them on the list (a new bag takes it off).
+      await repo.savePurchase(Purchase(coffeeId: kieni));
+      await repo.savePurchase(Purchase(
+          coffeeId: santos, date: DateTime(2026, 6), finishedDate: DateTime(2026, 7)));
+      final third = (await repo.search(const CoffeeFilter()))
+          .map((i) => i.coffee.id!)
+          .firstWhere((id) => id != kieni && id != santos);
+      for (final id in [kieni, santos, third]) {
+        await repo.addToWishlist(id);
+      }
+      final badges = {
+        for (final i in await repo.wishlist()) i.coffee.id: i.wishlistBadge,
+      };
+      expect(badges, {kieni: 'At home', santos: 'Bought before', third: null});
+    });
+
+    test('sorts by date added, roaster or name', () async {
+      final all = await repo.search(const CoffeeFilter());
+      for (final (n, i) in all.indexed) {
+        await repo.addToWishlist(i.coffee.id!, addedAt: DateTime(2026, 1, n + 1));
+      }
+      Future<List<CoffeeListItem>> by(WishlistSort s) =>
+          repo.search(wishlistShelf.copyWith(wishlistSort: s));
+
+      final added = await by(WishlistSort.added);
+      expect([for (final i in added) i.coffee.id],
+          [for (final i in all.reversed) i.coffee.id]);
+
+      final names = inOrder(await by(WishlistSort.name));
+      expect(names, [...names]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())));
+
+      final roasters = [
+        for (final i in await by(WishlistSort.roaster))
+          if ((i.coffee.roaster ?? '').isNotEmpty) i.coffee.roaster!.toLowerCase()
+      ];
+      expect(roasters, [...roasters]..sort());
+    });
+
+    test('the library catalog gives the sheet without anything personal', () async {
+      final id = await repo.saveCoffee(Coffee(
+        name: 'Huila',
+        roaster: 'Right Side',
+        isFavorite: true,
+        rating: 4.5,
+        acidity: 4,
+        aromaTags: ['Jasmine'],
+        flavorTags: ['Peach'],
+        personalNotes: 'Lovely',
+        wouldBuyAgain: true,
+        roasterNotes: ['Peach'],
+        origins: [Origin(countryCode: 'CO', region: 'Huila')],
+      ));
+      final c = (await LibraryCatalog(repo).entry(id))!;
+      expect([c.name, c.roaster, c.roasterNotes, c.origins.single.region],
+          ['Huila', 'Right Side', ['Peach'], 'Huila']);
+      expect(c.hasTasting, isFalse);
+      expect(c.isFavorite, isFalse);
+      expect(await LibraryCatalog(repo).entry(-1), isNull);
+      // The library keeps them.
+      expect((await repo.getCoffee(id))!.rating, 4.5);
     });
 
     test('removing takes it off; undo restores the original date', () async {
