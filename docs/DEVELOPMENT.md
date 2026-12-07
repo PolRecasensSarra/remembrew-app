@@ -55,7 +55,7 @@ flutter build apk      # release APK in build/app/outputs/flutter-apk/
 
 **CI** ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs on every pull request and push to `main`:
 
-- `checks`: `flutter analyze --fatal-infos`, `flutter test --coverage` and a line-coverage floor ([ci/check_coverage.dart](../ci/check_coverage.dart); raise `defaultMin` as coverage grows).
+- `checks`: `flutter analyze --fatal-infos`, `flutter test --coverage` and line-coverage floors per folder ([ci/check_coverage.dart](../ci/check_coverage.dart): `lib/domain` and `lib/data` 90 %, `lib/features` towards 80 %, all of `lib` too; the script says when a minimum can be raised, and a minimum is never lowered). Actions are pinned by commit SHA and Dependabot keeps them and the pub packages up to date.
 - `build-debug`: builds a debug APK to catch Gradle/manifest breakage.
 
 Run the same checks locally:
