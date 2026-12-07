@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:path/path.dart' as p;
 import 'package:remembrew/data/backup_service.dart';
 import 'package:remembrew/data/coffee_catalog.dart';
 import 'package:remembrew/data/coffee_repository.dart';
+import 'package:remembrew/data/photo_storage.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/equipment.dart';
@@ -390,6 +393,49 @@ void main() {
     final backup = BackupService(repo);
     expect(() => backup.restore(Uint8List.fromList(utf8.encode('{"a":1}')), replace: true),
         throwsFormatException);
+  });
+
+  test('a backup from a newer app is refused and changes nothing', () async {
+    final before = (await repo.search(const CoffeeFilter())).length;
+    final newer = {
+      'format': BackupService.format,
+      'version': BackupService.version + 1,
+      'coffees': [
+        {'id': 1, 'name': 'From the future', 'form': 'wholeBean', 'composition': 'singleOrigin',
+          'created_at': 0, 'updated_at': 0, 'brand_new_column': 'x'},
+      ],
+    };
+    expect(
+        () => BackupService(repo)
+            .restore(Uint8List.fromList(utf8.encode(jsonEncode(newer))), replace: true),
+        throwsA(isA<FormatException>().having(
+            (e) => e.message, 'message', contains('newer version of Remembrew'))));
+    expect((await repo.search(const CoffeeFilter())).length, before);
+  });
+
+  test('a failed import leaves no photo files behind', () async {
+    final docs = Directory.systemTemp.createTempSync('remembrew_import_');
+    final original = PhotoStorage.documentsDirectory;
+    PhotoStorage.documentsDirectory = () async => docs;
+    addTearDown(() {
+      PhotoStorage.documentsDirectory = original;
+      docs.deleteSync(recursive: true);
+    });
+    final broken = {
+      'format': BackupService.format,
+      'version': BackupService.version,
+      'coffees': [
+        {'id': 1, 'name': 'With photo', 'form': 'wholeBean', 'composition': 'singleOrigin',
+          'created_at': 0, 'updated_at': 0, 'photo_base64': base64Encode([1, 2, 3]),
+          'photo_ext': '.jpg', 'no_such_column': 1},
+      ],
+    };
+    await expectLater(
+        BackupService(repo)
+            .restore(Uint8List.fromList(utf8.encode(jsonEncode(broken))), replace: false),
+        throwsA(anything));
+    final photos = Directory(p.join(docs.path, 'photos'));
+    expect(photos.existsSync() ? photos.listSync() : const [], isEmpty);
   });
 
   test('version 1 backups (Magnifica settings) import as recipes', () async {

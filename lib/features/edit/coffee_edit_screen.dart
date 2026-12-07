@@ -247,9 +247,21 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     final remote = widget.prefill?.imageUrl;
     if (_isNew && c.photoPath == null && remote != null) {
       c.photoPath = await PhotoStorage.download(remote);
+      // Like a picked photo: removed if the coffee is never saved.
+      if (c.photoPath != null) _sessionPhotos.add(c.photoPath!);
     }
 
-    final id = await repo.saveCoffee(c);
+    final int id;
+    try {
+      id = await repo.saveCoffee(c);
+    } catch (e) {
+      // Keep the form as it is, ready to try again.
+      if (mounted) {
+        setState(() => _saving = false);
+        showAppMessage(context, 'Could not save the coffee: $e', icon: Icons.error_outline);
+      }
+      return;
+    }
     _saved = true;
     if (!_isNew && _originalPhoto != null && _originalPhoto != c.photoPath) {
       await PhotoStorage.delete(_originalPhoto);

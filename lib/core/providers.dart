@@ -129,7 +129,34 @@ final backupServiceProvider =
 
 class FilterNotifier extends Notifier<CoffeeFilter> {
   @override
-  CoffeeFilter build() => const CoffeeFilter(shelf: ShelfView.atHome);
+  CoffeeFilter build() {
+    // A picked equipment, roaster or country can disappear (deleted, renamed,
+    // a backup replaced the library). The filter sheet only shows the ones
+    // that exist, so a gone one could never be unticked: drop it.
+    ref.listen(equipmentListProvider, (_, next) {
+      if (next case AsyncData(:final value)) {
+        final ids = {for (final e in value) e.id!};
+        _keep(state.equipmentIds, ids, (s) => state.copyWith(equipmentIds: s));
+      }
+    });
+    ref.listen(roastersProvider, (_, next) {
+      if (next case AsyncData(:final value)) {
+        _keep(state.roasters, value.toSet(), (s) => state.copyWith(roasters: s));
+      }
+    });
+    ref.listen(usedCountriesProvider, (_, next) {
+      if (next case AsyncData(:final value)) {
+        _keep(state.countries, value.toSet(), (s) => state.copyWith(countries: s));
+      }
+    });
+    return const CoffeeFilter(shelf: ShelfView.atHome);
+  }
+
+  /// Leaves in [picked] only what is in [existing].
+  void _keep<T>(Set<T> picked, Set<T> existing, CoffeeFilter Function(Set<T>) withSet) {
+    if (picked.every(existing.contains)) return;
+    state = withSet(picked.intersection(existing));
+  }
 
   void update(CoffeeFilter f) => state = f;
   void setQuery(String q) => state = state.copyWith(query: q);
