@@ -213,11 +213,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               icon: const Icon(Icons.compare_arrows),
               label: Text(compare.length == 2 ? 'Compare' : 'Pick ${2 - compare.length} more'),
             )
-          : FloatingActionButton.extended(
-              onPressed: () => showAddCoffeeSheet(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Add coffee'),
-            ),
+          // Nothing is created on the Wishlist: coffees get there with the
+          // bookmark on their sheet (and later from Discover), so "Add
+          // coffee" would read as adding to it.
+          : filter.shelf == ShelfView.wishlist
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: () => showAddCoffeeSheet(context),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add coffee'),
+                ),
       body: CustomScrollView(
         slivers: [
           SliverAppBar(

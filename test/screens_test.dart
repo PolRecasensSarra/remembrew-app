@@ -1004,6 +1004,11 @@ void main() {
       await _settle(tester);
       expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
       expect(find.text('Kenya Nyeri'), findsNothing);
+      // Nothing is created on the Wishlist, so there is no "Add coffee".
+      expect(find.text('Add coffee'), findsNothing);
+      await tester.tap(find.text('Library'));
+      await _settle(tester);
+      expect(find.text('Add coffee'), findsOneWidget);
     });
 
     testWidgets('the three shelves fit on a small phone', (tester) async {
