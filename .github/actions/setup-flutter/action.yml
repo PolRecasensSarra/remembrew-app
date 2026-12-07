@@ -1,0 +1,38 @@
+name: Set up Flutter
+description: >
+  Installs Flutter with the SDK and pub caches. subosito/flutter-action's own
+  `cache: true` calls actions/cache by tag, which the repository's
+  "require actions pinned to a full-length commit SHA" setting blocks, so the
+  caches are done here with a pinned actions/cache and the action only installs.
+
+inputs:
+  flutter-version:
+    description: Flutter version to install.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Only works out the version, cache paths and cache keys.
+    - id: meta
+      uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        channel: stable
+        dry-run: true
+
+    - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ${{ steps.meta.outputs.CACHE-PATH }}
+        key: ${{ steps.meta.outputs.CACHE-KEY }}
+
+    - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ${{ steps.meta.outputs.PUB-CACHE-PATH }}
+        key: ${{ steps.meta.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
+
+    # Installs into the cached path (or finds it already there).
+    - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        channel: stable
