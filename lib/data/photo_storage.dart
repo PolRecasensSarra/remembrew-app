@@ -22,21 +22,34 @@ class PhotoStorage {
     return dir;
   }
 
-  static String _newName(String ext) =>
-      'coffee_${DateTime.now().microsecondsSinceEpoch}$ext';
+  static int _lastStamp = 0;
+
+  /// A path in [dir] no photo uses yet. The clock alone is not enough: on
+  /// Windows two calls can read the same microsecond, and the second photo
+  /// would overwrite the first.
+  static String _newPath(Directory dir, String ext) {
+    var stamp = DateTime.now().microsecondsSinceEpoch;
+    if (stamp <= _lastStamp) stamp = _lastStamp + 1;
+    String path(int s) => p.join(dir.path, 'coffee_$s$ext');
+    while (File(path(stamp)).existsSync()) {
+      stamp++;
+    }
+    _lastStamp = stamp;
+    return path(stamp);
+  }
 
   /// Copies a picked file into app storage and returns the new path.
   static Future<String> importFile(String sourcePath) async {
     final dir = await _dir();
     final ext = p.extension(sourcePath).isEmpty ? '.jpg' : p.extension(sourcePath);
-    final target = p.join(dir.path, _newName(ext));
+    final target = _newPath(dir, ext);
     await File(sourcePath).copy(target);
     return target;
   }
 
   static Future<String> saveBytes(Uint8List bytes, {String ext = '.jpg'}) async {
     final dir = await _dir();
-    final target = p.join(dir.path, _newName(ext));
+    final target = _newPath(dir, ext);
     await File(target).writeAsBytes(bytes);
     return target;
   }

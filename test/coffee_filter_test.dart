@@ -157,4 +157,14 @@ void main() {
           'last_purchase IS NULL, last_purchase DESC, c.created_at DESC');
     });
   });
+
+  test('the Wishlist order survives copies and clearing filters', () {
+    const f = CoffeeFilter(shelf: ShelfView.wishlist);
+    expect(f.wishlistSort, WishlistSort.added);
+    final byName = f.copyWith(wishlistSort: WishlistSort.name, minSca: 85.0);
+    expect(byName.wishlistSort, WishlistSort.name);
+    expect(byName.copyWith(query: 'x').wishlistSort, WishlistSort.name);
+    expect(byName.clearFilters().wishlistSort, WishlistSort.name);
+    expect(byName.clearFilters().minSca, isNull);
+  });
 }

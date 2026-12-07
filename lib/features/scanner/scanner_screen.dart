@@ -97,17 +97,27 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   }
 
   Future<void> _alreadyOwned(Coffee c) async {
+    // A coffee on the Wishlist is one you meant to buy: say so and make
+    // logging the bag the main action.
+    final wishlisted = await ref.read(repositoryProvider).isWishlisted(c.id!);
+    if (!mounted) return;
     final action = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        icon: const Icon(Icons.inventory_2_outlined),
-        title: const Text('Already in your library'),
+        icon: Icon(wishlisted ? Icons.bookmark : Icons.inventory_2_outlined),
+        title: Text(wishlisted ? 'On your Wishlist' : 'Already in your library'),
         content: Text('${c.name}\n${c.displayRoaster}'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d, 'scan'), child: const Text('Scan again')),
-          TextButton(onPressed: () => Navigator.pop(d, 'buy'), child: const Text('Log purchase')),
-          FilledButton(onPressed: () => Navigator.pop(d, 'open'), child: const Text('Open')),
-        ],
+        actions: wishlisted
+            ? [
+                TextButton(onPressed: () => Navigator.pop(d, 'scan'), child: const Text('Scan again')),
+                TextButton(onPressed: () => Navigator.pop(d, 'open'), child: const Text('Open')),
+                FilledButton(onPressed: () => Navigator.pop(d, 'buy'), child: const Text('I bought it')),
+              ]
+            : [
+                TextButton(onPressed: () => Navigator.pop(d, 'scan'), child: const Text('Scan again')),
+                TextButton(onPressed: () => Navigator.pop(d, 'buy'), child: const Text('Log purchase')),
+                FilledButton(onPressed: () => Navigator.pop(d, 'open'), child: const Text('Open')),
+              ],
       ),
     );
     if (!mounted) return;

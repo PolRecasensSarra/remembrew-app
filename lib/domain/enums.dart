@@ -111,3 +111,14 @@ enum SortOption {
   /// Short description such as "Date added · Newest first".
   String describe(bool reversed) => '$label · ${directionLabel(reversed)}';
 }
+
+/// Order of the Wishlist: a shopping list, so only what helps to find a
+/// coffee in it.
+enum WishlistSort {
+  added('Date added'),
+  roaster('Roaster'),
+  name('Name');
+
+  const WishlistSort(this.label);
+  final String label;
+}

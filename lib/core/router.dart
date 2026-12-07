@@ -15,6 +15,7 @@ import '../features/recipes/recipes_screen.dart';
 import '../features/scanner/scanner_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/stats/stats_screen.dart';
+import '../features/wishlist/wishlist_coffee_screen.dart';
 
 final appRouter = GoRouter(
   routes: [
@@ -43,6 +44,11 @@ final appRouter = GoRouter(
         openPurchase: state.uri.queryParameters['purchase'] == '1',
         justCreated: state.uri.queryParameters['created'] == '1',
       ),
+    ),
+    GoRoute(
+      path: '/wishlist/coffee/:id',
+      builder: (_, state) =>
+          WishlistCoffeeScreen(coffeeId: int.parse(state.pathParameters['id']!)),
     ),
     GoRoute(
       path: '/coffee/:id/edit',

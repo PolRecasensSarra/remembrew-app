@@ -159,6 +159,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
+  /// Wishlist coffees swiped away, hidden until the data no longer has them.
+  final _swiped = <int>{};
+
+  Future<void> _removeFromWishlist(int id) async {
+    setState(() => _swiped.add(id));
+    final repo = ref.read(repositoryProvider);
+    final addedAt = await repo.wishlistAddedAt(id);
+    await repo.removeFromWishlist(id);
+    if (!mounted) return;
+    showAppMessage(context, 'Removed from Wishlist',
+        icon: Icons.bookmark_remove_outlined,
+        actionLabel: 'Undo', onAction: () {
+      if (mounted) setState(() => _swiped.remove(id));
+      repo.addToWishlist(id, addedAt: addedAt);
+    });
+  }
+
   void _toggleCompare(int id) {
     final picked = _compare ?? [];
     setState(() {
@@ -196,10 +213,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               icon: const Icon(Icons.compare_arrows),
               label: Text(compare.length == 2 ? 'Compare' : 'Pick ${2 - compare.length} more'),
             )
-          : FloatingActionButton.extended(
-              onPressed: () => showAddCoffeeSheet(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Add coffee'),
+          // Nothing is created on the Wishlist: coffees get there with the
+          // bookmark on their sheet (and later from Discover), so "Add
+          // coffee" would read as adding to it. Hidden rather than null, so
+          // it goes in the same frame as the list instead of shrinking away.
+          : Visibility(
+              // Follows the shelf of the list on screen, so it changes with it.
+              visible: (list.value?.filter.shelf ?? filter.shelf) != ShelfView.wishlist,
+              child: FloatingActionButton.extended(
+                onPressed: () => showAddCoffeeSheet(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Add coffee'),
+              ),
             ),
       body: CustomScrollView(
         slivers: [
@@ -288,15 +313,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             sliver: SliverToBoxAdapter(
               child: SegmentedButton<ShelfView>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                      value: ShelfView.atHome,
-                      icon: Icon(Icons.kitchen_outlined),
-                      label: Text('At home')),
-                  ButtonSegment(
-                      value: ShelfView.library,
-                      icon: Icon(Icons.local_library_outlined),
-                      label: Text('Library')),
+                // Three shelves fit on a small phone.
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+                ),
+                // Icons only where the three labels have room for them.
+                segments: [
+                  for (final (view, icon) in [
+                    (ShelfView.atHome, Icons.kitchen_outlined),
+                    (ShelfView.library, Icons.local_library_outlined),
+                    (ShelfView.wishlist, Icons.bookmark_border),
+                  ])
+                    ButtonSegment(
+                        value: view,
+                        icon: MediaQuery.sizeOf(context).width >= 380 ? Icon(icon) : null,
+                        label: Text(view.label)),
                 ],
                 selected: {filter.shelf},
                 onSelectionChanged: (v) => notifier.update(filter.copyWith(shelf: v.first)),
@@ -305,15 +337,30 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
           ...list.when(
       skipLoadingOnReload: true,
-            data: (items) {
+            data: (shown) {
+              // Draw the list as the shelf it was loaded for: while the next
+              // one loads, the previous list is still shown.
+              final filter = shown.filter;
+              final data = shown.items;
+              // Wishlist coffees swiped away stay hidden until the data no
+              // longer has them.
+              _swiped.removeWhere((id) => !data.any((i) => i.coffee.id == id));
+              final items = [for (final i in data) if (!_swiped.contains(i.coffee.id)) i];
               if (items.isEmpty) {
                 final narrowed =
                     filter.query.isNotEmpty || filter.activeCount > 0;
                 final atHome = filter.shelf == ShelfView.atHome;
+                final wishlist = filter.shelf == ShelfView.wishlist;
                 return [
                   SliverFillRemaining(
                     hasScrollBody: false,
-                    child: (!narrowed && atHome && (ref.watch(statsProvider).value?.coffeeCount ?? 0) > 0)
+                    child: (!narrowed && wishlist)
+                        ? const EmptyState(
+                            icon: Icons.bookmark_border,
+                            title: 'Nothing on your Wishlist yet',
+                            message: 'Tap the bookmark on any coffee to save it for later.',
+                          )
+                        : (!narrowed && atHome && (ref.watch(statsProvider).value?.coffeeCount ?? 0) > 0)
                         ? EmptyState(
                             icon: Icons.kitchen_outlined,
                             title: 'Nothing at home',
@@ -327,7 +374,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               ),
                               OutlinedButton(
                                 onPressed: () =>
-                                    notifier.update(filter.copyWith(shelf: ShelfView.library)),
+                                    notifier.update(
+                                        ref.read(filterProvider).copyWith(shelf: ShelfView.library)),
                                 child: const Text('Open library'),
                               ),
                             ]),
@@ -341,7 +389,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                             // offers to clear: here it is the way out.
                             action: FilledButton.tonal(
                               onPressed: () => notifier
-                                  .update(filter.clearFilters().copyWith(query: '')),
+                                  .update(ref.read(filterProvider).clearFilters().copyWith(query: '')),
                               child: const Text('Clear filters'),
                             ),
                           )
@@ -359,15 +407,39 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                 ];
               }
+              final wishlist = filter.shelf == ShelfView.wishlist;
               Widget card(CoffeeListItem item, {bool showState = true, bool hero = true}) {
                 final id = item.coffee.id!;
-                return CoffeeCard(
+                final tile = CoffeeCard(
                   item: item,
                   showState: showState,
                   hero: hero,
+                  personal: !wishlist,
                   selected: compare?.contains(id),
-                  onTap: compare == null ? null : () => _toggleCompare(id),
+                  onTap: compare != null
+                      ? () => _toggleCompare(id)
+                      // Wishlist coffees open their read-only sheet.
+                      : wishlist
+                          ? () => context.push('/wishlist/coffee/$id')
+                          : null,
                   onLongPress: compare == null ? null : () => _toggleCompare(id),
+                );
+                if (!wishlist || compare != null) return tile;
+                // Swipe a Wishlist coffee away, as in a shopping list.
+                return Dismissible(
+                  key: ValueKey('wishlist-$id'),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 24),
+                    decoration: BoxDecoration(
+                      color: scheme.errorContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(Icons.bookmark_remove_outlined, color: scheme.onErrorContainer),
+                  ),
+                  onDismissed: (_) => _removeFromWishlist(id),
+                  child: tile,
                 );
               }
 
@@ -407,6 +479,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   if (open.isNotEmpty) section('Open', open, last: sealed.isEmpty),
                   if (sealed.isNotEmpty) section('Unopened', sealed, last: true),
                 ];
+              } else if (wishlist) {
+                body = [
+                  list([for (final i in items) card(i, showState: false, hero: false)],
+                      bottom: 96),
+                ];
               } else {
                 body = [list([for (final i in items) card(i)], bottom: 96)];
               }
@@ -425,6 +502,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               ?.copyWith(color: scheme.outline),
                         ),
                         const SizedBox(width: 12),
+                        if (wishlist)
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: _WishlistSortButton(filter: filter),
+                            ),
+                          )
+                        else
                         Expanded(
                           child: Align(
                             alignment: Alignment.centerRight,
@@ -551,6 +636,36 @@ class _Wordmark extends StatelessWidget {
           style: style,
         ),
       ],
+    );
+  }
+}
+
+/// The Wishlist's own order: date added, roaster or name.
+class _WishlistSortButton extends ConsumerWidget {
+  const _WishlistSortButton({required this.filter});
+  final CoffeeFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<WishlistSort>(
+      tooltip: 'Sort Wishlist',
+      initialValue: filter.wishlistSort,
+      onSelected: (s) =>
+          ref.read(filterProvider.notifier).update(ref.read(filterProvider).copyWith(wishlistSort: s)),
+      itemBuilder: (_) => [
+        for (final s in WishlistSort.values)
+          CheckedPopupMenuItem(value: s, checked: s == filter.wishlistSort, child: Text(s.label)),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.swap_vert, size: 20, color: scheme.primary),
+          const SizedBox(width: 8),
+          Text(filter.wishlistSort.label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.primary)),
+        ]),
+      ),
     );
   }
 }

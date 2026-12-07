@@ -290,6 +290,67 @@ void main() {
     expect((await repo.getCoffee(1))!.processLabel, 'Washed');
   });
 
+  test('v8 databases upgrade: an empty wishlist is created, data kept', () async {
+    final path = tempDbPath('v8');
+    final v8 = await databaseFactoryFfi.openDatabase(path,
+        options: OpenDatabaseOptions(
+          version: 8,
+          onCreate: (db, _) async {
+            await AppDatabase.createCoreTables(db);
+            await AppDatabase.createEquipmentTables(db);
+            await db.insert('coffees', {
+              'id': 1, 'name': 'Kept', 'form': 'wholeBean', 'composition': 'singleOrigin',
+              'created_at': 0, 'updated_at': 0,
+            });
+          },
+        ));
+    await v8.close();
+
+    final repo = await _upgrade(path);
+    expect(await repo.db.getVersion(), AppDatabase.schemaVersion);
+    expect((await repo.getCoffee(1))!.name, 'Kept');
+    expect(await repo.wishlist(), isEmpty);
+    await repo.addToWishlist(1);
+    expect(await repo.isWishlisted(1), isTrue);
+  });
+
+  group('wishlist table', () {
+    late CoffeeRepository repo;
+    late int id;
+    setUp(() async {
+      repo = await openTestRepo();
+      id = await repo.saveCoffee(Coffee(name: 'A'));
+    });
+
+    test('a coffee can be on it only once', () async {
+      await repo.db.insert('wishlist', {'coffee_id': id, 'added_at': 0});
+      expect(() => repo.db.insert('wishlist', {'coffee_id': id, 'added_at': 1}),
+          throwsA(isA<DatabaseException>()));
+    });
+
+    test('a catalog coffee can be on it only once', () async {
+      await repo.db.insert('wishlist', {'catalog_id': 'c1', 'added_at': 0});
+      expect(() => repo.db.insert('wishlist', {'catalog_id': 'c1', 'added_at': 1}),
+          throwsA(isA<DatabaseException>()));
+    });
+
+    test('a row must point to a library or a catalog coffee', () async {
+      expect(() => repo.db.insert('wishlist', {'added_at': 0}),
+          throwsA(isA<DatabaseException>()));
+    });
+
+    test('a row cannot point to a missing coffee', () async {
+      expect(() => repo.db.insert('wishlist', {'coffee_id': 999, 'added_at': 0}),
+          throwsA(isA<DatabaseException>()));
+    });
+
+    test('deleting the coffee deletes its row', () async {
+      await repo.addToWishlist(id);
+      await repo.deleteCoffee(id);
+      expect(await repo.db.query('wishlist'), isEmpty);
+    });
+  });
+
   group('legacy brew settings', () {
     test('a v1 row becomes a recipe row', () {
       final row = legacyBrewToRecipeRow({

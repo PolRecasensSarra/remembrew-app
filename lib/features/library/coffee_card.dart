@@ -17,7 +17,12 @@ class CoffeeCard extends ConsumerWidget {
     this.onLongPress,
     this.showState = true,
     this.hero = true,
+    this.personal = true,
   });
+
+  /// Shows what is the user's own: rating, favourite star and favourite
+  /// recipe. Off on the read-only Wishlist, which shows only the bag.
+  final bool personal;
 
   /// Flies the photo to the coffee's page. Off for the second card of a coffee
   /// shown twice (open and unopened), as a hero tag must be unique.
@@ -36,12 +41,16 @@ class CoffeeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = item.coffee;
-    final freshness = item.state.atHome
+    // A Wishlist card shows the catalog sheet only: no freshness of a bag,
+    // no tasting, just a discreet tag if it is at home or was bought before.
+    final freshness = personal && item.state.atHome
         ? Freshness.of(c, roastDate: item.roastDate, openedDate: item.openedDate)
         : null;
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final notes = c.roasterNotes.isNotEmpty ? c.roasterNotes : c.flavorTags;
+    final notes =
+        c.roasterNotes.isNotEmpty || !personal ? c.roasterNotes : c.flavorTags;
+    final badge = personal ? null : item.wishlistBadge;
 
     final isSelected = selected == true;
     return Card(
@@ -89,7 +98,7 @@ class CoffeeCard extends ConsumerWidget {
                             style: t.labelSmall?.copyWith(color: scheme.outline),
                           ),
                         ),
-                        if (c.isFavorite)
+                        if (personal && c.isFavorite)
                           Icon(Icons.star_rounded, size: 18, color: Colors.amber.shade700),
                       ],
                     ),
@@ -123,7 +132,7 @@ class CoffeeCard extends ConsumerWidget {
                       const SizedBox(height: 4),
                       _BagLine(item: item, freshness: freshness, showState: showState),
                     ],
-                    if (item.favoriteRecipe != null) ...[
+                    if (personal && item.favoriteRecipe != null) ...[
                       const SizedBox(height: 4),
                       Row(children: [
                         Icon(Icons.bookmark, size: 14, color: scheme.primary),
@@ -149,7 +158,20 @@ class CoffeeCard extends ConsumerWidget {
                         ],
                         // Takes the remaining width; the stars shrink instead of
                         // overflowing on narrow phones.
-                        if (c.rating != null)
+                        if (badge != null) ...[
+                          const Spacer(),
+                          Container(
+                            key: const ValueKey('wishlist-badge'),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(badge,
+                                style: t.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                          ),
+                        ],
+                        if (personal && c.rating != null)
                           Expanded(
                             child: FittedBox(
                               fit: BoxFit.scaleDown,

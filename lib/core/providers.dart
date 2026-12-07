@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/backup_service.dart';
+import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
 import '../data/remote/open_food_facts_client.dart';
 import '../domain/coffee_filter.dart';
@@ -133,10 +134,32 @@ class FilterNotifier extends Notifier<CoffeeFilter> {
 final filterProvider =
     NotifierProvider<FilterNotifier, CoffeeFilter>(FilterNotifier.new);
 
-final coffeeListProvider = FutureProvider<List<CoffeeListItem>>((ref) {
+/// A list of coffees and the filter it was loaded with.
+typedef ShelfList = ({CoffeeFilter filter, List<CoffeeListItem> items});
+
+/// The coffees the library screen shows. It carries its filter because,
+/// while the next list loads, the screen keeps showing the previous one and
+/// must draw it as the shelf it came from, not the shelf just picked.
+final coffeeListProvider = FutureProvider<ShelfList>((ref) async {
   ref.watch(dataRevisionProvider);
   final filter = ref.watch(filterProvider);
-  return ref.watch(repositoryProvider).search(filter);
+  return (filter: filter, items: await ref.watch(repositoryProvider).search(filter));
+});
+
+/// Whether a library coffee is on the wishlist.
+final isWishlistedProvider = FutureProvider.family<bool, int>((ref, coffeeId) {
+  ref.watch(dataRevisionProvider);
+  return ref.watch(repositoryProvider).isWishlisted(coffeeId);
+});
+
+/// The coffee catalog the Wishlist reads from (the library for now).
+final coffeeCatalogProvider =
+    Provider<CoffeeCatalog>((ref) => LibraryCatalog(ref.watch(repositoryProvider)));
+
+/// The catalog sheet of a coffee, with nothing personal.
+final catalogEntryProvider = FutureProvider.family<Coffee?, int>((ref, id) {
+  ref.watch(dataRevisionProvider);
+  return ref.watch(coffeeCatalogProvider).entry(id);
 });
 
 final coffeeDetailProvider =

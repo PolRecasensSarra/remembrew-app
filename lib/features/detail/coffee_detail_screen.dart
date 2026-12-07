@@ -1,22 +1,15 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
-import '../../core/theme.dart';
-import '../../domain/countries.dart';
-import '../../domain/enums.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
-import '../common/moka_pot_icon.dart';
-import '../common/two_column_masonry.dart';
-import '../edit/tile_pickers.dart';
 import 'recipes_section.dart';
 import 'tasting_screen.dart';
+import 'coffee_sheet_sections.dart';
 import 'purchase_sheet.dart';
 import 'sensory_radar.dart';
 
@@ -87,9 +80,6 @@ class _DetailView extends ConsumerWidget {
     final c = detail.coffee;
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final hasPhoto = c.photoPath != null && File(c.photoPath!).existsSync();
-    final heroColor =
-        c.roastLevel == null ? scheme.primary : AppTheme.roastColor(c.roastLevel!);
     final repo = ref.read(repositoryProvider);
 
     return Scaffold(
@@ -106,6 +96,8 @@ class _DetailView extends ConsumerWidget {
               expandedHeight: 300,
               actionsPadding: const EdgeInsets.only(right: 8),
               actions: [
+                _WishlistButton(coffeeId: c.id!),
+                const SizedBox(width: 8),
                 IconButton(
                   tooltip: c.isFavorite ? 'Remove from favourites' : 'Add to favourites',
                   icon: Icon(c.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
@@ -122,24 +114,7 @@ class _DetailView extends ConsumerWidget {
               flexibleSpace: FlexibleSpaceBar(
                 background: Hero(
                   tag: 'coffee-thumb-${c.id}',
-                  child: hasPhoto
-                      ? Image.file(File(c.photoPath!), fit: BoxFit.cover)
-                      : DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [heroColor.withValues(alpha: 0.55), heroColor],
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                            ),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              c.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
-                              size: 110,
-                              color: Colors.white.withValues(alpha: 0.85),
-                            ),
-                          ),
-                        ),
+                  child: CoffeeHeroImage(coffee: c),
                 ),
               ),
             ),
@@ -149,68 +124,12 @@ class _DetailView extends ConsumerWidget {
             sliver: SliverList.list(
               children: [
                 // ---------------------------------------------------- header
-                Text(c.displayRoaster.toUpperCase(),
-                    style: t.labelMedium?.copyWith(
-                        letterSpacing: 2, color: scheme.outline, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                Text(c.name, style: t.headlineMedium),
-                const SizedBox(height: 8),
-                OriginFlags(origins: c.origins, style: t.bodyLarge),
-                if (c.roasterNotes.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    c.roasterNotes.join(' · '),
-                    style: t.titleLarge?.copyWith(
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w400,
-                      color: scheme.primary,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    // Only what tells one coffee from another, as roasters
-                    // label a bag. Form and grade go to Details below.
-                    if (c.scaScore != null) ScaBadge(score: c.scaScore!, large: true),
-                    if (c.speciesLabel != null) _Tag(c.speciesLabel!),
-                    if (c.isDecaf) const _Tag('Decaf'),
-                    if (c.composition == Composition.blend) const _Tag('Blend'),
-                    if (c.wouldBuyAgain == true) const _Tag('Would buy again', highlight: true),
-                  ],
-                ),
+                CoffeeSheetHeader(coffee: c, personal: true),
 
                 _BagSection(detail: detail),
 
-                // ---------------------------------------------------- specs
-                // Origin first: every roaster leads with where it comes from.
-                const SectionLabel('Origin & process'),
-                _SpecGrid(coffee: c),
-
-                // ------------------------------------------- recommended for
-                // Every roaster says what a coffee is for ("Good for",
-                // "Uso recomendado"); only a few give a light-to-dark level,
-                // so the use comes first and the roast level after it.
-                if (c.bestFor.isNotEmpty) ...[
-                  const SectionLabel('Recommended for'),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final b in BrewTarget.values)
-                        if (c.bestFor.contains(b)) _BestForTile(target: b),
-                    ],
-                  ),
-                ],
-
-                // ---------------------------------------------------- roast
-                if (c.roastLevel != null) ...[
-                  const SectionLabel('Roast'),
-                  RoastBar(level: c.roastLevel, height: 10, showLabels: true),
-                ],
+                // ------------------------ origin, recommended for, roast
+                CoffeeSheetBody(coffee: c),
 
                 // ------------------------------------------------- tasting
                 SectionLabel('My tasting',
@@ -240,34 +159,7 @@ class _DetailView extends ConsumerWidget {
                 _PurchaseList(purchases: detail.purchases),
 
                 // -------------------------------------------------- details
-                const SectionLabel('Details'),
-                ListTile(
-                  key: const ValueKey('details-type'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(c.form == CoffeeForm.ground ? Icons.grain : Icons.coffee_outlined),
-                  title: Text([
-                    c.isSpecialty ? 'Specialty' : 'Commercial',
-                    c.form.label,
-                    c.composition.label,
-                  ].join(' · ')),
-                  subtitle: const Text('Type'),
-                ),
-                ...[
-                  if (c.barcode != null)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.qr_code_2),
-                      title: Text(c.barcode!),
-                      subtitle: const Text('Barcode'),
-                    ),
-                  if (c.sourceUrl != null)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.link),
-                      title: Text(c.sourceUrl!, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: const Text('Source'),
-                    ),
-                ],
+                CoffeeDetailsSection(coffee: c),
                 const SizedBox(height: 12),
                 Text(
                   'Added ${DateFormat.yMMMd().format(c.createdAt)}',
@@ -278,6 +170,37 @@ class _DetailView extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Puts the coffee on the wishlist, or takes it off.
+class _WishlistButton extends ConsumerWidget {
+  const _WishlistButton({required this.coffeeId});
+  final int coffeeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(isWishlistedProvider(coffeeId)).value ?? false;
+    final repo = ref.read(repositoryProvider);
+    return IconButton(
+      tooltip: on ? 'Remove from Wishlist' : 'Add to Wishlist',
+      icon: Icon(on ? Icons.bookmark : Icons.bookmark_border),
+      onPressed: () async {
+        if (on) {
+          final addedAt = await repo.wishlistAddedAt(coffeeId);
+          await repo.removeFromWishlist(coffeeId);
+          if (!context.mounted) return;
+          showAppMessage(context, 'Removed from Wishlist',
+              icon: Icons.bookmark_remove_outlined,
+              actionLabel: 'Undo',
+              onAction: () => repo.addToWishlist(coffeeId, addedAt: addedAt));
+        } else {
+          await repo.addToWishlist(coffeeId);
+          if (!context.mounted) return;
+          showAppMessage(context, 'Added to Wishlist', icon: Icons.bookmark_added_outlined);
+        }
+      },
     );
   }
 }
@@ -462,211 +385,6 @@ class _BagSection extends ConsumerWidget {
   }
 }
 
-class _Tag extends StatelessWidget {
-  const _Tag(this.text, {this.highlight = false});
-  final String text;
-  final bool highlight;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: highlight ? scheme.primaryContainer : null,
-        border: Border.all(color: highlight ? scheme.primaryContainer : scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(text,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: highlight ? scheme.onPrimaryContainer : scheme.onSurfaceVariant)),
-    );
-  }
-}
-
-class _SpecGrid extends StatelessWidget {
-  const _SpecGrid({required this.coffee});
-  final Coffee coffee;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = coffee;
-    // A blend lists each component on its own line, so a farm or an
-    // altitude is never read as belonging to the wrong country.
-    final perComponent = c.origins.length > 1;
-    final regions = c.origins
-        .where((o) => (o.region ?? '').isNotEmpty)
-        .map((o) => o.region!)
-        .join(' · ');
-    final specs = <(IconData, String, String?)>[
-      if (!perComponent) (
-        Icons.public,
-        'Origin',
-        c.origins.isEmpty
-            ? null
-            : c.origins
-                .map((o) => '${countryByCode(o.countryCode)?.flag ?? ''} ${countryName(o.countryCode)}')
-                .join(', ')
-      ),
-      if (!perComponent) (Icons.place_outlined, 'Region', regions.isEmpty ? null : regions),
-      if (!perComponent) (Icons.landscape_outlined, 'Altitude', c.altitudeLabel),
-      if (!perComponent) (Icons.water_drop_outlined, 'Process', c.processLabel),
-      if (!perComponent) (Icons.eco_outlined, 'Variety', c.varietiesLabel),
-      if (!perComponent) (Icons.agriculture_outlined, 'Producer', c.producerLabel),
-      if (!perComponent) (Icons.event_outlined, 'Harvest', c.harvestLabel),
-    ].where((s) => s.$3 != null && s.$3!.isNotEmpty).toList();
-
-    if (perComponent) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final o in c.origins)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _OriginComponentTile(origin: o),
-          ),
-        if (specs.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          _grid(context, specs),
-        ],
-      ]);
-    }
-    if (specs.isEmpty) {
-      return Text('No origin details yet. Tap edit to complete the sheet.',
-          style: Theme.of(context).textTheme.bodyMedium);
-    }
-    return _grid(context, specs);
-  }
-
-  /// Two columns of cards, each as tall as its own text. A card goes under
-  /// the shorter column, so a value that wraps never leaves a gap.
-  Widget _grid(BuildContext context, List<(IconData, String, String?)> specs) {
-    return TwoColumnMasonry(
-      spacing: 12,
-      children: [for (final s in specs) _SpecCard(spec: s)],
-    );
-  }
-}
-
-/// One detail of the origin grid: an icon and label above the value.
-class _SpecCard extends StatelessWidget {
-  const _SpecCard({required this.spec});
-  final (IconData, String, String?) spec;
-
-  @override
-  Widget build(BuildContext context) {
-    final (icon, label, value) = spec;
-    return Card(
-      key: ValueKey('spec-$label'),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(label.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall),
-              ),
-            ]),
-            const SizedBox(height: 6),
-            Text(value!,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(fontWeight: FontWeight.w600)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One component of a blend: country and region, then farm, altitude,
-/// process, varieties, harvest and share when known.
-class _OriginComponentTile extends StatelessWidget {
-  const _OriginComponentTile({required this.origin});
-  final Origin origin;
-
-  @override
-  Widget build(BuildContext context) {
-    final o = origin;
-    final t = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final title = [
-      '${countryByCode(o.countryCode)?.flag ?? ''} ${countryName(o.countryCode)}'.trim(),
-      if ((o.region ?? '').isNotEmpty) o.region!,
-    ].join(' · ');
-    final details = <(IconData, String)>[
-      if (o.process != null) (Icons.water_drop_outlined, o.process!.label),
-      if ((o.producer ?? '').isNotEmpty) (Icons.agriculture_outlined, o.producer!),
-      if (o.altitudeLabel != null) (Icons.landscape_outlined, o.altitudeLabel!),
-      if ((o.varieties ?? '').isNotEmpty) (Icons.eco_outlined, o.varieties!),
-      if ((o.harvest ?? '').isNotEmpty) (Icons.event_outlined, o.harvest!),
-    ];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-              child: Text(title, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-            ),
-            if (o.percent != null)
-              Text('${o.percent}%',
-                  style: t.titleSmall?.copyWith(color: scheme.primary)),
-          ]),
-          if (details.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Wrap(spacing: 14, runSpacing: 4, children: [
-              for (final (icon, text) in details)
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: 16, color: scheme.primary),
-                  const SizedBox(width: 4),
-                  Text(text, style: t.bodyMedium),
-                ]),
-            ]),
-          ],
-        ]),
-      ),
-    );
-  }
-}
-
-class _BestForTile extends StatelessWidget {
-  const _BestForTile({required this.target});
-  final BrewTarget target;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final icon = brewTargetIcon(target);
-    return Container(
-      width: 88,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          target == BrewTarget.moka
-              ? MokaPotIcon(color: scheme.onSecondaryContainer)
-              : Icon(icon, color: scheme.onSecondaryContainer),
-          const SizedBox(height: 6),
-          Text(target.label,
-              textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelMedium
-                  ?.copyWith(color: scheme.onSecondaryContainer)),
-        ],
-      ),
-    );
-  }
-}
 
 class _TastingCard extends ConsumerWidget {
   const _TastingCard({required this.coffee});
@@ -816,8 +534,3 @@ class _PurchaseList extends ConsumerWidget {
     );
   }
 }
-
-/// Style for the buttons drawn over the coffee's photo: a round, mostly opaque
-/// surface backing so the icon stays readable whatever the photo's colour.
-ButtonStyle heroActionStyle(ColorScheme scheme) =>
-    IconButton.styleFrom(backgroundColor: scheme.surface.withValues(alpha: 0.8));

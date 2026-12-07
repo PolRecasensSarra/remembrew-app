@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:remembrew/data/backup_service.dart';
+import 'package:remembrew/data/coffee_catalog.dart';
 import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
@@ -746,6 +747,193 @@ void main() {
         Origin(countryCode: 'KE', region: 'Embu'),
       ]));
       expect((await repo.stats()).byCountry['KE'], 2);
+    });
+  });
+
+  group('wishlist', () {
+    const wishlistShelf = CoffeeFilter(shelf: ShelfView.wishlist);
+    List<String> inOrder(List<CoffeeListItem> items) => [for (final i in items) i.coffee.name];
+
+    test('starts empty; adding is idempotent; the last added comes first', () async {
+      expect(await repo.wishlist(), isEmpty);
+      final kieni = await idOf('kieni');
+      final santos = await idOf('santos');
+      expect(await repo.isWishlisted(kieni), isFalse);
+      expect(await repo.wishlistAddedAt(kieni), isNull);
+
+      await repo.addToWishlist(kieni, addedAt: DateTime(2026, 1));
+      await repo.addToWishlist(santos, addedAt: DateTime(2026, 2));
+      await repo.addToWishlist(kieni); // already there: keeps its date
+      expect(inOrder(await repo.wishlist()), ['Santos Espresso', 'Kieni AA']);
+      expect(await repo.isWishlisted(kieni), isTrue);
+      expect(await repo.wishlistAddedAt(kieni), DateTime(2026, 1));
+    });
+
+    test('the wishlist shelf lists only wishlisted coffees, with filters', () async {
+      final kieni = await idOf('kieni');
+      await repo.addToWishlist(kieni);
+      await repo.addToWishlist(await idOf('santos'));
+      expect(await repo.search(wishlistShelf), hasLength(2));
+      expect(inOrder(await repo.search(wishlistShelf.copyWith(query: 'nomad'))), ['Kieni AA']);
+      // The library and the shelf at home are unchanged by the wishlist.
+      expect(await repo.search(const CoffeeFilter()), hasLength(3));
+    });
+
+    test('the tag says if a coffee is at home now or was bought before', () async {
+      final kieni = await idOf('kieni');
+      final santos = await idOf('santos');
+      // Bags logged before putting them on the list (a new bag takes it off).
+      await repo.savePurchase(Purchase(coffeeId: kieni));
+      await repo.savePurchase(Purchase(
+          coffeeId: santos, date: DateTime(2026, 6), finishedDate: DateTime(2026, 7)));
+      final third = (await repo.search(const CoffeeFilter()))
+          .map((i) => i.coffee.id!)
+          .firstWhere((id) => id != kieni && id != santos);
+      for (final id in [kieni, santos, third]) {
+        await repo.addToWishlist(id);
+      }
+      final badges = {
+        for (final i in await repo.wishlist()) i.coffee.id: i.wishlistBadge,
+      };
+      expect(badges, {kieni: 'At home', santos: 'Bought before', third: null});
+    });
+
+    test('sorts by date added, roaster or name', () async {
+      final all = await repo.search(const CoffeeFilter());
+      for (final (n, i) in all.indexed) {
+        await repo.addToWishlist(i.coffee.id!, addedAt: DateTime(2026, 1, n + 1));
+      }
+      Future<List<CoffeeListItem>> by(WishlistSort s) =>
+          repo.search(wishlistShelf.copyWith(wishlistSort: s));
+
+      final added = await by(WishlistSort.added);
+      expect([for (final i in added) i.coffee.id],
+          [for (final i in all.reversed) i.coffee.id]);
+
+      final names = inOrder(await by(WishlistSort.name));
+      expect(names, [...names]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())));
+
+      final roasters = [
+        for (final i in await by(WishlistSort.roaster))
+          if ((i.coffee.roaster ?? '').isNotEmpty) i.coffee.roaster!.toLowerCase()
+      ];
+      expect(roasters, [...roasters]..sort());
+    });
+
+    test('the library catalog gives the sheet without anything personal', () async {
+      final id = await repo.saveCoffee(Coffee(
+        name: 'Huila',
+        roaster: 'Right Side',
+        isFavorite: true,
+        rating: 4.5,
+        acidity: 4,
+        aromaTags: ['Jasmine'],
+        flavorTags: ['Peach'],
+        personalNotes: 'Lovely',
+        wouldBuyAgain: true,
+        roasterNotes: ['Peach'],
+        origins: [Origin(countryCode: 'CO', region: 'Huila')],
+      ));
+      final c = (await LibraryCatalog(repo).entry(id))!;
+      expect([c.name, c.roaster, c.roasterNotes, c.origins.single.region],
+          ['Huila', 'Right Side', ['Peach'], 'Huila']);
+      expect(c.hasTasting, isFalse);
+      expect(c.isFavorite, isFalse);
+      expect(await LibraryCatalog(repo).entry(-1), isNull);
+      // The library keeps them.
+      expect((await repo.getCoffee(id))!.rating, 4.5);
+    });
+
+    test('removing takes it off; undo restores the original date', () async {
+      final kieni = await idOf('kieni');
+      final santos = await idOf('santos');
+      await repo.addToWishlist(kieni, addedAt: DateTime(2026, 1));
+      await repo.addToWishlist(santos, addedAt: DateTime(2026, 2));
+      final at = await repo.wishlistAddedAt(kieni);
+      await repo.removeFromWishlist(kieni);
+      expect(inOrder(await repo.wishlist()), ['Santos Espresso']);
+
+      await repo.addToWishlist(kieni, addedAt: at);
+      expect(inOrder(await repo.wishlist()), ['Santos Espresso', 'Kieni AA']);
+    });
+
+    test('a new bag takes the coffee off the wishlist; editing a bag does not', () async {
+      final kieni = await idOf('kieni');
+      final bag = Purchase(coffeeId: kieni);
+      bag.id = await repo.savePurchase(bag);
+      await repo.addToWishlist(kieni);
+
+      await repo.savePurchase(bag..openedDate = DateTime(2026, 3));
+      expect(await repo.isWishlisted(kieni), isTrue);
+
+      await repo.savePurchase(Purchase(coffeeId: kieni));
+      expect(await repo.isWishlisted(kieni), isFalse);
+    });
+
+    test('every write notifies listeners', () async {
+      final kieni = await idOf('kieni');
+      final events = <int>[];
+      final sub = repo.changes.listen(events.add);
+      await repo.addToWishlist(kieni);
+      await repo.removeFromWishlist(kieni);
+      await Future<void>.delayed(Duration.zero);
+      await sub.cancel();
+      expect(events, hasLength(2));
+    });
+
+    test('deleting the coffee takes it off the wishlist', () async {
+      final kieni = await idOf('kieni');
+      await repo.addToWishlist(kieni);
+      await repo.deleteCoffee(kieni);
+      expect(await repo.wishlist(), isEmpty);
+      expect(await repo.db.query('wishlist'), isEmpty);
+    });
+
+    test('backup round trip keeps the wishlist with remapped ids', () async {
+      final kieni = await idOf('kieni');
+      await repo.addToWishlist(kieni, addedAt: DateTime(2026, 4));
+      // A future Coffee DB entry that is not in the library.
+      await repo.db.insert('wishlist', {'catalog_id': 'cat-1', 'added_at': 0});
+      final json = await BackupService(repo).buildBackup(includePhotos: false);
+      expect(json['version'], 4);
+      final bytes = Uint8List.fromList(utf8.encode(jsonEncode(json)));
+
+      final other = await openTestRepo(separate: true);
+      // An unrelated coffee first, so the ids do not line up.
+      await other.saveCoffee(Coffee(name: 'Other'));
+      await BackupService(other).restore(bytes, replace: false);
+      final restored = await other.wishlist();
+      expect(inOrder(restored), ['Kieni AA']);
+      expect(await other.wishlistAddedAt(restored.single.coffee.id!), DateTime(2026, 4));
+      expect((await other.db.query('wishlist', where: 'catalog_id IS NOT NULL')).single['catalog_id'],
+          'cat-1');
+
+      // Merging the same backup again adds nothing twice.
+      await BackupService(other).restore(bytes, replace: false);
+      expect(await other.db.query('wishlist'), hasLength(2));
+
+      // Replace wipes the old wishlist, catalog entries included.
+      await BackupService(other).restore(bytes, replace: true);
+      expect(inOrder(await other.wishlist()), ['Kieni AA']);
+      expect(await other.db.query('wishlist'), hasLength(2));
+    });
+
+    test('backups before version 4 restore without a wishlist', () async {
+      final dump = await repo.dumpTables()
+        ..remove('wishlist');
+      final other = await openTestRepo(separate: true);
+      expect(await other.restoreTables(dump, replace: true), 3);
+      expect(await other.wishlist(), isEmpty);
+    });
+
+    test('rows that point to a coffee not in the backup are skipped', () async {
+      final n = await repo.restoreTables({
+        'wishlist': [
+          {'id': 1, 'coffee_id': 99, 'catalog_id': null, 'added_at': 0},
+        ],
+      }, replace: false);
+      expect(n, 0);
+      expect(await repo.db.query('wishlist'), isEmpty);
     });
   });
 

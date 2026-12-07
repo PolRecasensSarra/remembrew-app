@@ -10,13 +10,17 @@ import '../../core/theme.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/form_scaffold.dart';
+import '../common/widgets.dart';
 import '../edit/form_widgets.dart';
 import 'freshness_bar.dart';
 
 /// Add / edit a purchase of a coffee (full-screen form).
-void showPurchaseSheet(BuildContext context, {required int coffeeId, Purchase? existing}) {
-  pushFormPage<void>(context, (_) => PurchaseForm(coffeeId: coffeeId, existing: existing));
-}
+/// Opens the bag form. Completes with true when a bag was saved.
+Future<bool> showPurchaseSheet(BuildContext context,
+        {required int coffeeId, Purchase? existing}) async =>
+    await pushFormPage<bool>(
+        context, (_) => PurchaseForm(coffeeId: coffeeId, existing: existing)) ??
+    false;
 
 /// Usual bag sizes, in grams.
 const _bagSizes = [100, 250, 340, 500, 1000];
@@ -112,8 +116,19 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     p.weightG = int.tryParse(_weight.text.trim());
     p.shop = _shop.text.trim().isEmpty ? null : _shop.text.trim();
     p.notes = _notes.text.trim().isEmpty ? null : _notes.text.trim();
-    await ref.read(repositoryProvider).savePurchase(p);
-    if (mounted) Navigator.pop(context);
+    final repo = ref.read(repositoryProvider);
+    // A new bag means the coffee was bought: it leaves the wishlist.
+    final wishlistedAt = p.id == null ? await repo.wishlistAddedAt(p.coffeeId) : null;
+    await repo.savePurchase(p);
+    if (!mounted) return;
+    if (wishlistedAt != null) {
+      final coffeeId = p.coffeeId;
+      showAppMessage(context, 'Removed from Wishlist',
+          icon: Icons.bookmark_remove_outlined,
+          actionLabel: 'Undo',
+          onAction: () => repo.addToWishlist(coffeeId, addedAt: wishlistedAt));
+    }
+    Navigator.pop(context, true);
   }
 
   Future<void> _delete() async {

@@ -419,6 +419,24 @@ class Coffee {
         toRow(),
         origins: [for (final o in origins) o.copy()],
       );
+
+  /// The catalog sheet of this coffee: what is printed on the bag or comes
+  /// from the Coffee DB, with nothing personal (no rating, tasting, notes,
+  /// favourite or would-buy-again). The Wishlist only ever shows this.
+  Coffee asCatalogEntry() => copy()
+    ..isFavorite = false
+    ..rating = null
+    ..aromaTags = []
+    ..aromaNotes = null
+    ..flavorTags = []
+    ..flavorNotes = null
+    ..acidity = null
+    ..body = null
+    ..sweetness = null
+    ..bitterness = null
+    ..aftertaste = null
+    ..personalNotes = null
+    ..wouldBuyAgain = null;
 }
 
 class Purchase {
@@ -588,4 +606,12 @@ class CoffeeListItem {
 
   /// Bags of this coffee in [state] (0 for [BagState.none]).
   final int bagCount;
+
+  /// The discreet tag of a Wishlist card: "At home" when a bag of it is at
+  /// home now, "Bought before" when it was bought and finished, else null.
+  String? get wishlistBadge => switch (state) {
+        BagState.open || BagState.unopened => 'At home',
+        BagState.finished => 'Bought before',
+        BagState.none => null,
+      };
 }
