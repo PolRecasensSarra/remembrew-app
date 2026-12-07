@@ -215,14 +215,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             )
           // Nothing is created on the Wishlist: coffees get there with the
           // bookmark on their sheet (and later from Discover), so "Add
-          // coffee" would read as adding to it.
-          : filter.shelf == ShelfView.wishlist
-              ? null
-              : FloatingActionButton.extended(
-                  onPressed: () => showAddCoffeeSheet(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add coffee'),
-                ),
+          // coffee" would read as adding to it. Hidden rather than null, so
+          // it goes in the same frame as the list instead of shrinking away.
+          : Visibility(
+              visible: filter.shelf != ShelfView.wishlist,
+              child: FloatingActionButton.extended(
+                onPressed: () => showAddCoffeeSheet(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Add coffee'),
+              ),
+            ),
       body: CustomScrollView(
         slivers: [
           SliverAppBar(

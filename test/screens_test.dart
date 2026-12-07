@@ -1001,6 +1001,9 @@ void main() {
       expect(find.text('At home'), findsOneWidget);
       expect(find.text('Library'), findsOneWidget);
       await tester.tap(find.text('Wishlist'));
+      // "Add coffee" goes in the same frame, with no shrinking animation.
+      await tester.pump();
+      expect(find.text('Add coffee'), findsNothing);
       await _settle(tester);
       expect(find.text('Nothing on your Wishlist yet'), findsOneWidget);
       expect(find.text('Kenya Nyeri'), findsNothing);
