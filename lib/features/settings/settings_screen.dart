@@ -2,7 +2,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -60,7 +59,6 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
-    final equipmentCount = ref.watch(equipmentListProvider).value?.length;
     final notifier = ref.read(settingsProvider.notifier);
     final cur = currencyFor(s.currency);
 
@@ -81,21 +79,6 @@ class SettingsScreen extends ConsumerWidget {
             ],
             selected: {s.themeMode},
             onSelectionChanged: (v) => notifier.setThemeMode(v.first),
-          ),
-          const SectionLabel('Brewing'),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.coffee_maker_outlined),
-              title: const Text('My equipment'),
-              subtitle: Text(switch (equipmentCount) {
-                null => 'Machines and brewers you use',
-                0 => 'Add your machines and brewers',
-                1 => '1 machine or brewer',
-                final n => '$n machines and brewers',
-              }),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/equipment'),
-            ),
           ),
           const SectionLabel('Freshness'),
           Card(
@@ -149,20 +132,12 @@ class SettingsScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
             child: Text(
-              'Default for new purchases. Purchases already saved keep their own currency; '
-              'Stats only adds up purchases in this one.',
+              'Default for new purchases.',
               style: Theme.of(context)
                   .textTheme
                   .bodySmall
                   ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
-          ),
-          const SectionLabel('Public databases'),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.qr_code_scanner),
-            title: const Text('Open Food Facts'),
-            subtitle: const Text('Barcode and name lookup · free, open data (ODbL)'),
           ),
           const SectionLabel('Backup'),
           ListTile(
@@ -178,6 +153,13 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Import backup'),
             subtitle: const Text('Merge or replace from a JSON backup'),
             onTap: () => _import(context, ref),
+          ),
+          const SectionLabel('Public databases'),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.qr_code_scanner),
+            title: const Text('Open Food Facts'),
+            subtitle: const Text('Barcode and name lookup · free, open data (ODbL)'),
           ),
           const SectionLabel('About'),
           ListTile(

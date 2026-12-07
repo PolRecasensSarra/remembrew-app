@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:intl/intl.dart';
+import '../../core/theme.dart';
 import '../../domain/freshness.dart';
 
 import '../../domain/models.dart';
+import '../common/moka_pot_icon.dart';
 import '../common/widgets.dart';
 
 class CoffeeCard extends ConsumerWidget {
@@ -20,7 +22,7 @@ class CoffeeCard extends ConsumerWidget {
     this.personal = true,
   });
 
-  /// Shows what is the user's own: rating, favourite star and favourite
+  /// Shows what is the user's own: rating, favourite heart and favourite
   /// recipe. Off on the read-only Wishlist, which shows only the bag.
   final bool personal;
 
@@ -99,7 +101,10 @@ class CoffeeCard extends ConsumerWidget {
                           ),
                         ),
                         if (personal && c.isFavorite)
-                          Icon(Icons.star_rounded, size: 18, color: Colors.amber.shade700),
+                          Icon(Icons.favorite,
+                              size: 18,
+                              color: AppTheme.favoriteColor(context),
+                              semanticLabel: 'Favourite'),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -135,7 +140,10 @@ class CoffeeCard extends ConsumerWidget {
                     if (personal && item.favoriteRecipe != null) ...[
                       const SizedBox(height: 4),
                       Row(children: [
-                        Icon(Icons.bookmark, size: 14, color: scheme.primary),
+                        // The glyph of its equipment, not a heart: the only
+                        // heart on the card is the coffee's own.
+                        equipmentGlyph(item.favoriteRecipeType,
+                            size: 14, color: scheme.primary),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(item.favoriteRecipe!,

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/app_tabs.dart';
 import '../../core/providers.dart';
+import '../../core/theme.dart';
 import '../../domain/equipment.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
@@ -18,11 +20,13 @@ class RecipesScreen extends ConsumerStatefulWidget {
 
 class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   int? _equipmentId; // null = all
   bool _favoritesOnly = false;
 
   @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -40,13 +44,27 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    scrollToTopOnReselect(ref, AppTab.recipes, _scroll);
     final recipes = ref.watch(allRecipesProvider);
     final equipment = ref.watch(equipmentListProvider).value ?? const <Equipment>[];
     final byId = {for (final e in equipment) e.id!: e};
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Recipes')),
+      appBar: AppBar(
+        title: const Text('Recipes'),
+        actions: [
+          // The equipment groups the recipes, so it is managed from here.
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton.tonalIcon(
+              onPressed: () => context.push('/equipment'),
+              icon: const Icon(Icons.coffee_maker_outlined, size: 18),
+              label: const Text('Equipment'),
+            ),
+          ),
+        ],
+      ),
       body: recipes.when(
       skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -57,8 +75,8 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               icon: Icons.menu_book_outlined,
               title: 'No recipes yet',
               message: equipment.isEmpty
-                  ? 'Add your machines and brewers in Settings › My equipment, then save how '
-                      'you brew each coffee from its sheet.'
+                  ? 'Add your machines and brewers in Equipment, then save how you brew each '
+                      'coffee from its sheet.'
                   : 'Open a coffee and use "How I brew it" to save the equipment, drink and '
                       'settings you use. They all show up here.',
               action: equipment.isEmpty
@@ -69,8 +87,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   : null,
             );
           }
-          final items = all.where(_matches).toList();
           final usedEquipment = {for (final i in all) i.recipe.equipmentId};
+          // The picked equipment has no recipes left (deleted, or its last
+          // recipe was): its chip is gone, so show every recipe again.
+          if (!usedEquipment.contains(_equipmentId)) _equipmentId = null;
+          final items = all.where(_matches).toList();
 
           // Group by equipment, keeping the provider's order inside groups.
           final groups = <int, List<RecipeListItem>>{};
@@ -79,6 +100,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           }
 
           return ListView(
+            controller: _scroll,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
               TextField(
@@ -120,7 +142,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         ),
                       ),
                   FilterChip(
-                    avatar: const Icon(Icons.bookmark_outline, size: 18),
+                    avatar: const Icon(Icons.favorite_border, size: 18),
                     label: const Text('Favourites'),
                     selected: _favoritesOnly,
                     onSelected: (v) => setState(() => _favoritesOnly = v),
@@ -197,7 +219,11 @@ class _RecipeRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                       ),
-                      if (r.isFavorite) Icon(Icons.bookmark, size: 18, color: scheme.primary),
+                      if (r.isFavorite)
+                        Icon(Icons.favorite,
+                            size: 18,
+                            color: AppTheme.favoriteColor(context),
+                            semanticLabel: 'Favourite'),
                     ]),
                     Text(
                       [r.title, c.displayRoaster].join('  ·  '),

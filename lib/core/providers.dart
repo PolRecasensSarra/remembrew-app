@@ -6,6 +6,7 @@ import '../data/backup_service.dart';
 import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
 import '../data/remote/open_food_facts_client.dart';
+import '../domain/account.dart';
 import '../domain/coffee_filter.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
@@ -111,6 +112,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
 final settingsProvider =
     NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
 
+// ------------------------------------------------------------------ account
+
+/// Who the library belongs to. Always [LocalAccount] until the Coffee DB
+/// brings accounts.
+final accountProvider = Provider<Account>((ref) => const LocalAccount());
+
 // -------------------------------------------------------------- remote APIs
 
 final openFoodFactsProvider = Provider((ref) => OpenFoodFactsClient());
@@ -122,7 +129,34 @@ final backupServiceProvider =
 
 class FilterNotifier extends Notifier<CoffeeFilter> {
   @override
-  CoffeeFilter build() => const CoffeeFilter(shelf: ShelfView.atHome);
+  CoffeeFilter build() {
+    // A picked equipment, roaster or country can disappear (deleted, renamed,
+    // a backup replaced the library). The filter sheet only shows the ones
+    // that exist, so a gone one could never be unticked: drop it.
+    ref.listen(equipmentListProvider, (_, next) {
+      if (next case AsyncData(:final value)) {
+        final ids = {for (final e in value) e.id!};
+        _keep(state.equipmentIds, ids, (s) => state.copyWith(equipmentIds: s));
+      }
+    });
+    ref.listen(roastersProvider, (_, next) {
+      if (next case AsyncData(:final value)) {
+        _keep(state.roasters, value.toSet(), (s) => state.copyWith(roasters: s));
+      }
+    });
+    ref.listen(usedCountriesProvider, (_, next) {
+      if (next case AsyncData(:final value)) {
+        _keep(state.countries, value.toSet(), (s) => state.copyWith(countries: s));
+      }
+    });
+    return const CoffeeFilter(shelf: ShelfView.atHome);
+  }
+
+  /// Leaves in [picked] only what is in [existing].
+  void _keep<T>(Set<T> picked, Set<T> existing, CoffeeFilter Function(Set<T>) withSet) {
+    if (picked.every(existing.contains)) return;
+    state = withSet(picked.intersection(existing));
+  }
 
   void update(CoffeeFilter f) => state = f;
   void setQuery(String q) => state = state.copyWith(query: q);
@@ -144,6 +178,27 @@ final coffeeListProvider = FutureProvider<ShelfList>((ref) async {
   ref.watch(dataRevisionProvider);
   final filter = ref.watch(filterProvider);
   return (filter: filter, items: await ref.watch(repositoryProvider).search(filter));
+});
+
+/// The Wishlist's order. Temporary, like the library's filters: it stays
+/// while the app is open and starts again from "Date added".
+class WishlistSortNotifier extends Notifier<WishlistSort> {
+  @override
+  WishlistSort build() => WishlistSort.added;
+
+  void set(WishlistSort s) => state = s;
+}
+
+final wishlistSortProvider =
+    NotifierProvider<WishlistSortNotifier, WishlistSort>(WishlistSortNotifier.new);
+
+/// The coffees on the Wishlist, in its order. Carries the order it was loaded
+/// with, like [coffeeListProvider] carries its filter.
+final wishlistProvider =
+    FutureProvider<({WishlistSort sort, List<CoffeeListItem> items})>((ref) async {
+  ref.watch(dataRevisionProvider);
+  final sort = ref.watch(wishlistSortProvider);
+  return (sort: sort, items: await ref.watch(repositoryProvider).wishlist(sort: sort));
 });
 
 /// Whether a library coffee is on the wishlist.

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
+import '../../core/theme.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
@@ -100,8 +101,8 @@ class _DetailView extends ConsumerWidget {
                 const SizedBox(width: 8),
                 IconButton(
                   tooltip: c.isFavorite ? 'Remove from favourites' : 'Add to favourites',
-                  icon: Icon(c.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-                      color: c.isFavorite ? Colors.amber.shade700 : null),
+                  icon: Icon(c.isFavorite ? Icons.favorite : Icons.favorite_border,
+                      color: c.isFavorite ? AppTheme.favoriteColor(context) : null),
                   onPressed: () => repo.setFavorite(c.id!, !c.isFavorite),
                 ),
                 const SizedBox(width: 8),
@@ -198,7 +199,11 @@ class _WishlistButton extends ConsumerWidget {
         } else {
           await repo.addToWishlist(coffeeId);
           if (!context.mounted) return;
-          showAppMessage(context, 'Added to Wishlist', icon: Icons.bookmark_added_outlined);
+          final router = GoRouter.of(context);
+          showAppMessage(context, 'Added to Wishlist',
+              icon: Icons.bookmark_added_outlined,
+              actionLabel: 'View',
+              onAction: () => router.go('/wishlist'));
         }
       },
     );

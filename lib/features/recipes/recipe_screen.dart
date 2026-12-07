@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
+import '../../core/theme.dart';
 import '../../domain/countries.dart';
 import '../../domain/equipment.dart';
 import '../../domain/freshness.dart';
@@ -77,7 +78,8 @@ class _RecipeView extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: recipe.isFavorite ? 'Remove from favourites' : 'Mark as favourite',
-            icon: Icon(recipe.isFavorite ? Icons.bookmark : Icons.bookmark_outline),
+            icon: Icon(recipe.isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: recipe.isFavorite ? AppTheme.favoriteColor(context) : null),
             onPressed: () => repo.saveRecipe(recipe.copy()..isFavorite = !recipe.isFavorite),
           ),
           IconButton(

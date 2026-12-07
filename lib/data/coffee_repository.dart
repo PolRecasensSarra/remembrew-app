@@ -10,9 +10,10 @@ import '../domain/models.dart';
 import 'db/filter_query.dart';
 import 'legacy_migration.dart';
 
-/// Aggregated numbers for the Stats screen.
+/// Aggregated numbers for You and its Stats screen.
 class LibraryStats {
   LibraryStats({
+    this.uncountedByCurrency = const {},
     required this.coffeeCount,
     required this.specialtyCount,
     required this.purchaseCount,
@@ -35,6 +36,10 @@ class LibraryStats {
   final Map<ProcessMethod, int> byProcess;
   final Map<RoastLevel, int> byRoast;
   final List<Coffee> topRated;
+
+  /// Purchases with a price in another currency than the one asked for, by
+  /// currency code: "Spent" leaves them out.
+  final Map<String, int> uncountedByCurrency;
 }
 
 /// All persistence for the personal coffee library.
@@ -63,25 +68,30 @@ class CoffeeRepository {
         (SELECT e.name || ' · ' || r.drink FROM recipes r
            JOIN equipment e ON e.id = r.equipment_id
            WHERE r.coffee_id = c.id AND r.is_favorite = 1
-           ORDER BY r.updated_at DESC LIMIT 1) AS favorite_recipe''';
+           ORDER BY r.updated_at DESC LIMIT 1) AS favorite_recipe,
+        (SELECT e.type FROM recipes r
+           JOIN equipment e ON e.id = r.equipment_id
+           WHERE r.coffee_id = c.id AND r.is_favorite = 1
+           ORDER BY r.updated_at DESC LIMIT 1) AS favorite_recipe_type''';
 
   /// Coffees matching [filter]. In [ShelfView.library], one item per coffee
   /// with the state of its current bag (see [currentBag]). In
   /// [ShelfView.atHome], one item per coffee and state (open / unopened) of
   /// the bags still at home; coffees with no bag at home are left out.
-  /// In [ShelfView.wishlist], the coffees on the wishlist, the last added
-  /// first, with no bag state.
+  /// The Wishlist has its own query: [wishlist].
   Future<List<CoffeeListItem>> search(CoffeeFilter filter) => switch (filter.shelf) {
         ShelfView.atHome => _atHome(filter),
         ShelfView.library => _library(filter),
-        ShelfView.wishlist => _wishlist(filter),
       };
 
-  Future<List<CoffeeListItem>> _wishlist(CoffeeFilter filter) async {
-    final clause = buildFilterClause(filter);
+  // --------------------------------------------------------------- wishlist
+
+  /// Library coffees on the wishlist, in [sort] order (the last added first
+  /// by default). The Wishlist has no filters: it is a short shopping list.
+  Future<List<CoffeeListItem>> wishlist({WishlistSort sort = WishlistSort.added}) async {
     // The state only feeds the card's tag: a bag at home now ("At home"),
     // else one bought before ("Bought before").
-    final order = switch (filter.wishlistSort) {
+    final order = switch (sort) {
       WishlistSort.added => 'w.added_at DESC, w.id DESC',
       WishlistSort.roaster =>
         "c.roaster IS NULL OR c.roaster = '', c.roaster COLLATE NOCASE, c.name COLLATE NOCASE",
@@ -95,9 +105,8 @@ class CoffeeRepository {
                THEN 'finished'
              ELSE 'none' END AS bag_state
       FROM wishlist w JOIN coffees c ON c.id = w.coffee_id
-      WHERE ${clause.where}
       ORDER BY $order
-    ''', clause.args);
+    ''');
     return _items(rows);
   }
 
@@ -165,6 +174,10 @@ class CoffeeRepository {
           _date(r['last_purchase']),
           r['purchase_count'] as int? ?? 0,
           favoriteRecipe: r['favorite_recipe'] as String?,
+          favoriteRecipeType: switch (r['favorite_recipe_type']) {
+            final String t => EquipmentType.values.asNameMap()[t],
+            _ => null,
+          },
           roastDate: _date(r['bag_roast']),
           openedDate: _date(r['bag_opened']),
           finishedDate: _date(r['bag_finished']),
@@ -349,12 +362,6 @@ class CoffeeRepository {
     _notify();
   }
 
-  // --------------------------------------------------------------- wishlist
-
-  /// Library coffees on the wishlist, the last added first.
-  Future<List<CoffeeListItem>> wishlist() =>
-      _wishlist(const CoffeeFilter(shelf: ShelfView.wishlist));
-
   Future<bool> isWishlisted(int coffeeId) async =>
       await wishlistAddedAt(coffeeId) != null;
 
@@ -511,6 +518,13 @@ class CoffeeRepository {
             'SUM(CASE WHEN currency = ? THEN price END) AS spent FROM purchases',
             [currency]))
         .first;
+    final uncounted = <String, int>{
+      for (final r in await db.rawQuery(
+          'SELECT currency, COUNT(*) AS n FROM purchases '
+          'WHERE price IS NOT NULL AND currency <> ? GROUP BY currency ORDER BY currency',
+          [currency]))
+        r['currency'] as String: r['n'] as int,
+    };
     final avg = (await db.rawQuery(
             'SELECT AVG(rating) AS a FROM coffees WHERE rating IS NOT NULL'))
         .first['a'] as num?;
@@ -549,6 +563,7 @@ class CoffeeRepository {
       totalSpent: (purchaseRow['spent'] as num?)?.toDouble() ?? 0,
       totalKg: ((purchaseRow['grams'] as num?)?.toDouble() ?? 0) / 1000,
       averageRating: avg?.toDouble(),
+      uncountedByCurrency: uncounted,
       byCountry: byCountry,
       byProcess: byProcess,
       byRoast: byRoast,

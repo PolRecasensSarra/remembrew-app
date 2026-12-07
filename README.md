@@ -22,7 +22,7 @@
 <img src="docs/screenshots/coffee.png" width="19%" alt="Coffee sheet">
 <img src="docs/screenshots/tasting.png" width="19%" alt="Your tasting">
 <img src="docs/screenshots/recipe.png" width="19%" alt="Brew recipe">
-<img src="docs/screenshots/stats.png" width="19%" alt="Stats">
+<img src="docs/screenshots/you.png" width="19%" alt="You and your numbers">
 
 </div>
 
@@ -62,7 +62,7 @@ You buy a bag of coffee, love it, and three months later you can't remember the 
     </td>
     <td valign="top">
       <h3>📊 Your coffee in numbers</h3>
-      How many coffees you've tried, what you've spent, kilos bought, your favourite origins, roasts and processes, and your top rated.
+      In the You tab: how many coffees you've tried, what you've spent, kilos bought, and from there your favourite origins, roasts and processes, and your top rated.
     </td>
   </tr>
 </table>
@@ -70,6 +70,7 @@ You buy a bag of coffee, love it, and three months later you can't remember the 
 ### And also
 
 - 🔎 **Search and filters**: by name, roaster, country, flavour, roast, rating, what it's good for or the machine you brew it with.
+- 🔖 **Wishlist**: save coffees you want to try from the library and tick them off when you buy a bag.
 - ⚖️ **Compare two coffees** side by side.
 - 🗄️ **On my shelf**: finished bags step aside so you see what you actually have at home.
 - 🧾 **Purchase history**: where you bought it, what it cost and the price per kilo.

@@ -7,7 +7,7 @@ import '../../domain/equipment.dart';
 import '../common/widgets.dart';
 import '../common/moka_pot_icon.dart';
 
-/// Settings › My equipment.
+/// Recipes › Equipment.
 class EquipmentListScreen extends ConsumerWidget {
   const EquipmentListScreen({super.key});
 

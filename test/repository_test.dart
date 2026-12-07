@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:path/path.dart' as p;
 import 'package:remembrew/data/backup_service.dart';
 import 'package:remembrew/data/coffee_catalog.dart';
 import 'package:remembrew/data/coffee_repository.dart';
+import 'package:remembrew/data/photo_storage.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/equipment.dart';
@@ -153,6 +156,8 @@ void main() {
 
     final item = (await repo.search(const CoffeeFilter(query: 'kieni'))).first;
     expect(item.favoriteRecipe, 'V60 · Filter');
+    // Its equipment, for the glyph on the card.
+    expect(item.favoriteRecipeType, EquipmentType.pourOver);
 
     // "Brewed with" filter.
     expect(_names(await repo.search(CoffeeFilter(equipmentIds: {v60}))), ['Kieni AA']);
@@ -390,6 +395,49 @@ void main() {
         throwsFormatException);
   });
 
+  test('a backup from a newer app is refused and changes nothing', () async {
+    final before = (await repo.search(const CoffeeFilter())).length;
+    final newer = {
+      'format': BackupService.format,
+      'version': BackupService.version + 1,
+      'coffees': [
+        {'id': 1, 'name': 'From the future', 'form': 'wholeBean', 'composition': 'singleOrigin',
+          'created_at': 0, 'updated_at': 0, 'brand_new_column': 'x'},
+      ],
+    };
+    expect(
+        () => BackupService(repo)
+            .restore(Uint8List.fromList(utf8.encode(jsonEncode(newer))), replace: true),
+        throwsA(isA<FormatException>().having(
+            (e) => e.message, 'message', contains('newer version of Remembrew'))));
+    expect((await repo.search(const CoffeeFilter())).length, before);
+  });
+
+  test('a failed import leaves no photo files behind', () async {
+    final docs = Directory.systemTemp.createTempSync('remembrew_import_');
+    final original = PhotoStorage.documentsDirectory;
+    PhotoStorage.documentsDirectory = () async => docs;
+    addTearDown(() {
+      PhotoStorage.documentsDirectory = original;
+      docs.deleteSync(recursive: true);
+    });
+    final broken = {
+      'format': BackupService.format,
+      'version': BackupService.version,
+      'coffees': [
+        {'id': 1, 'name': 'With photo', 'form': 'wholeBean', 'composition': 'singleOrigin',
+          'created_at': 0, 'updated_at': 0, 'photo_base64': base64Encode([1, 2, 3]),
+          'photo_ext': '.jpg', 'no_such_column': 1},
+      ],
+    };
+    await expectLater(
+        BackupService(repo)
+            .restore(Uint8List.fromList(utf8.encode(jsonEncode(broken))), replace: false),
+        throwsA(anything));
+    final photos = Directory(p.join(docs.path, 'photos'));
+    expect(photos.existsSync() ? photos.listSync() : const [], isEmpty);
+  });
+
   test('version 1 backups (Magnifica settings) import as recipes', () async {
     final legacy = {
       'format': 'coffee-beans-log-backup',
@@ -427,6 +475,7 @@ void main() {
         expect(item.purchaseCount, 0);
         expect(item.lastPurchase, isNull);
         expect(item.favoriteRecipe, isNull);
+        expect(item.favoriteRecipeType, isNull);
         expect(item.state, BagState.none);
       }
       expect(r.firstWhere((i) => i.coffee.name == 'House Blend').coffee.origins.length, 2);
@@ -729,6 +778,24 @@ void main() {
       expect(s.averageRating, isNull);
       expect(s.byCountry, isEmpty);
       expect(s.topRated, isEmpty);
+      expect(s.uncountedByCurrency, isEmpty);
+    });
+
+    test('purchases priced in other currencies are counted apart from Spent', () async {
+      final id = await idOf('kieni');
+      await repo.savePurchase(Purchase(coffeeId: id, price: 12, currency: 'EUR'));
+      await repo.savePurchase(Purchase(coffeeId: id, price: 20, currency: 'USD'));
+      await repo.savePurchase(Purchase(coffeeId: id, price: 18, currency: 'USD'));
+      await repo.savePurchase(Purchase(coffeeId: id, price: 9, currency: 'GBP'));
+      // No price: nothing is left out of Spent.
+      await repo.savePurchase(Purchase(coffeeId: id, currency: 'JPY'));
+
+      final eur = await repo.stats(currency: 'EUR');
+      expect(eur.totalSpent, 12);
+      expect(eur.uncountedByCurrency, {'GBP': 1, 'USD': 2});
+      final usd = await repo.stats(currency: 'USD');
+      expect(usd.totalSpent, 38);
+      expect(usd.uncountedByCurrency, {'EUR': 1, 'GBP': 1});
     });
 
     test('average rating, processes, roasts and top rated', () async {
@@ -751,7 +818,6 @@ void main() {
   });
 
   group('wishlist', () {
-    const wishlistShelf = CoffeeFilter(shelf: ShelfView.wishlist);
     List<String> inOrder(List<CoffeeListItem> items) => [for (final i in items) i.coffee.name];
 
     test('starts empty; adding is idempotent; the last added comes first', () async {
@@ -769,12 +835,10 @@ void main() {
       expect(await repo.wishlistAddedAt(kieni), DateTime(2026, 1));
     });
 
-    test('the wishlist shelf lists only wishlisted coffees, with filters', () async {
-      final kieni = await idOf('kieni');
-      await repo.addToWishlist(kieni);
+    test('lists only wishlisted coffees and leaves the library unchanged', () async {
+      await repo.addToWishlist(await idOf('kieni'));
       await repo.addToWishlist(await idOf('santos'));
-      expect(await repo.search(wishlistShelf), hasLength(2));
-      expect(inOrder(await repo.search(wishlistShelf.copyWith(query: 'nomad'))), ['Kieni AA']);
+      expect(inOrder(await repo.wishlist()), unorderedEquals(['Kieni AA', 'Santos Espresso']));
       // The library and the shelf at home are unchanged by the wishlist.
       expect(await repo.search(const CoffeeFilter()), hasLength(3));
     });
@@ -803,8 +867,7 @@ void main() {
       for (final (n, i) in all.indexed) {
         await repo.addToWishlist(i.coffee.id!, addedAt: DateTime(2026, 1, n + 1));
       }
-      Future<List<CoffeeListItem>> by(WishlistSort s) =>
-          repo.search(wishlistShelf.copyWith(wishlistSort: s));
+      Future<List<CoffeeListItem>> by(WishlistSort s) => repo.wishlist(sort: s);
 
       final added = await by(WishlistSort.added);
       expect([for (final i in added) i.coffee.id],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/remote/lookup_result.dart';
@@ -16,26 +17,33 @@ import '../features/scanner/scanner_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/stats/stats_screen.dart';
 import '../features/wishlist/wishlist_coffee_screen.dart';
+import '../features/wishlist/wishlist_screen.dart';
+import '../features/you/you_screen.dart';
+import 'app_tabs.dart';
 
 final appRouter = GoRouter(
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => _HomeShell(shell: shell),
       branches: [
+        // In the order of AppTab.
         StatefulShellBranch(routes: [
           GoRoute(path: '/', builder: (_, _) => const LibraryScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/wishlist', builder: (_, _) => const WishlistScreen()),
         ]),
         StatefulShellBranch(routes: [
           GoRoute(path: '/recipes', builder: (_, _) => const RecipesScreen()),
         ]),
         StatefulShellBranch(routes: [
-          GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+          GoRoute(path: '/you', builder: (_, _) => const YouScreen()),
         ]),
       ],
     ),
+    // Opened from You, over the bottom bar.
+    GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
+    GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(
       path: '/coffee/:id',
       builder: (_, state) =>
@@ -90,41 +98,56 @@ final appRouter = GoRouter(
   ],
 );
 
-class _HomeShell extends StatelessWidget {
+class _HomeShell extends ConsumerWidget {
   const _HomeShell({required this.shell});
   final StatefulNavigationShell shell;
 
+  void _select(WidgetRef ref, int i) {
+    if (i == shell.currentIndex) {
+      // The tab on screen: back to its root, and its list back to the top.
+      ref.read(tabReselectProvider.notifier).reselect(AppTab.values[i]);
+    }
+    shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) =>
-            shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.coffee_outlined),
-            selectedIcon: Icon(Icons.coffee),
-            // Not "Library": that is the view of every coffee inside it.
-            label: 'Coffees',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'Recipes',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Stats',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
-        ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopScope(
+      // Back from another tab goes to Coffees; from Coffees it leaves the app.
+      canPop: shell.currentIndex == AppTab.coffees.index,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) shell.goBranch(AppTab.coffees.index);
+      },
+      child: Scaffold(
+        body: shell,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: shell.currentIndex,
+          onDestinationSelected: (i) => _select(ref, i),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.coffee_outlined),
+              selectedIcon: Icon(Icons.coffee),
+              // Not "Library": that is the view of every coffee inside it.
+              label: 'Coffees',
+            ),
+            NavigationDestination(
+              // The same bookmark that puts a coffee on it.
+              icon: Icon(Icons.bookmark_border),
+              selectedIcon: Icon(Icons.bookmark),
+              label: 'Wishlist',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book),
+              label: 'Recipes',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'You',
+            ),
+          ],
+        ),
       ),
     );
   }

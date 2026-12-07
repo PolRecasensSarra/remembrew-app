@@ -65,6 +65,12 @@ class AppTheme {
     );
   }
 
+  /// The heart of a favourite coffee or recipe, readable on both themes.
+  static Color favoriteColor(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFFFF8A80)
+          : const Color(0xFFD32F2F);
+
   /// Colour scale used for the roast level indicator (light → dark).
   static Color roastColor(RoastLevel level) => switch (level) {
         RoastLevel.light => const Color(0xFFC8A27A),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../core/theme.dart';
 import '../../domain/equipment.dart';
 import '../../domain/models.dart';
 import '../common/form_scaffold.dart';
@@ -96,15 +97,25 @@ class _RecipeCard extends ConsumerWidget {
       child: InkWell(
         onTap: () => context.push('/recipe/${recipe.id}'),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 4, 14),
+          // Narrow on the left so the heart lines up with the text below.
+          padding: const EdgeInsets.fromLTRB(6, 8, 4, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                if (recipe.isFavorite) ...[
-                  Icon(Icons.bookmark, size: 18, color: scheme.primary),
-                  const SizedBox(width: 4),
-                ],
+                // Always there, so a recipe is made favourite with one tap.
+                IconButton(
+                  tooltip: recipe.isFavorite ? 'Remove from favourites' : 'Mark as favourite',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(recipe.isFavorite ? Icons.favorite : Icons.favorite_border,
+                      size: 20,
+                      color: recipe.isFavorite
+                          ? AppTheme.favoriteColor(context)
+                          : scheme.onSurfaceVariant),
+                  onPressed: () => ref
+                      .read(repositoryProvider)
+                      .saveRecipe(recipe.copy()..isFavorite = !recipe.isFavorite),
+                ),
                 Expanded(child: Text(recipe.title, style: t.titleMedium)),
                 if (recipe.rating != null) RatingStars(rating: recipe.rating, size: 15),
                 PopupMenuButton<String>(
@@ -139,17 +150,20 @@ class _RecipeCard extends ConsumerWidget {
                 ),
               ]),
               if (shown.isEmpty)
-                Text('No settings saved', style: t.bodySmall)
+                Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: Text('No settings saved', style: t.bodySmall),
+                )
               else
                 Padding(
-                  padding: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsets.only(left: 10, right: 12),
                   child: Column(children: [
                     for (final p in shown) RecipeValueRow(param: p, value: recipe.values[p.key]),
                   ]),
                 ),
               if ((recipe.notes ?? '').isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8, right: 12),
+                  padding: const EdgeInsets.only(left: 10, top: 8, right: 12),
                   child: Text(recipe.notes!,
                       style: t.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
                 ),
