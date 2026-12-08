@@ -56,4 +56,6 @@ key.properties
 
 # Local Windows desktop preview (the app ships for Android only)
 /windows/
-/tool/
+# Local helper scripts, except the schema sync of the Coffee DB (block 4).
+/tool/*
+!/tool/sync_schema.dart
