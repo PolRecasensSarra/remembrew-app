@@ -3,17 +3,24 @@
 // coffee-db/schema/catalog.json is the single source of the closed lists.
 // The app keeps a copy pinned to a tag (schema/catalog.json) and generates
 // Dart from it (lib/data/catalog/catalog_schema.g.dart). A test fails when
-// the generated file does not match the copy.
+// the generated file does not match the copy. The shared test vectors
+// (schema/test-vectors) come from the same tag: the Dart ports (duplicate
+// keys, block 6) must give the same results as the API.
 //
 // Usage (from the app folder):
 //   dart run tool/sync_schema.dart schema-v2          download tag schema-v2 and generate
-//   dart run tool/sync_schema.dart --from <file>      copy a local catalog.json and generate
+//   dart run tool/sync_schema.dart --from <file>      copy a local catalog.json (and the
+//                                                    test-vectors folder next to it) and generate
 //   dart run tool/sync_schema.dart                    generate again from the copy
 import 'dart:convert';
 import 'dart:io';
 
 const schemaPath = 'schema/catalog.json';
 const generatedPath = 'lib/data/catalog/catalog_schema.g.dart';
+const vectorsDir = 'schema/test-vectors';
+
+/// Vector files of coffee-db's schema/test-vectors that the app runs.
+const vectorFiles = ['normalization.json'];
 const _repoRaw = 'https://raw.githubusercontent.com/PolRecasensSarra/coffee-db';
 
 /// Dart names of the lists the app already has; new lists get PascalCase.
@@ -34,13 +41,21 @@ final _identifier = RegExp(r'^[a-z][A-Za-z0-9]*$');
 Future<void> main(List<String> args) async {
   try {
     final String json;
+    final vectors = <String, String>{};
     if (args.isEmpty) {
       json = File(schemaPath).readAsStringSync();
     } else if (args.first == '--from' && args.length == 2) {
       json = File(args[1]).readAsStringSync();
+      final dir = File(args[1]).parent.path;
+      for (final name in vectorFiles) {
+        vectors[name] = File('$dir/test-vectors/$name').readAsStringSync();
+      }
     } else if (args.length == 1 && args.first.startsWith('schema-v')) {
-      json = await _download(args.first);
+      json = await _download(args.first, 'catalog.json');
       checkTag(json, args.first);
+      for (final name in vectorFiles) {
+        vectors[name] = await _download(args.first, 'test-vectors/$name');
+      }
     } else {
       stderr.writeln('Usage: dart run tool/sync_schema.dart [schema-vN | --from <file>]');
       exitCode = 64;
@@ -53,21 +68,30 @@ Future<void> main(List<String> args) async {
     File(generatedPath)
       ..createSync(recursive: true)
       ..writeAsStringSync(dart);
-    stdout.writeln('Wrote $schemaPath and $generatedPath (${tagOf(json)})');
+    for (final MapEntry(key: name, value: body) in vectors.entries) {
+      jsonDecode(body); // never write a file that is not JSON
+      File('$vectorsDir/$name')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(body);
+    }
+    stdout.writeln(
+      'Wrote $schemaPath, $generatedPath'
+      '${vectors.isEmpty ? '' : ' and ${vectors.length} vector file(s)'} (${tagOf(json)})',
+    );
   } on FormatException catch (e) {
     stderr.writeln('Invalid catalog: ${e.message}');
     exitCode = 1;
   }
 }
 
-Future<String> _download(String tag) async {
+Future<String> _download(String tag, String path) async {
   final client = HttpClient();
   try {
-    final request = await client.getUrl(Uri.parse('$_repoRaw/$tag/schema/catalog.json'));
+    final request = await client.getUrl(Uri.parse('$_repoRaw/$tag/schema/$path'));
     final response = await request.close();
     final body = await response.transform(utf8.decoder).join();
     if (response.statusCode != 200) {
-      throw FormatException('HTTP ${response.statusCode} for tag $tag');
+      throw FormatException('HTTP ${response.statusCode} for $path at tag $tag');
     }
     return body;
   } finally {
