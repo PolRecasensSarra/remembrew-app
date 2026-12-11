@@ -143,7 +143,7 @@ class CoffeeSheetBody extends StatelessWidget {
   }
 }
 
-/// Type (specialty, composition), formats and source link.
+/// Type (specialty, composition), formats, availability and source link.
 class CoffeeDetailsSection extends StatelessWidget {
   const CoffeeDetailsSection({super.key, required this.coffee});
   final Coffee coffee;
@@ -156,7 +156,6 @@ class CoffeeDetailsSection extends StatelessWidget {
       ListTile(
         key: const ValueKey('details-type'),
         contentPadding: EdgeInsets.zero,
-        leading: Icon(c.form == CoffeeForm.ground ? Icons.grain : Icons.coffee_outlined),
         title: Text([
           c.isSpecialty ? 'Specialty' : 'Commercial',
           c.composition.label,
@@ -168,14 +167,23 @@ class CoffeeDetailsSection extends StatelessWidget {
         ListTile(
           key: ValueKey('details-format-$i'),
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.qr_code_2),
           title: Text(p.label),
           subtitle: Text((p.barcode ?? '').isEmpty ? 'Format' : 'Format · ${p.barcode}'),
+        ),
+      // Only when the roaster marks it; most coffees show nothing here.
+      if (c.limitedEdition || c.discontinued)
+        ListTile(
+          key: const ValueKey('details-availability'),
+          contentPadding: EdgeInsets.zero,
+          title: Text([
+            if (c.limitedEdition) 'Limited edition',
+            if (c.discontinued) 'Discontinued',
+          ].join(' · ')),
+          subtitle: const Text('Availability'),
         ),
       if (c.sourceUrl != null)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.link),
           title: Text(c.sourceUrl!, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: const Text('Source'),
         ),
