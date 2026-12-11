@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
+import '../../domain/varieties.dart';
 import 'form_widgets.dart';
 import 'tile_pickers.dart';
 
@@ -13,13 +14,9 @@ class OriginControllers {
 
   OriginControllers.fromOrigin(Origin o) {
     region.text = o.region ?? '';
-    _fill(o.producer, o.altitudeMin, o.altitudeMax, o.varieties, o.harvest, o.process);
+    _fill(o.producer, o.altitudeMin, o.altitudeMax, o.varieties.join(', '), o.harvest,
+        o.process);
     percent.text = o.percent?.toString() ?? '';
-  }
-
-  /// The coffee-level values, used while the coffee has no origin.
-  OriginControllers.fromCoffee(Coffee c) {
-    _fill(c.producer, c.altitudeMin, c.altitudeMax, c.varieties, c.harvest, c.process);
   }
 
   final region = TextEditingController();
@@ -33,6 +30,11 @@ class OriginControllers {
 
   List<TextEditingController> get texts =>
       [region, producer, altMin, altMax, varieties, harvest, percent];
+
+  /// True when anything but the share is filled in.
+  bool get hasContent =>
+      [region, producer, altMin, altMax, varieties, harvest].any((c) => c.text.trim().isNotEmpty) ||
+      process.value != null;
 
   /// Everything the user can change here, to detect unsaved edits.
   List<String?> get snapshot => [for (final t in texts) t.text, process.value?.name];
@@ -69,21 +71,10 @@ class OriginControllers {
       ..producer = _text(producer)
       ..altitudeMin = min
       ..altitudeMax = max
-      ..varieties = _text(varieties)
+      ..varieties = splitVarieties(varieties.text)
       ..harvest = _text(harvest)
       ..process = process.value
       ..percent = percentValue;
-  }
-
-  void writeToCoffee(Coffee c) {
-    final (min, max) = _altitude;
-    c
-      ..producer = _text(producer)
-      ..altitudeMin = min
-      ..altitudeMax = max
-      ..varieties = _text(varieties)
-      ..harvest = _text(harvest)
-      ..process = process.value;
   }
 
   void dispose() {
@@ -94,7 +85,7 @@ class OriginControllers {
   }
 }
 
-String countryLabel(String code) =>
+String countryLabel(String? code) =>
     '${countryByCode(code)?.flag ?? ''} ${countryName(code)}'.trim();
 
 /// "From" / "To" stay visible inside the box (unlike prefixText, which

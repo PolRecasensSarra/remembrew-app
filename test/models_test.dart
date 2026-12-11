@@ -1,28 +1,34 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/domain/uuid_v7.dart';
 
 Coffee _full() => Coffee(
       id: 9,
       name: ' Kieni AA ',
       roaster: ' Nomad ',
-      barcode: ' 123 ',
-      form: CoffeeForm.ground,
+      uuid: '01900000-0000-7000-8000-000000000001',
+      edition: 'Lot 23',
+      limitedEdition: true,
+      discontinued: true,
+      packages: [
+        CoffeePackage(form: CoffeeForm.ground, weightG: 250, barcode: ' 123 '),
+        CoffeePackage(weightG: 1000, barcode: '456'),
+      ],
       photoPath: '/p.jpg',
       isFavorite: true,
       isSpecialty: true,
       scaScore: 88.5,
       roastLevel: RoastLevel.mediumLight,
-      process: ProcessMethod.carbonicMaceration,
-      altitudeMin: 1700,
-      altitudeMax: 1900,
-      varieties: 'SL28, SL34',
       species: Species.arabica,
       arabicaPercent: 100,
       composition: Composition.blend,
       isDecaf: true,
-      producer: 'Coop',
-      harvest: '2026',
+      decafMethod: DecafMethod.swissWater,
+      description: 'From the roaster',
+      productUrl: 'https://example.org/p',
+      importer: 'Covoya',
+      certifications: {Certification.organic, Certification.fairTrade},
       bestFor: {BrewTarget.filter, BrewTarget.aeroPress},
       roasterNotes: ['Blackcurrant', 'Grapefruit'],
       rating: 4.5,
@@ -38,6 +44,11 @@ Coffee _full() => Coffee(
       personalNotes: 'great',
       wouldBuyAgain: false,
       sourceUrl: 'https://example.org/x',
+      catalogId: 'abc',
+      catalogStatus: CatalogStatus.unverified,
+      catalogSnapshot: '{"name":"x"}',
+      catalogUpdatedAt: DateTime(2026, 3, 1),
+      catalogNoticeShown: true,
       origins: [Origin(countryCode: 'KE', region: 'Nyeri')],
       createdAt: DateTime(2026, 1, 1),
       updatedAt: DateTime(2026, 2, 1),
@@ -47,26 +58,36 @@ void main() {
   group('Coffee', () {
     test('row round trip keeps every field (and trims text)', () {
       final c = _full();
-      final back = Coffee.fromRow(c.toRow(), origins: c.origins);
+      final back = Coffee.fromRow(c.toRow(),
+          origins: [for (final o in c.origins) Origin.fromRow(o.toRow(9, 0))],
+          packages: [for (final p in c.packages) CoffeePackage.fromRow(p.toRow(9, 0))]);
       expect(back.id, 9);
+      expect(back.uuid, '01900000-0000-7000-8000-000000000001');
       expect(back.name, 'Kieni AA');
       expect(back.roaster, 'Nomad');
-      expect(back.barcode, '123');
+      expect(back.edition, 'Lot 23');
+      expect([back.limitedEdition, back.discontinued], [true, true]);
+      expect(back.barcodes, ['123', '456']);
       expect(back.form, CoffeeForm.ground);
+      expect(back.decafMethod, DecafMethod.swissWater);
+      expect(back.description, 'From the roaster');
+      expect(back.productUrl, 'https://example.org/p');
+      expect(back.importer, 'Covoya');
+      expect(back.certifications, {Certification.organic, Certification.fairTrade});
+      expect(back.catalogId, 'abc');
+      expect(back.catalogStatus, CatalogStatus.unverified);
+      expect(back.catalogSnapshot, '{"name":"x"}');
+      expect(back.catalogUpdatedAt, DateTime(2026, 3, 1));
+      expect(back.catalogNoticeShown, isTrue);
       expect(back.photoPath, '/p.jpg');
       expect(back.isFavorite, isTrue);
       expect(back.isSpecialty, isTrue);
       expect(back.scaScore, 88.5);
       expect(back.roastLevel, RoastLevel.mediumLight);
-      expect(back.process, ProcessMethod.carbonicMaceration);
-      expect([back.altitudeMin, back.altitudeMax], [1700, 1900]);
-      expect(back.varieties, 'SL28, SL34');
       expect(back.species, Species.arabica);
       expect(back.arabicaPercent, 100);
       expect(back.composition, Composition.blend);
       expect(back.isDecaf, isTrue);
-      expect(back.producer, 'Coop');
-      expect(back.harvest, '2026');
       expect(back.bestFor, {BrewTarget.filter, BrewTarget.aeroPress});
       expect(back.roasterNotes, ['Blackcurrant', 'Grapefruit']);
       expect(back.rating, 4.5);
@@ -93,8 +114,10 @@ void main() {
       expect(c.form, CoffeeForm.wholeBean);
       expect(c.composition, Composition.singleOrigin);
       expect(c.roastLevel, isNull);
-      expect(c.process, isNull);
       expect(c.species, isNull);
+      expect(c.catalogStatus, CatalogStatus.personal);
+      expect(isUuidV7(c.uuid), isTrue);
+      expect(c.packages.single.form, CoffeeForm.wholeBean);
       expect(c.bestFor, isEmpty);
       expect(c.roasterNotes, isEmpty);
       expect(c.wouldBuyAgain, isNull);
@@ -104,16 +127,18 @@ void main() {
 
     test('unknown enum names fall back instead of crashing', () {
       final c = Coffee.fromRow({
-        'form': 'capsule',
         'roast_level': 'blonde',
-        'process': 'mystery',
+        'decaf_method': 'magic',
+        'catalog_status': 'lost',
+        'certifications': '["organic","gluten-free"]',
         'species': 'liberica',
         'composition': 'triple',
         'best_for': 'filter,,siphon',
       });
-      expect(c.form, CoffeeForm.wholeBean);
       expect(c.roastLevel, RoastLevel.medium);
-      expect(c.process, ProcessMethod.other);
+      expect(c.decafMethod, DecafMethod.other);
+      expect(c.catalogStatus, CatalogStatus.personal);
+      expect(c.certifications, {Certification.organic});
       expect(c.species, Species.other);
       expect(c.composition, Composition.singleOrigin);
       expect(c.bestFor, {BrewTarget.filter, BrewTarget.omni});
@@ -200,11 +225,73 @@ void main() {
     });
 
     test('altitudeLabel', () {
+      Coffee of(Origin o) => Coffee(origins: [o]);
       expect(Coffee().altitudeLabel, isNull);
-      expect(Coffee(altitudeMin: 1200).altitudeLabel, '1200 masl');
-      expect(Coffee(altitudeMax: 1900).altitudeLabel, '1900 masl');
-      expect(Coffee(altitudeMin: 1500, altitudeMax: 1500).altitudeLabel, '1500 masl');
-      expect(Coffee(altitudeMin: 1700, altitudeMax: 1900).altitudeLabel, '1700–1900 masl');
+      expect(of(Origin(altitudeMin: 1200)).altitudeLabel, '1200 masl');
+      expect(of(Origin(altitudeMax: 1900)).altitudeLabel, '1900 masl');
+      expect(of(Origin(altitudeMin: 1500, altitudeMax: 1500)).altitudeLabel, '1500 masl');
+      expect(of(Origin(altitudeMin: 1700, altitudeMax: 1900)).altitudeLabel, '1700–1900 masl');
+    });
+
+    test('a new coffee gets a uuid v7 and one format; the form is the first format', () {
+      final a = Coffee(), b = Coffee();
+      expect(isUuidV7(a.uuid), isTrue);
+      expect(a.uuid, isNot(b.uuid));
+      expect(a.packages.single.form, CoffeeForm.wholeBean);
+      expect(Coffee(packages: []).packages, hasLength(1));
+      final c = Coffee(packages: [
+        CoffeePackage(form: CoffeeForm.ground),
+        CoffeePackage(),
+      ]);
+      expect(c.form, CoffeeForm.ground);
+    });
+
+    test('barcodes lists the codes of its formats, without the empty ones', () {
+      final c = Coffee(packages: [
+        CoffeePackage(barcode: '1'),
+        CoffeePackage(barcode: ''),
+        CoffeePackage(),
+        CoffeePackage(barcode: '2'),
+      ]);
+      expect(c.barcodes, ['1', '2']);
+    });
+
+    test('copy keeps the uuid, the formats and the catalog link', () {
+      final a = _full();
+      final b = a.copy();
+      expect(b.uuid, a.uuid);
+      expect(b.toRow(), a.toRow());
+      expect(b.packages.map((p) => p.toRow(1, 0)), a.packages.map((p) => p.toRow(1, 0)));
+      b.packages.first.weightG = 1;
+      expect(a.packages.first.weightG, 250);
+      b.certifications.add(Certification.demeter);
+      expect(a.certifications, hasLength(2));
+    });
+  });
+
+  group('CoffeePackage', () {
+    test('label: form and weight, in kg from 1000 g', () {
+      String label(int? g, [CoffeeForm f = CoffeeForm.wholeBean]) =>
+          CoffeePackage(form: f, weightG: g).label;
+      expect(label(250), 'Whole bean · 250 g');
+      expect(label(1000, CoffeeForm.ground), 'Ground · 1 kg');
+      expect(label(1500), 'Whole bean · 1.5 kg');
+      expect(label(1250), 'Whole bean · 1.25 kg');
+      expect(label(999), 'Whole bean · 999 g');
+      expect(label(100000), 'Whole bean · 100 kg');
+      expect(label(null, CoffeeForm.ground), 'Ground');
+    });
+
+    test('row round trip; an empty barcode is stored as null', () {
+      final row = CoffeePackage(form: CoffeeForm.ground, weightG: 500, barcode: ' 84 ')
+          .toRow(3, 2);
+      expect(row, {
+        'coffee_id': 3, 'position': 2, 'form': 'ground', 'weight_g': 500, 'barcode': '84',
+      });
+      final p = CoffeePackage.fromRow(row);
+      expect([p.form, p.weightG, p.barcode], [CoffeeForm.ground, 500, '84']);
+      expect(CoffeePackage(barcode: '  ').toRow(1, 0)['barcode'], isNull);
+      expect(CoffeePackage.fromRow({'form': 'capsule'}).form, CoffeeForm.wholeBean);
     });
   });
 
@@ -214,71 +301,59 @@ void main() {
         countryCode: 'ET',
         region: 'Guji',
         producer: 'Hambela',
+        washingStation: 'Kebado',
         altitudeMin: 1900,
         altitudeMax: 2200,
-        varieties: 'Heirloom',
+        varieties: ['Heirloom', 'Bourbon'],
         harvest: '2024/25',
         process: ProcessMethod.natural,
+        processDetail: '72 h anaerobic',
         percent: 40,
       ).toRow(5, 1);
       expect(row, {
         'coffee_id': 5, 'country_code': 'ET', 'region': 'Guji', 'producer': 'Hambela',
-        'altitude_min': 1900, 'altitude_max': 2200, 'varieties': 'Heirloom', 'harvest': '2024/25',
-        'process': 'natural', 'percent': 40,
+        'washing_station': 'Kebado', 'altitude_min': 1900, 'altitude_max': 2200,
+        'varieties': '["Heirloom","Bourbon"]', 'harvest': '2024/25',
+        'process': 'natural', 'process_detail': '72 h anaerobic', 'percent': 40,
         'position': 1,
       });
       final o = Origin.fromRow(row);
-      expect([o.countryCode, o.region, o.producer, o.altitudeMin, o.altitudeMax, o.varieties,
-          o.harvest, o.process, o.percent],
-          ['ET', 'Guji', 'Hambela', 1900, 2200, 'Heirloom', '2024/25', ProcessMethod.natural, 40]);
+      expect([o.countryCode, o.region, o.producer, o.washingStation, o.altitudeMin, o.altitudeMax,
+          o.varieties, o.harvest, o.process, o.processDetail, o.percent],
+          ['ET', 'Guji', 'Hambela', 'Kebado', 1900, 2200, ['Heirloom', 'Bourbon'], '2024/25',
+           ProcessMethod.natural, '72 h anaerobic', 40]);
       expect(o.altitudeLabel, '1900–2200 masl');
+    });
+
+    test('a component can have no country, and broken varieties read as empty', () {
+      final o = Origin.fromRow({'country_code': null, 'varieties': 'not json'});
+      expect(o.countryCode, isNull);
+      expect(o.varieties, isEmpty);
+      expect(Origin(washingStation: 'X').hasDetails, isTrue);
+      expect(Origin(processDetail: 'X').hasDetails, isTrue);
+      expect(Origin(varieties: ['A']).hasDetails, isTrue);
+      expect(Origin(countryCode: 'KE', region: 'Nyeri').hasDetails, isFalse);
     });
 
     test('a blend reads farm, altitude and variety from its components', () {
       final c = Coffee(origins: [
-        Origin(countryCode: 'CO', producer: 'El Paraíso', altitudeMin: 1800, varieties: 'Caturra',
-            harvest: '2025'),
+        Origin(countryCode: 'CO', producer: 'El Paraíso', altitudeMin: 1800,
+            varieties: ['Caturra', 'Bourbon'], washingStation: 'Kebado', harvest: '2025'),
         Origin(countryCode: 'ET', producer: 'Hambela', altitudeMin: 2000, altitudeMax: 2200,
-            harvest: '2024/25'),
+            varieties: ['bourbon', 'Heirloom'], harvest: '2024/25'),
         Origin(countryCode: 'ET', producer: 'Hambela'),
       ]);
       expect(c.producerLabel, 'El Paraíso · Hambela');
       expect(c.harvestLabel, '2025 · 2024/25');
-      expect(c.varietiesLabel, 'Caturra');
+      expect(c.washingStationLabel, 'Kebado');
+      expect(c.varietiesLabel, 'Caturra, Bourbon, Heirloom');
       expect(c.altitudeLabel, '1800–2200 masl');
-    });
-
-    test('without details on origins the coffee-level values are used', () {
-      final c = Coffee(
-          producer: 'Coop', varieties: 'SL28', altitudeMin: 1700,
-          origins: [Origin(countryCode: 'KE')]);
-      expect([c.producerLabel, c.varietiesLabel, c.altitudeLabel], ['Coop', 'SL28', '1700 masl']);
-    });
-
-    test('moveDetailsToOrigins puts coffee-level values on the first origin', () {
-      final c = Coffee(
-          producer: 'Coop', altitudeMin: 1700, altitudeMax: 1900, varieties: 'SL28',
-          harvest: '2025',
-          origins: [Origin(countryCode: 'KE'), Origin(countryCode: 'ET')]);
-      c.moveDetailsToOrigins();
-      expect([c.producer, c.altitudeMin, c.altitudeMax, c.varieties, c.harvest],
-          [null, null, null, null, null]);
-      final first = c.origins.first;
-      expect([first.producer, first.altitudeMin, first.altitudeMax, first.varieties, first.harvest],
-          ['Coop', 1700, 1900, 'SL28', '2025']);
-      expect(c.origins.last.hasDetails, isFalse);
-
-      // An origin's own values win; only the missing ones are filled.
-      final mixed = Coffee(producer: 'Coop', harvest: '2025',
-          origins: [Origin(countryCode: 'KE', producer: 'Own')])..moveDetailsToOrigins();
-      expect([mixed.origins.single.producer, mixed.origins.single.harvest], ['Own', '2025']);
-
-      final alone = Coffee(producer: 'Coop')..moveDetailsToOrigins();
-      expect(alone.producer, 'Coop'); // no origin to move it to
+      expect(Coffee().varietiesLabel, isNull);
+      expect(Coffee().washingStationLabel, isNull);
     });
 
     test('a blend lists the process of each component once', () {
-      final c = Coffee(process: ProcessMethod.honey, origins: [
+      final c = Coffee(origins: [
         Origin(countryCode: 'BR', process: ProcessMethod.natural),
         Origin(countryCode: 'CO', process: ProcessMethod.washed),
         Origin(countryCode: 'CO', process: ProcessMethod.washed),
@@ -286,24 +361,14 @@ void main() {
       ]);
       expect(c.processes, [ProcessMethod.natural, ProcessMethod.washed]);
       expect(c.processLabel, 'Natural · Washed');
-      // Without processes on its origins, the coffee's own is used.
-      expect(Coffee(process: ProcessMethod.honey).processLabel, 'Honey');
       expect(Coffee().processLabel, isNull);
-    });
-
-    test('moveDetailsToOrigins gives the process to every origin without one', () {
-      final c = Coffee(process: ProcessMethod.washed, origins: [
-        Origin(countryCode: 'CO'),
-        Origin(countryCode: 'BR', process: ProcessMethod.natural),
-      ])..moveDetailsToOrigins();
-      expect(c.process, isNull);
-      expect(c.origins.map((o) => o.process), [ProcessMethod.washed, ProcessMethod.natural]);
     });
 
     test('copy keeps every origin field', () {
       final a = Coffee(origins: [
         Origin(countryCode: 'CO', region: 'Huila', producer: 'X', altitudeMin: 1700,
-            altitudeMax: 1900, varieties: 'Caturra', harvest: '2025',
+            altitudeMax: 1900, varieties: ['Caturra'], harvest: '2025',
+            washingStation: 'Kebado', processDetail: 'Slow',
             process: ProcessMethod.washed, percent: 60),
       ]);
       final b = a.copy();
@@ -313,6 +378,8 @@ void main() {
         ..process = ProcessMethod.natural;
       expect(a.origins.single.producer, 'X');
       expect(a.origins.single.process, ProcessMethod.washed);
+      b.origins.single.varieties.add('Bourbon');
+      expect(a.origins.single.varieties, ['Caturra']);
     });
   });
 

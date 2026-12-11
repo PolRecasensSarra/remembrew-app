@@ -28,7 +28,7 @@ void main() {
 
     expect(r.coffee.name, 'Café en grano Colombia Supremo');
     expect(r.coffee.roaster, 'Marcilla');
-    expect(r.coffee.barcode, '8410091000000');
+    expect(r.coffee.barcodes, ['8410091000000']);
     expect(r.coffee.form, CoffeeForm.wholeBean);
     expect(r.coffee.species, Species.arabica);
     expect(r.coffee.origins.single.countryCode, 'CO');
@@ -80,7 +80,7 @@ void main() {
       final r = OpenFoodFactsClient.parseProduct({});
       expect(r.coffee.name, '');
       expect(r.coffee.roaster, isNull);
-      expect(r.coffee.barcode, isNull);
+      expect(r.coffee.barcodes, isEmpty);
       expect(r.coffee.form, CoffeeForm.wholeBean);
       expect(r.coffee.isDecaf, isFalse);
       expect(r.coffee.species, isNull);
@@ -134,7 +134,7 @@ void main() {
       expect(asked.queryParameters['fields'], contains('product_name'));
       expect(r.coffee.name, 'Qualità Rossa');
       expect(r.coffee.roaster, 'Lavazza');
-      expect(r.coffee.barcode, '8000070012345');
+      expect(r.coffee.barcodes, ['8000070012345']);
     });
 
     test('unknown barcodes give null', () async {
@@ -172,7 +172,7 @@ void main() {
       expect(asked.host, 'search.openfoodfacts.org');
       expect(asked.queryParameters['q'], 'lavazza  oro categories:"en:coffees"');
       expect(r.single.coffee.name, 'Oro');
-      expect(r.single.coffee.barcode, '1');
+      expect(r.single.coffee.barcodes, ['1']);
     });
 
     test('falls back to the legacy search when busy', () async {

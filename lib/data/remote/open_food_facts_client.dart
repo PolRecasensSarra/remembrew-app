@@ -185,8 +185,7 @@ class OpenFoodFactsClient {
       coffee: Coffee(
         name: name.isEmpty ? _text(p['generic_name']) : name,
         roaster: brands,
-        barcode: barcode,
-        form: form,
+        packages: [CoffeePackage(form: form, weightG: grams, barcode: barcode)],
         isDecaf: decaf,
         species: species,
         composition:

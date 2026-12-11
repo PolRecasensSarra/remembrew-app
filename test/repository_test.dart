@@ -12,6 +12,7 @@ import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/equipment.dart';
 import 'package:remembrew/domain/flavor_wheel.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/domain/uuid_v7.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
@@ -23,27 +24,30 @@ Future<void> _seed(CoffeeRepository repo) async {
     isSpecialty: true,
     scaScore: 88.5,
     roastLevel: RoastLevel.light,
-    process: ProcessMethod.washed,
     acidity: 5,
     body: 2,
-    altitudeMin: 1700,
-    altitudeMax: 1900,
     bestFor: {BrewTarget.filter},
     roasterNotes: ['Blackcurrant', 'Grapefruit'],
-    origins: [Origin(countryCode: 'KE', region: 'Nyeri')],
+    origins: [
+      Origin(
+          countryCode: 'KE',
+          region: 'Nyeri',
+          process: ProcessMethod.washed,
+          altitudeMin: 1700,
+          altitudeMax: 1900),
+    ],
     rating: 4.5,
   ));
   await repo.saveCoffee(Coffee(
     name: 'Santos Espresso',
     roaster: 'Supermarket',
-    form: CoffeeForm.ground,
+    packages: [CoffeePackage(form: CoffeeForm.ground)],
     roastLevel: RoastLevel.dark,
-    process: ProcessMethod.natural,
     acidity: 1,
     body: 5,
     bestFor: {BrewTarget.espresso},
     flavorTags: ['Dark chocolate', 'Toasted'],
-    origins: [Origin(countryCode: 'BR')],
+    origins: [Origin(countryCode: 'BR', process: ProcessMethod.natural)],
     rating: 3,
   ));
   await repo.saveCoffee(Coffee(
@@ -325,7 +329,7 @@ void main() {
     await repo.saveCoffee(Coffee(name: 'Two farms', composition: Composition.blend, origins: [
       Origin(countryCode: 'CO', region: 'Huila', producer: 'El Paraíso', altitudeMin: 1500),
       Origin(countryCode: 'CO', region: 'Nariño', producer: 'La Esperanza',
-          varieties: 'Pink Bourbon', altitudeMin: 2100, altitudeMax: 2300),
+          varieties: ['Pink Bourbon'], altitudeMin: 2100, altitudeMax: 2300),
     ]));
     expect(_names(await repo.search(const CoffeeFilter(query: 'esperanza'))), ['Two farms']);
     expect(_names(await repo.search(const CoffeeFilter(query: 'pink bourbon'))), ['Two farms']);
@@ -339,9 +343,15 @@ void main() {
     final json = await BackupService(repo).buildBackup(includePhotos: false);
     for (final c in json['coffees'] as List) {
       final row = c as Map<String, Object?>;
-      if (row['name'] == 'Kieni AA') row['producer'] = 'Old coop';
+      if (row['name'] == 'Kieni AA') {
+        row
+          ..['producer'] = 'Old coop'
+          ..['process'] = 'washed';
+      }
     }
-    // Origins as they were before v6.
+    // A copy as it was before v6: no formats, no uuids, no new columns.
+    json['version'] = 3;
+    json.remove('coffee_packages');
     json['coffee_origins'] = [
       for (final o in json['coffee_origins'] as List)
         {
@@ -354,11 +364,9 @@ void main() {
     await BackupService(other)
         .restore(Uint8List.fromList(utf8.encode(jsonEncode(json))), replace: true);
     final kieni = (await other.search(const CoffeeFilter(query: 'kieni'))).first.coffee;
-    expect(kieni.producer, isNull);
     expect(kieni.origins.single.producer, 'Old coop');
     expect(kieni.producerLabel, 'Old coop');
     // The coffee's process (washed) goes to its origin too.
-    expect(kieni.process, isNull);
     expect(kieni.origins.single.process, ProcessMethod.washed);
   });
 
@@ -425,9 +433,10 @@ void main() {
       'format': BackupService.format,
       'version': BackupService.version,
       'coffees': [
-        {'id': 1, 'name': 'With photo', 'form': 'wholeBean', 'composition': 'singleOrigin',
+        // No name: the row cannot be inserted, after its photo was written.
+        {'id': 1, 'name': null, 'composition': 'singleOrigin',
           'created_at': 0, 'updated_at': 0, 'photo_base64': base64Encode([1, 2, 3]),
-          'photo_ext': '.jpg', 'no_such_column': 1},
+          'photo_ext': '.jpg'},
       ],
     };
     await expectLater(
@@ -482,7 +491,8 @@ void main() {
     });
 
     test('a barcode finds its coffee, exactly and trimmed', () async {
-      await repo.saveCoffee(Coffee(name: 'Scanned', barcode: '8410091000000'));
+      await repo.saveCoffee(
+          Coffee(name: 'Scanned', packages: [CoffeePackage(barcode: '8410091000000')]));
       expect(_names(await repo.search(const CoffeeFilter(query: ' 8410091000000 '))),
           ['Scanned']);
       expect((await repo.findByBarcode(' 8410091000000 ')).single.name, 'Scanned');
@@ -521,7 +531,7 @@ void main() {
     });
 
     test('min altitude uses the lowest altitude when there is no range', () async {
-      await repo.saveCoffee(Coffee(name: 'High', altitudeMin: 2000));
+      await repo.saveCoffee(Coffee(name: 'High', origins: [Origin(altitudeMin: 2000)]));
       expect(_names(await repo.search(const CoffeeFilter(minAltitude: 1950))), ['High']);
     });
 
@@ -958,7 +968,7 @@ void main() {
       // A future Coffee DB entry that is not in the library.
       await repo.db.insert('wishlist', {'catalog_id': 'cat-1', 'added_at': 0});
       final json = await BackupService(repo).buildBackup(includePhotos: false);
-      expect(json['version'], 4);
+      expect(json['version'], 5);
       final bytes = Uint8List.fromList(utf8.encode(jsonEncode(json)));
 
       final other = await openTestRepo(separate: true);
@@ -1074,6 +1084,371 @@ void main() {
       expect(
           () => BackupService(repo).restore(Uint8List.fromList(utf8.encode('[1]')), replace: true),
           throwsFormatException);
+    });
+  });
+
+  group('v10 model', () {
+    Future<Coffee> full(String name, {String? uuid, String? code}) async {
+      final c = Coffee(
+        uuid: uuid,
+        name: name,
+        roaster: 'Nomad',
+        edition: 'Lot 23',
+        limitedEdition: true,
+        discontinued: true,
+        isDecaf: true,
+        decafMethod: DecafMethod.swissWater,
+        description: 'From the bag',
+        productUrl: 'https://nomad.example/x',
+        importer: 'Covoya',
+        certifications: {Certification.organic, Certification.demeter},
+        catalogId: 'cat-9',
+        catalogStatus: CatalogStatus.unverified,
+        catalogSnapshot: '{"a":1}',
+        catalogUpdatedAt: DateTime(2026, 5, 1),
+        catalogNoticeShown: true,
+        packages: [
+          CoffeePackage(form: CoffeeForm.ground, weightG: 250, barcode: code),
+          CoffeePackage(weightG: 1000, barcode: code == null ? null : '${code}1'),
+        ],
+        origins: [
+          Origin(
+              countryCode: 'ET',
+              washingStation: 'Kebado',
+              processDetail: '72 h anaerobic',
+              varieties: ['Heirloom', 'Gesha']),
+          Origin(process: ProcessMethod.honey, producer: 'Nobody knows'),
+        ],
+      );
+      await repo.saveCoffee(c);
+      return c;
+    }
+
+    test('every new field survives save and load', () async {
+      final c = await full('Everything');
+      final back = (await repo.getCoffee(c.id!))!;
+      expect(back.toRow(), c.toRow());
+      expect(back.packages.map((p) => p.label), ['Ground · 250 g', 'Whole bean · 1 kg']);
+      expect(back.origins.first.toRow(1, 0), c.origins.first.toRow(1, 0));
+      expect(back.origins.last.countryCode, isNull);
+    });
+
+    test('saving again replaces the formats, in order, and keeps the uuid', () async {
+      final c = await full('Formats', code: '111');
+      final uuid = c.uuid;
+      c.packages = [CoffeePackage(weightG: 500, barcode: '222')];
+      await repo.saveCoffee(c);
+      final back = (await repo.getCoffee(c.id!))!;
+      expect(back.uuid, uuid);
+      expect(back.packages.single.label, 'Whole bean · 500 g');
+      expect(await repo.db.query('coffee_packages', where: 'coffee_id = ?', whereArgs: [c.id]),
+          hasLength(1));
+    });
+
+    test('a coffee read from the list has its formats too', () async {
+      await full('Listed', code: '333');
+      final item = (await repo.search(const CoffeeFilter(query: 'listed'))).single;
+      expect(item.coffee.packages, hasLength(2));
+      expect(item.coffee.form, CoffeeForm.ground);
+    });
+
+    test('every format code finds the coffee; the same code in two coffees finds both',
+        () async {
+      final a = await full('Alpha', code: '8410');
+      await repo.saveCoffee(Coffee(name: 'Beta', packages: [CoffeePackage(barcode: '8410')]));
+      await repo.saveCoffee(Coffee(name: 'Gamma', packages: [CoffeePackage(barcode: '9999')]));
+      expect((await repo.findByBarcode('8410')).map((c) => c.name), ['Alpha', 'Beta']);
+      // The second format of Alpha is a code of its own.
+      expect((await repo.findByBarcode(' 84101 ')).single.id, a.id);
+      expect(await repo.findByBarcode('0'), isEmpty);
+      // The found coffee comes with all its formats and components.
+      final found = (await repo.findByBarcode('8410')).first;
+      expect(found.packages, hasLength(2));
+      expect(found.origins, hasLength(2));
+      // The search box finds codes of any format, and only the whole code.
+      expect(_names(await repo.search(const CoffeeFilter(query: '84101'))), ['Alpha']);
+      expect(_names(await repo.search(const CoffeeFilter(query: '841'))), isEmpty);
+    });
+
+    test('the form filter looks at every format', () async {
+      await full('Both', code: '1');
+      await repo.saveCoffee(Coffee(name: 'Only beans'));
+      expect(_names(await repo.search(const CoffeeFilter(forms: {CoffeeForm.ground}))),
+          ['Both', 'Santos Espresso']);
+      expect(_names(await repo.search(const CoffeeFilter(forms: {CoffeeForm.wholeBean}))),
+          containsAll(['Both', 'Only beans', 'Kieni AA']));
+    });
+
+    test('the search also reads edition, importer, washing station and varieties', () async {
+      await full('Findable');
+      for (final q in ['lot 23', 'covoya', 'kebado', 'heirloom', 'nobody knows']) {
+        expect(_names(await repo.search(CoffeeFilter(query: q))), ['Findable'], reason: q);
+      }
+    });
+
+    test('a process filter looks at the components only', () async {
+      await full('Honeyed');
+      expect(_names(await repo.search(const CoffeeFilter(processes: {ProcessMethod.honey}))),
+          ['Honeyed']);
+    });
+
+    test('a component without a country is not counted as a country', () async {
+      await full('No country');
+      expect(await repo.usedCountryCodes(), isNot(contains(null)));
+      expect(await repo.usedCountryCodes(), containsAll(['BR', 'ET', 'KE']));
+      final stats = await repo.stats();
+      expect(stats.byCountry.keys, isNot(contains(null)));
+      expect(stats.byProcess[ProcessMethod.honey], 1);
+    });
+
+    test('purchases, equipment, recipes and the wishlist get uuids', () async {
+      final coffee = (await repo.search(const CoffeeFilter(query: 'kieni'))).first.coffee;
+      final bag = Purchase(coffeeId: coffee.id!);
+      await repo.savePurchase(bag);
+      final eq = await repo.saveEquipment(magnificaStartPreset());
+      await repo.saveRecipe(Recipe(coffeeId: coffee.id!, equipmentId: eq, drink: 'Long'));
+      await repo.addToWishlist(coffee.id!);
+      for (final table in ['coffees', 'purchases', 'equipment', 'recipes', 'wishlist']) {
+        final rows = await repo.db.query(table, columns: ['uuid']);
+        expect(rows, isNotEmpty, reason: table);
+        expect(rows.every((r) => isUuidV7(r['uuid'] as String)), isTrue, reason: table);
+      }
+      // A bag read back has the one it was saved with.
+      expect((await repo.getDetail(coffee.id!))!.purchases.single.uuid, bag.uuid);
+    });
+
+    test('a recipe in the list knows the form of its coffee', () async {
+      final id = (await repo.search(const CoffeeFilter(query: 'santos'))).first.coffee.id!;
+      final eq = await repo.saveEquipment(magnificaStartPreset());
+      await repo.saveRecipe(Recipe(coffeeId: id, equipmentId: eq, drink: 'Long'));
+      expect((await repo.listAllRecipes()).single.coffee.form, CoffeeForm.ground);
+    });
+  });
+
+  group('backup v5', () {
+    Future<Uint8List> bytesOf(CoffeeRepository r) async => Uint8List.fromList(
+        utf8.encode(jsonEncode(await BackupService(r).buildBackup(includePhotos: false))));
+
+    /// Everything of a library that a backup must bring back, ids aside.
+    Future<Map<String, Object?>> snapshot(CoffeeRepository r) async {
+      final out = <String, Object?>{};
+      final coffees = await r.db.query('coffees', orderBy: 'name');
+      out['coffees'] = [
+        for (final c in coffees)
+          {
+            ...c,
+            'id': null,
+            'origins': [
+              for (final o in await r.db.query('coffee_origins',
+                  where: 'coffee_id = ?', whereArgs: [c['id']], orderBy: 'position'))
+                {...o, 'id': null, 'coffee_id': null},
+            ],
+            'packages': [
+              for (final k in await r.db.query('coffee_packages',
+                  where: 'coffee_id = ?', whereArgs: [c['id']], orderBy: 'position'))
+                {...k, 'id': null, 'coffee_id': null},
+            ],
+            'purchases': [
+              for (final k in await r.db.query('purchases',
+                  where: 'coffee_id = ?', whereArgs: [c['id']], orderBy: 'date'))
+                {...k, 'id': null, 'coffee_id': null},
+            ],
+          },
+      ];
+      out['equipment'] = [
+        for (final e in await r.db.query('equipment')) {...e, 'id': null},
+      ];
+      out['recipes'] = [
+        for (final e in await r.db.query('recipes')) {...e, 'id': null, 'coffee_id': null, 'equipment_id': null},
+      ];
+      out['wishlist'] = [
+        for (final e in await r.db.query('wishlist')) {...e, 'id': null, 'coffee_id': null},
+      ];
+      return out;
+    }
+
+    test('the copy is version 5 and holds the formats', () async {
+      final json = await BackupService(repo).buildBackup(includePhotos: false);
+      expect(json['version'], 5);
+      expect(BackupService.version, 5);
+      expect((json['coffee_packages'] as List), hasLength(3));
+      final coffee = (json['coffees'] as List).first as Map;
+      expect(coffee.keys, containsAll(['uuid', 'catalog_status', 'edition']));
+      expect(coffee.keys, isNot(contains('barcode')));
+    });
+
+    test('export and Replace leave the library identical, uuids included', () async {
+      final c = Coffee(
+        name: 'Detailed',
+        edition: 'Lot 1',
+        discontinued: true,
+        decafMethod: DecafMethod.co2,
+        isDecaf: true,
+        certifications: {Certification.fairTrade},
+        catalogId: 'x',
+        catalogStatus: CatalogStatus.verified,
+        packages: [
+          CoffeePackage(weightG: 250, barcode: '1'),
+          CoffeePackage(form: CoffeeForm.ground, weightG: 1000, barcode: '2'),
+        ],
+        origins: [
+          Origin(varieties: ['Bourbon', 'Caturra'], washingStation: 'W'),
+          Origin(process: ProcessMethod.natural),
+        ],
+      );
+      final id = await repo.saveCoffee(c);
+      await repo.savePurchase(Purchase(coffeeId: id, weightG: 250));
+      final eq = await repo.saveEquipment(magnificaStartPreset());
+      await repo.saveRecipe(Recipe(coffeeId: id, equipmentId: eq, drink: 'Long'));
+      await repo.addToWishlist(id);
+      await repo.db.insert('wishlist', {'uuid': newUuidV7(), 'catalog_id': 'cat-1', 'added_at': 0});
+
+      final before = await snapshot(repo);
+      final bytes = await bytesOf(repo);
+      await BackupService(repo).restore(bytes, replace: true);
+      expect(await snapshot(repo), before);
+
+      final other = await openTestRepo(separate: true);
+      await BackupService(other).restore(bytes, replace: true);
+      expect(await snapshot(other), before);
+      final back = (await other.search(const CoffeeFilter(query: 'detailed'))).single.coffee;
+      expect(back.uuid, c.uuid);
+      expect(back.packages.map((p) => p.barcode), ['1', '2']);
+      expect(back.origins.first.varieties, ['Bourbon', 'Caturra']);
+    });
+
+    test('Merge twice brings the coffees once, with no uuid clash', () async {
+      final other = await openTestRepo(separate: true);
+      final bytes = await bytesOf(repo);
+      final backup = BackupService(other);
+      expect(await backup.restore(bytes, replace: false), 3);
+      expect(await backup.restore(bytes, replace: false), 0);
+      expect(await backup.restore(bytes, replace: true), 3);
+      expect(await backup.restore(bytes, replace: false), 0);
+      expect((await other.search(const CoffeeFilter())), hasLength(3));
+    });
+
+    test('a row whose uuid is already taken gets a new one', () async {
+      final other = await openTestRepo(separate: true);
+      final mine = Coffee(name: 'Mine');
+      await other.saveCoffee(mine);
+      // A copy with another coffee that uses the same uuid.
+      final json = await BackupService(repo).buildBackup(includePhotos: false);
+      for (final c in json['coffees'] as List) {
+        final row = c as Map<String, Object?>;
+        if (row['name'] == 'Kieni AA') row['uuid'] = mine.uuid;
+      }
+      await BackupService(other).restore(
+          Uint8List.fromList(utf8.encode(jsonEncode(json))), replace: false);
+      final uuids = [for (final r in await other.db.query('coffees')) r['uuid']];
+      expect(uuids, hasLength(4));
+      expect(uuids.toSet(), hasLength(4));
+      expect(
+          (await other.db.query('coffees', where: 'uuid = ?', whereArgs: [mine.uuid])).single['name'],
+          'Mine');
+    });
+
+    test('a coffee without a format in a version 5 copy gets one', () async {
+      final json = await BackupService(repo).buildBackup(includePhotos: false);
+      json['coffee_packages'] = [];
+      final other = await openTestRepo(separate: true);
+      await BackupService(other).restore(
+          Uint8List.fromList(utf8.encode(jsonEncode(json))), replace: true);
+      for (final item in await other.search(const CoffeeFilter())) {
+        expect(item.coffee.packages, hasLength(1));
+      }
+    });
+
+    test('a version 4 copy imports with its formats, varieties as a list and a component '
+        'without country', () async {
+      final v4 = {
+        'format': 'remembrew-backup',
+        'version': 4,
+        'coffees': [
+          {
+            'id': 1, 'name': 'Old one', 'roaster': 'R', 'form': 'ground', 'barcode': ' 555 ',
+            'composition': 'singleOrigin', 'created_at': 5, 'updated_at': 6,
+            'photo_base64': base64Encode([1, 2, 3]), 'photo_ext': '.png',
+          },
+          {
+            'id': 2, 'name': 'Loose', 'form': 'wholeBean', 'composition': 'singleOrigin',
+            'process': 'natural', 'varieties': 'Bourbon, Caturra', 'created_at': 5,
+            'updated_at': 6,
+          },
+        ],
+        'coffee_origins': [
+          {'id': 1, 'coffee_id': 1, 'country_code': 'CO', 'varieties': 'SL28 and SL34',
+            'position': 0},
+        ],
+        'purchases': [
+          {'id': 1, 'coffee_id': 1, 'date': 10, 'weight_g': 250},
+          {'id': 2, 'coffee_id': 1, 'date': 20, 'weight_g': 500},
+        ],
+        'equipment': [],
+        'recipes': [],
+      };
+      final docs = Directory.systemTemp.createTempSync('remembrew_v4_');
+      final original = PhotoStorage.documentsDirectory;
+      PhotoStorage.documentsDirectory = () async => docs;
+      addTearDown(() {
+        PhotoStorage.documentsDirectory = original;
+        docs.deleteSync(recursive: true);
+      });
+      final other = await openTestRepo(separate: true);
+      expect(
+          await BackupService(other)
+              .restore(Uint8List.fromList(utf8.encode(jsonEncode(v4))), replace: true),
+          2);
+      final old = (await other.search(const CoffeeFilter(query: 'old one'))).single.coffee;
+      expect(isUuidV7(old.uuid), isTrue);
+      expect(old.packages.single.label, 'Ground · 500 g');
+      expect(old.barcodes, ['555']);
+      expect(old.origins.single.varieties, ['SL28', 'SL34']);
+      expect(old.photoPath, isNotNull); // the photo travelled with the coffee
+      expect(File(old.photoPath!).existsSync(), isTrue);
+      expect(old.catalogStatus, CatalogStatus.personal);
+      expect((await other.getDetail(old.id!))!.purchases, hasLength(2));
+      final loose = (await other.search(const CoffeeFilter(query: 'loose'))).single.coffee;
+      expect(loose.origins.single.countryCode, isNull);
+      expect(loose.origins.single.process, ProcessMethod.natural);
+      expect(loose.origins.single.varieties, ['Bourbon', 'Caturra']);
+    });
+
+    test('a version 1 copy imports too, with its formats and recipes', () async {
+      final v1 = {
+        'format': 'coffee-beans-log-backup',
+        'version': 1,
+        'coffees': [
+          {'id': 1, 'name': 'Ancient', 'form': 'ground', 'barcode': '77',
+            'composition': 'singleOrigin', 'created_at': 0, 'updated_at': 0},
+        ],
+        'brew_settings': [
+          {'coffee_id': 1, 'drink_type': 'espresso', 'temperature': 3, 'coffee_amount': 2,
+            'grind_level': 9},
+        ],
+      };
+      final other = await openTestRepo(separate: true);
+      await BackupService(other)
+          .restore(Uint8List.fromList(utf8.encode(jsonEncode(v1))), replace: true);
+      final c = (await other.findByBarcode('77')).single;
+      expect(c.packages.single.form, CoffeeForm.ground);
+      expect((await other.getDetail(c.id!))!.recipes, hasLength(1));
+      expect(isUuidV7(
+          (await other.db.query('recipes')).single['uuid'] as String), isTrue);
+    });
+
+    test('a copy with no version counts as old', () async {
+      final noVersion = {
+        'format': 'remembrew-backup',
+        'coffees': [
+          {'id': 1, 'name': 'No version', 'form': 'ground', 'barcode': '5',
+            'composition': 'singleOrigin', 'created_at': 0, 'updated_at': 0},
+        ],
+      };
+      final other = await openTestRepo(separate: true);
+      await BackupService(other)
+          .restore(Uint8List.fromList(utf8.encode(jsonEncode(noVersion))), replace: true);
+      expect((await other.findByBarcode('5')).single.form, CoffeeForm.ground);
     });
   });
 }

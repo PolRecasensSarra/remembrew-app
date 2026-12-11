@@ -164,11 +164,11 @@ class CoffeeDetailsSection extends StatelessWidget {
         ].join(' · ')),
         subtitle: const Text('Type'),
       ),
-      if (c.barcode != null)
+      for (final code in c.barcodes)
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.qr_code_2),
-          title: Text(c.barcode!),
+          title: Text(code),
           subtitle: const Text('Barcode'),
         ),
       if (c.sourceUrl != null)
@@ -230,9 +230,10 @@ class SpecGrid extends StatelessWidget {
       if (!perComponent) (
         Icons.public,
         'Origin',
-        c.origins.isEmpty
+        c.origins.every((o) => o.countryCode == null)
             ? null
             : c.origins
+                .where((o) => o.countryCode != null)
                 .map((o) => '${countryByCode(o.countryCode)?.flag ?? ''} ${countryName(o.countryCode)}')
                 .join(', ')
       ),
@@ -331,7 +332,7 @@ class OriginComponentTile extends StatelessWidget {
       if (o.process != null) (Icons.water_drop_outlined, o.process!.label),
       if ((o.producer ?? '').isNotEmpty) (Icons.agriculture_outlined, o.producer!),
       if (o.altitudeLabel != null) (Icons.landscape_outlined, o.altitudeLabel!),
-      if ((o.varieties ?? '').isNotEmpty) (Icons.eco_outlined, o.varieties!),
+      if (o.varieties.isNotEmpty) (Icons.eco_outlined, o.varieties.join(', ')),
       if ((o.harvest ?? '').isNotEmpty) (Icons.event_outlined, o.harvest!),
     ];
     return Card(

@@ -7,7 +7,9 @@ import '../domain/coffee_filter.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
 import '../domain/models.dart';
+import '../domain/uuid_v7.dart';
 import 'db/filter_query.dart';
+import 'db/schema.dart';
 import 'legacy_migration.dart';
 
 /// Aggregated numbers for You and its Stats screen.
@@ -166,11 +168,13 @@ class CoffeeRepository {
   }
 
   Future<List<CoffeeListItem>> _items(List<Map<String, Object?>> rows) async {
-    final origins = await _originsFor(rows.map((r) => r['id'] as int).toSet());
+    final ids = rows.map((r) => r['id'] as int).toSet();
+    final origins = await _originsFor(ids);
+    final packages = await _packagesFor(ids);
     return [
       for (final r in rows)
         CoffeeListItem(
-          Coffee.fromRow(r, origins: origins[r['id']] ?? []),
+          Coffee.fromRow(r, origins: origins[r['id']] ?? [], packages: packages[r['id']]),
           _date(r['last_purchase']),
           r['purchase_count'] as int? ?? 0,
           favoriteRecipe: r['favorite_recipe'] as String?,
@@ -210,11 +214,39 @@ class CoffeeRepository {
     return result;
   }
 
+  /// The formats of the coffees [ids], in order, by coffee id.
+  Future<Map<int, List<CoffeePackage>>> _packagesFor(Iterable<int> ids) async {
+    final list = ids.toList();
+    final result = <int, List<CoffeePackage>>{};
+    for (var i = 0; i < list.length; i += 500) {
+      final chunk = list.sublist(i, i + 500 > list.length ? list.length : i + 500);
+      final rows = await db.query(
+        'coffee_packages',
+        where: 'coffee_id IN (${List.filled(chunk.length, '?').join(',')})',
+        whereArgs: chunk,
+        orderBy: 'position, id',
+      );
+      for (final r in rows) {
+        result.putIfAbsent(r['coffee_id'] as int, () => []).add(CoffeePackage.fromRow(r));
+      }
+    }
+    return result;
+  }
+
+  Future<List<Coffee>> _coffees(List<Map<String, Object?>> rows) async {
+    final ids = rows.map((r) => r['id'] as int).toList();
+    final origins = await _originsFor(ids);
+    final packages = await _packagesFor(ids);
+    return [
+      for (final r in rows)
+        Coffee.fromRow(r, origins: origins[r['id']] ?? [], packages: packages[r['id']]),
+    ];
+  }
+
   Future<Coffee?> getCoffee(int id) async {
     final rows = await db.query('coffees', where: 'id = ?', whereArgs: [id]);
     if (rows.isEmpty) return null;
-    final origins = await _originsFor([id]);
-    return Coffee.fromRow(rows.first, origins: origins[id] ?? []);
+    return (await _coffees(rows)).single;
   }
 
   Future<CoffeeDetail?> getDetail(int id) async {
@@ -237,13 +269,13 @@ class CoffeeRepository {
     );
   }
 
+  /// Every coffee with a format that has this barcode.
   Future<List<Coffee>> findByBarcode(String barcode) async {
     final rows = await db.query('coffees',
-        where: 'barcode = ?', whereArgs: [barcode.trim()]);
-    final origins = await _originsFor(rows.map((r) => r['id'] as int));
-    return [
-      for (final r in rows) Coffee.fromRow(r, origins: origins[r['id']] ?? []),
-    ];
+        where: 'id IN (SELECT coffee_id FROM coffee_packages WHERE barcode = ?)',
+        whereArgs: [barcode.trim()],
+        orderBy: 'id');
+    return _coffees(rows);
   }
 
   Future<List<String>> roasters() async {
@@ -255,7 +287,8 @@ class CoffeeRepository {
 
   Future<List<String>> usedCountryCodes() async {
     final rows = await db.rawQuery(
-        'SELECT DISTINCT country_code FROM coffee_origins ORDER BY country_code');
+        'SELECT DISTINCT country_code FROM coffee_origins '
+        'WHERE country_code IS NOT NULL ORDER BY country_code');
     return rows.map((r) => r['country_code'] as String).toList();
   }
 
@@ -303,7 +336,7 @@ class CoffeeRepository {
 
   // ----------------------------------------------------------------- writes
 
-  /// Inserts or updates a coffee with its origins. Returns its id.
+  /// Inserts or updates a coffee with its components and formats. Returns its id.
   Future<int> saveCoffee(Coffee coffee) async {
     coffee.updatedAt = DateTime.now();
     final id = await db.transaction((txn) async {
@@ -317,9 +350,14 @@ class CoffeeRepository {
             where: 'id = ?', whereArgs: [id]);
         await txn.delete('coffee_origins',
             where: 'coffee_id = ?', whereArgs: [id]);
+        await txn.delete('coffee_packages',
+            where: 'coffee_id = ?', whereArgs: [id]);
       }
       for (var i = 0; i < coffee.origins.length; i++) {
         await txn.insert('coffee_origins', coffee.origins[i].toRow(id, i));
+      }
+      for (var i = 0; i < coffee.packages.length; i++) {
+        await txn.insert('coffee_packages', coffee.packages[i].toRow(id, i));
       }
       return id;
     });
@@ -378,6 +416,7 @@ class CoffeeRepository {
     await db.insert(
       'wishlist',
       {
+        'uuid': newUuidV7(),
         'coffee_id': coffeeId,
         'added_at': (addedAt ?? DateTime.now()).millisecondsSinceEpoch,
       },
@@ -479,7 +518,9 @@ class CoffeeRepository {
   Future<List<RecipeListItem>> listAllRecipes() async {
     final rows = await db.rawQuery('''
       SELECT r.*, c.name AS c_name, c.roaster AS c_roaster, c.photo_path AS c_photo,
-             c.roast_level AS c_roast, c.form AS c_form
+             c.roast_level AS c_roast,
+             (SELECT form FROM coffee_packages p WHERE p.coffee_id = c.id
+              ORDER BY position, id LIMIT 1) AS c_form
       FROM recipes r JOIN coffees c ON c.id = r.coffee_id
       ORDER BY r.is_favorite DESC, c.name COLLATE NOCASE, r.drink COLLATE NOCASE, r.id
     ''');
@@ -493,8 +534,11 @@ class CoffeeRepository {
             'roaster': r['c_roaster'],
             'photo_path': r['c_photo'],
             'roast_level': r['c_roast'],
-            'form': r['c_form'],
-          }),
+          }, packages: [
+            CoffeePackage(
+                form: enumByName(CoffeeForm.values, r['c_form'] as String?,
+                    CoffeeForm.wholeBean)),
+          ]),
         ),
     ];
   }
@@ -532,16 +576,14 @@ class CoffeeRepository {
     final byCountry = <String, int>{
       for (final r in await db.rawQuery(
           'SELECT country_code, COUNT(DISTINCT coffee_id) AS n FROM coffee_origins '
-          'GROUP BY country_code ORDER BY n DESC'))
+          'WHERE country_code IS NOT NULL GROUP BY country_code ORDER BY n DESC'))
         r['country_code'] as String: r['n'] as int,
     };
     final byProcess = <ProcessMethod, int>{
       for (final r in await db.rawQuery(
-          // A blend counts once for each process among its origins.
-          'SELECT process, COUNT(DISTINCT coffee_id) AS n FROM ('
-          'SELECT coffee_id, process FROM coffee_origins WHERE process IS NOT NULL '
-          'UNION SELECT id, process FROM coffees WHERE process IS NOT NULL) '
-          'GROUP BY process ORDER BY n DESC'))
+          // A blend counts once for each process among its components.
+          'SELECT process, COUNT(DISTINCT coffee_id) AS n FROM coffee_origins '
+          'WHERE process IS NOT NULL GROUP BY process ORDER BY n DESC'))
         enumByName(ProcessMethod.values, r['process'] as String,
             ProcessMethod.other): r['n'] as int,
     };
@@ -554,7 +596,6 @@ class CoffeeRepository {
     };
     final topRows = await db.query('coffees',
         where: 'rating IS NOT NULL', orderBy: 'rating DESC', limit: 5);
-    final origins = await _originsFor(topRows.map((r) => r['id'] as int));
 
     return LibraryStats(
       coffeeCount: coffeeCount,
@@ -567,10 +608,7 @@ class CoffeeRepository {
       byCountry: byCountry,
       byProcess: byProcess,
       byRoast: byRoast,
-      topRated: [
-        for (final r in topRows)
-          Coffee.fromRow(r, origins: origins[r['id']] ?? []),
-      ],
+      topRated: await _coffees(topRows),
     );
   }
 
@@ -580,16 +618,20 @@ class CoffeeRepository {
   Future<Map<String, List<Map<String, Object?>>>> dumpTables() async => {
         'coffees': await db.query('coffees'),
         'coffee_origins': await db.query('coffee_origins'),
+        'coffee_packages': await db.query('coffee_packages'),
         'purchases': await db.query('purchases'),
         'equipment': await db.query('equipment'),
         'recipes': await db.query('recipes'),
         'wishlist': await db.query('wishlist'),
       };
 
-  /// Restores a dump. With [replace] every existing row (coffees and
+  /// Restores a dump in the v10 shape (see `BackupService`, which converts
+  /// older copies first). With [replace] every existing row (coffees and
   /// equipment) is deleted first; otherwise coffees are added as new rows
   /// (ids are remapped), coffees with the same name + roaster as an existing
   /// one are skipped and equipment with the same name and type is reused.
+  /// A row keeps its `uuid` unless this library already has it: then it gets
+  /// a new one, so importing the same copy twice never clashes.
   /// Old v1 dumps with `brew_settings` are converted to Magnifica recipes.
   /// Returns the number of coffees imported.
   ///
@@ -617,29 +659,69 @@ class CoffeeRepository {
         }
       }
 
+      // The uuids already in use, by table, to keep each row's own when it is free.
+      final used = <String, Set<String>>{};
+      for (final table in ['coffees', 'purchases', 'equipment', 'recipes', 'wishlist']) {
+        used[table] = {
+          for (final r in await txn.query(table, columns: ['uuid']))
+            if (r['uuid'] is String) r['uuid'] as String,
+        };
+      }
+      String uuidFor(String table, Object? wanted) {
+        final seen = used[table]!;
+        if (wanted is String && wanted.isNotEmpty && seen.add(wanted)) return wanted;
+        String fresh;
+        do {
+          fresh = newUuidV7();
+        } while (!seen.add(fresh));
+        return fresh;
+      }
+
+      Map<String, Object?> only(Map<String, Object?> row, List<String> columns) => {
+            for (final c in columns)
+              if (c != 'id' && row.containsKey(c)) c: row[c],
+          };
+
       final idMap = <int, int>{};
       for (final row in data['coffees'] ?? const <Map<String, Object?>>[]) {
         if (!replace && existing.contains(_dedupeKey(row))) continue;
-        final copy = Map<String, Object?>.from(row)
-          ..remove('id')
-          ..remove('photo_base64')
-          ..remove('photo_ext');
+        final copy = only(row, coffeeColumnsV10);
+        copy['uuid'] = uuidFor('coffees', row['uuid']);
+        if (!CatalogStatus.values.any((e) => e.name == copy['catalog_status'])) {
+          copy['catalog_status'] = CatalogStatus.personal.name;
+        }
         if (photoFor != null) copy['photo_path'] = await photoFor(row);
         idMap[(row['id'] as num).toInt()] = await txn.insert('coffees', copy);
         imported++;
       }
-      for (final table in ['coffee_origins', 'purchases']) {
-        for (final row in data[table] ?? const <Map<String, Object?>>[]) {
-          final newId = idMap[(row['coffee_id'] as num).toInt()];
-          if (newId == null) continue;
-          final copy = Map<String, Object?>.from(row)
-            ..remove('id')
-            ..['coffee_id'] = newId;
-          await txn.insert(table, copy);
-        }
+      for (final row in data['coffee_origins'] ?? const <Map<String, Object?>>[]) {
+        final newId = idMap[(row['coffee_id'] as num).toInt()];
+        if (newId == null) continue;
+        await txn.insert('coffee_origins',
+            {...only(row, originColumnsV10), 'coffee_id': newId});
       }
-      // Backups made before v6 keep farm/altitude/varieties on the coffee.
-      await moveOriginDetails(txn);
+      final withPackages = <int>{};
+      for (final row in data['coffee_packages'] ?? const <Map<String, Object?>>[]) {
+        final newId = idMap[(row['coffee_id'] as num).toInt()];
+        if (newId == null) continue;
+        withPackages.add(newId);
+        await txn.insert('coffee_packages', {
+          ...only(row, ['position', 'form', 'weight_g', 'barcode']),
+          'coffee_id': newId,
+        });
+      }
+      // Every coffee has at least one format.
+      for (final newId in idMap.values.toSet().difference(withPackages)) {
+        await txn.insert('coffee_packages', CoffeePackage().toRow(newId, 0));
+      }
+      for (final row in data['purchases'] ?? const <Map<String, Object?>>[]) {
+        final newId = idMap[(row['coffee_id'] as num).toInt()];
+        if (newId == null) continue;
+        await txn.insert('purchases', Map<String, Object?>.from(row)
+          ..remove('id')
+          ..['coffee_id'] = newId
+          ..['uuid'] = uuidFor('purchases', row['uuid']));
+      }
 
       // Backups made before v4 have no wishlist. Entries of the future Coffee
       // DB (catalog_id only) are kept as they are.
@@ -650,6 +732,7 @@ class CoffeeRepository {
         await txn.insert(
           'wishlist',
           {
+            'uuid': uuidFor('wishlist', row['uuid']),
             'coffee_id': coffeeId,
             'catalog_id': row['catalog_id'],
             'added_at': row['added_at'],
@@ -666,6 +749,7 @@ class CoffeeRepository {
               ...row,
               // Older backups hold every default value per drink: keep the volume.
               'defaults_json': Equipment.fromRow(row).toRow()['defaults_json'],
+              'uuid': uuidFor('equipment', row['uuid']),
             }..remove('id'));
       }
       for (final row in data['recipes'] ?? const <Map<String, Object?>>[]) {
@@ -675,7 +759,8 @@ class CoffeeRepository {
         await txn.insert('recipes', Map<String, Object?>.from(row)
           ..remove('id')
           ..['coffee_id'] = coffeeId
-          ..['equipment_id'] = equipmentId);
+          ..['equipment_id'] = equipmentId
+          ..['uuid'] = uuidFor('recipes', row['uuid']));
       }
 
       // Backups made before equipment existed (Magnifica-only settings).
@@ -690,7 +775,10 @@ class CoffeeRepository {
         for (final row in legacy) {
           final recipe = legacyBrewToRecipeRow(row, equipmentId,
               coffeeId: idMap[(row['coffee_id'] as num).toInt()]);
-          if (recipe != null) await txn.insert('recipes', recipe);
+          if (recipe != null) {
+            recipe['uuid'] = uuidFor('recipes', null);
+            await txn.insert('recipes', recipe);
+          }
         }
       }
     });

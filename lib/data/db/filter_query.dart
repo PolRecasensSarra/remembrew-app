@@ -37,8 +37,8 @@ SqlClause buildFilterClause(CoffeeFilter f) {
     final textCols = [
       'c.name',
       'c.roaster',
-      'c.varieties',
-      'c.producer',
+      'c.edition',
+      'c.importer',
       'c.roaster_notes',
       'c.flavor_tags',
       'c.aroma_tags',
@@ -46,10 +46,10 @@ SqlClause buildFilterClause(CoffeeFilter f) {
       'c.aroma_notes',
       'c.personal_notes',
     ];
-    const originTextCols = ['region', 'producer', 'varieties'];
+    const originTextCols = ['region', 'producer', 'washing_station', 'varieties'];
     final parts = <String>[
       for (final col in textCols) "LOWER(IFNULL($col, '')) LIKE ?",
-      'c.barcode = ?',
+      'EXISTS (SELECT 1 FROM coffee_packages k WHERE k.coffee_id = c.id AND k.barcode = ?)',
       'EXISTS (SELECT 1 FROM coffee_origins o WHERE o.coffee_id = c.id AND ('
           '${[for (final col in originTextCols) "LOWER(IFNULL(o.$col, '')) LIKE ?"].join(' OR ')}'
           '${codes.isEmpty ? '' : ' OR o.country_code IN (${_placeholders(codes.length)})'}))',
@@ -73,16 +73,17 @@ SqlClause buildFilterClause(CoffeeFilter f) {
   }
   inSet('c.roast_level', f.roastLevels.map((e) => e.name));
   if (f.processes.isNotEmpty) {
-    // Any origin with that process, or the coffee itself (no origins).
+    // Any component with that process.
     final names = f.processes.map((e) => e.name).toList();
-    final ph = _placeholders(names.length);
-    conds.add('(c.process IN ($ph) OR EXISTS (SELECT 1 FROM coffee_origins o '
-        'WHERE o.coffee_id = c.id AND o.process IN ($ph)))');
-    args
-      ..addAll(names)
-      ..addAll(names);
+    conds.add('EXISTS (SELECT 1 FROM coffee_origins o '
+        'WHERE o.coffee_id = c.id AND o.process IN (${_placeholders(names.length)}))');
+    args.addAll(names);
   }
-  inSet('c.form', f.forms.map((e) => e.name));
+  if (f.forms.isNotEmpty) {
+    conds.add('EXISTS (SELECT 1 FROM coffee_packages k WHERE k.coffee_id = c.id '
+        'AND k.form IN (${_placeholders(f.forms.length)}))');
+    args.addAll(f.forms.map((e) => e.name));
+  }
   inSet('c.roaster', f.roasters);
   if (f.equipmentIds.isNotEmpty) {
     conds.add('EXISTS (SELECT 1 FROM recipes r WHERE r.coffee_id = c.id '
@@ -115,11 +116,10 @@ SqlClause buildFilterClause(CoffeeFilter f) {
     args.add(f.minSca);
   }
   if (f.minAltitude != null) {
-    // Any component grown that high (or the coffee itself, without origins).
-    conds.add('(COALESCE(c.altitude_max, c.altitude_min) >= ? OR EXISTS ('
-        'SELECT 1 FROM coffee_origins o WHERE o.coffee_id = c.id '
-        'AND COALESCE(o.altitude_max, o.altitude_min) >= ?))');
-    args.addAll([f.minAltitude, f.minAltitude]);
+    // Any component grown that high.
+    conds.add('EXISTS (SELECT 1 FROM coffee_origins o WHERE o.coffee_id = c.id '
+        'AND COALESCE(o.altitude_max, o.altitude_min) >= ?)');
+    args.add(f.minAltitude);
   }
   if (f.minRating != null) {
     conds.add('c.rating >= ?');

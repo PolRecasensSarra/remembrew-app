@@ -2,79 +2,23 @@
 /// (persisted in the database) and a human readable [label].
 library;
 
+export '../data/catalog/catalog_schema.g.dart'
+    show
+        CoffeeForm,
+        RoastLevel,
+        ProcessMethod,
+        Species,
+        Composition,
+        BrewTarget,
+        Certification,
+        DecafMethod;
+
 T enumByName<T extends Enum>(List<T> values, String? name, T fallback) {
   if (name == null) return fallback;
   for (final v in values) {
     if (v.name == name) return v;
   }
   return fallback;
-}
-
-enum CoffeeForm {
-  wholeBean('Whole bean'),
-  ground('Ground');
-
-  const CoffeeForm(this.label);
-  final String label;
-}
-
-enum RoastLevel {
-  light('Light'),
-  mediumLight('Medium-light'),
-  medium('Medium'),
-  mediumDark('Medium-dark'),
-  dark('Dark');
-
-  const RoastLevel(this.label);
-  final String label;
-}
-
-enum ProcessMethod {
-  washed('Washed'),
-  natural('Natural'),
-  honey('Honey'),
-  anaerobic('Anaerobic'),
-  carbonicMaceration('Carbonic maceration'),
-  wetHulled('Wet-hulled'),
-  experimental('Experimental'),
-  other('Other');
-
-  const ProcessMethod(this.label);
-  final String label;
-}
-
-enum Species {
-  arabica('100% Arabica'),
-  robusta('100% Robusta'),
-  arabicaRobusta('Arabica / Robusta'),
-  other('Other');
-
-  const Species(this.label);
-  final String label;
-}
-
-enum Composition {
-  singleOrigin('Single origin'),
-  blend('Blend');
-
-  const Composition(this.label);
-  final String label;
-}
-
-/// What a coffee is recommended for, as specialty roasters label it.
-/// Describes the coffee itself, independent of the user's equipment.
-enum BrewTarget {
-  espresso('Espresso'),
-  milk('Milk drinks'),
-  filter('Filter'),
-  frenchPress('French press'),
-  aeroPress('AeroPress'),
-  moka('Moka pot'),
-  coldBrew('Cold brew'),
-  omni('Omni');
-
-  const BrewTarget(this.label);
-  final String label;
 }
 
 /// Drinks of the original Magnifica-only model (schema v1). Only used to
@@ -120,5 +64,18 @@ enum WishlistSort {
   name('Name');
 
   const WishlistSort(this.label);
+  final String label;
+}
+
+/// Where a coffee of the library stands in the shared catalog. Only the app
+/// uses it; the name is what the database stores.
+enum CatalogStatus {
+  /// Only in this library (not sent, or sent and rejected).
+  personal('Personal'),
+  waitingUpload('Waiting to upload'),
+  unverified('Unverified'),
+  verified('Verified');
+
+  const CatalogStatus(this.label);
   final String label;
 }

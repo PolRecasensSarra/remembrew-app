@@ -10,7 +10,7 @@ void main() {
 
   final espresso = Coffee(name: 'E', bestFor: {BrewTarget.espresso});
   final filter = Coffee(name: 'F', bestFor: {BrewTarget.filter});
-  final ground = Coffee(name: 'G', form: CoffeeForm.ground);
+  final ground = Coffee(name: 'G', packages: [CoffeePackage(form: CoffeeForm.ground)]);
 
   group('rest days', () {
     test('espresso and milk roasts rest 10 days', () {
@@ -39,7 +39,7 @@ void main() {
     test('ground coffee never rests, whatever it is for', () {
       expect(Freshness.restDaysFor(ground), 0);
       expect(
-          Freshness.restDaysFor(Coffee(form: CoffeeForm.ground, bestFor: {BrewTarget.espresso})),
+          Freshness.restDaysFor(Coffee(packages: [CoffeePackage(form: CoffeeForm.ground)], bestFor: {BrewTarget.espresso})),
           0);
     });
   });
