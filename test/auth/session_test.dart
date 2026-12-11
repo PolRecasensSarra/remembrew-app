@@ -90,7 +90,9 @@ class _App {
   }
 
   Future<void> type(String label, String text) async {
-    await tester.enterText(find.widgetWithText(TextField, label), text);
+    final byKey = find.byKey(ValueKey(label));
+    await tester.enterText(
+        byKey.evaluate().isNotEmpty ? byKey : find.widgetWithText(TextField, label), text);
   }
 
   Future<void> signIn(String email, [String password = _password]) async {
@@ -155,7 +157,7 @@ void main() {
 
   testWidgets('creating an account checks the password first', (tester) async {
     final app = await _start(tester);
-    await app.tap(find.text('New here? Create an account'));
+    await app.tap(find.text('Create an account'));
 
     await app.tap(find.widgetWithText(FilledButton, 'Create account'));
     expect(find.text('Type your email and password.'), findsOneWidget);

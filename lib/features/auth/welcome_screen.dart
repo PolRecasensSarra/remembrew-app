@@ -6,7 +6,8 @@ import '../../data/auth/auth_service.dart';
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key, required this.auth, this.notice});
 
-  static const resetSent = "If an account exists for that email, we've sent a link.";
+  static const resetSent =
+      "If an account exists for that email, we've sent a link.";
 
   final AuthService auth;
 
@@ -59,9 +60,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   void _fail(String message) => setState(() {
-        _error = message;
-        _info = null;
-      });
+    _error = message;
+    _info = null;
+  });
 
   void _submit() {
     if (_busy) return;
@@ -85,7 +86,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     if (email.isEmpty) {
       _fail('Type your email first.');
     } else {
-      _run(() => widget.auth.sendPasswordReset(email), done: WelcomeScreen.resetSent);
+      _run(
+        () => widget.auth.sendPasswordReset(email),
+        done: WelcomeScreen.resetSent,
+      );
     }
   }
 
@@ -106,50 +110,84 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     Center(
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(22),
-                        child: Image.asset('assets/icon/icon.png',
-                            width: 88, height: 88, semanticLabel: 'Remembrew'),
+                        child: Image.asset(
+                          'assets/icon/icon.png',
+                          width: 88,
+                          height: 88,
+                          semanticLabel: 'Remembrew',
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text('Remembrew',
-                        textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
-                    const SizedBox(height: 4),
-                    Text(_creating ? 'Create your account' : 'Sign in to your coffee shelf',
-                        textAlign: TextAlign.center),
-                    const SizedBox(height: 24),
-                    OutlinedButton(
-                      onPressed: _busy ? null : () => _run(widget.auth.signInWithGoogle),
-                      child: const Text('Continue with Google'),
+                    Text(
+                      'Remembrew',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineMedium,
                     ),
                     const SizedBox(height: 16),
+                    Text(
+                      _creating
+                          ? 'Create your account'
+                          : 'Sign in to Remembrew',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 24),
+                    const _FieldLabel('Email'),
                     TextField(
+                      key: const ValueKey('Email'),
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'Email'),
+                      decoration: const InputDecoration(),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const _FieldLabel('Password'),
+                        if (!_creating)
+                          InkWell(
+                            onTap: _busy ? null : _forgot,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Text(
+                                'Forgot password?',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                     TextField(
+                      key: const ValueKey('Password'),
                       controller: _password,
                       obscureText: true,
                       autofillHints: [
-                        _creating ? AutofillHints.newPassword : AutofillHints.password
+                        _creating
+                            ? AutofillHints.newPassword
+                            : AutofillHints.password,
                       ],
                       onSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
-                        labelText: 'Password',
-                        helperText: _creating ? 'At least $minPasswordLength characters' : null,
+                        helperText: _creating
+                            ? 'At least $minPasswordLength characters'
+                            : null,
                       ),
                     ),
                     if (_creating) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 16),
+                      const _FieldLabel('Repeat password'),
                       TextField(
+                        key: const ValueKey('Repeat password'),
                         controller: _repeat,
                         obscureText: true,
                         onSubmitted: (_) => _submit(),
-                        decoration: const InputDecoration(labelText: 'Repeat password'),
+                        decoration: const InputDecoration(),
                       ),
                     ],
                     if (_error != null || _info != null)
@@ -159,9 +197,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           _error ?? _info!,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              color: _error != null
-                                  ? theme.colorScheme.error
-                                  : theme.colorScheme.primary),
+                            color: _error != null
+                                ? theme.colorScheme.error
+                                : theme.colorScheme.primary,
+                          ),
                         ),
                       ),
                     const SizedBox(height: 16),
@@ -169,24 +208,53 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       onPressed: _busy ? null : _submit,
                       child: _busy
                           ? const SizedBox.square(
-                              dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
                           : Text(_creating ? 'Create account' : 'Sign in'),
                     ),
-                    if (!_creating)
-                      TextButton(
-                          onPressed: _busy ? null : _forgot,
-                          child: const Text('Forgot password?')),
-                    TextButton(
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Row(
+                        children: [
+                          Expanded(child: Divider()),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12),
+                            child: Text('or'),
+                          ),
+                          Expanded(child: Divider()),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton(
                       onPressed: _busy
                           ? null
-                          : () => setState(() {
-                                _creating = !_creating;
-                                _error = null;
-                                _info = null;
-                              }),
-                      child: Text(_creating
-                          ? 'I already have an account'
-                          : 'New here? Create an account'),
+                          : () => _run(widget.auth.signInWithGoogle),
+                      child: const Text('Continue with Google'),
+                    ),
+                    const SizedBox(height: 24),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          _creating
+                              ? 'Already have an account?'
+                              : 'New to Remembrew?',
+                        ),
+                        TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                  _creating = !_creating;
+                                  _error = null;
+                                  _info = null;
+                                }),
+                          child: Text(
+                            _creating ? 'Sign in' : 'Create an account',
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -197,4 +265,22 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       ),
     );
   }
+}
+
+/// The label above a field, like the sign-in pages people know.
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(
+      text,
+      style: Theme.of(
+        context,
+      ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+    ),
+  );
 }
