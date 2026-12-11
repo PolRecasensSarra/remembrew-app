@@ -471,6 +471,61 @@ void main() {
       expect(find.text('Availability'), findsOneWidget);
     });
 
+    testWidgets('description: written in its own last section and saved', (tester) async {
+      late int id;
+      final repo = await _pumpApp(
+        tester,
+        seed: (r) async {
+          id = await r.saveCoffee(Coffee(name: 'Kiambu'));
+        },
+      );
+      appRouter.push('/coffee/$id/edit');
+      await _settle(tester);
+      final field = find.byKey(const ValueKey('description'), skipOffstage: false);
+      await tester.scrollUntilVisible(field, 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('From the roaster', skipOffstage: false), findsOneWidget);
+      await tester.enterText(field, '  Bright and juicy.  ');
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      final saved = await tester.runAsync(() => repo.getCoffee(id));
+      expect(saved!.description, 'Bright and juicy.');
+    });
+
+    testWidgets('From the roaster: only with text, three lines and Show more', (tester) async {
+      late int plain;
+      late int long;
+      await _pumpApp(
+        tester,
+        seed: (r) async {
+          plain = await r.saveCoffee(Coffee(name: 'Plain'));
+          long = await r.saveCoffee(
+            Coffee(
+              name: 'Long',
+              roastLevel: RoastLevel.medium,
+              description: List.filled(40, 'Sweet blackcurrant and grapefruit.').join(' '),
+            ),
+          );
+        },
+      );
+      appRouter.go('/coffee/$plain');
+      await _settle(tester);
+      expect(find.text('FROM THE ROASTER', skipOffstage: false), findsNothing);
+      expect(find.text('From the roaster', skipOffstage: false), findsNothing);
+
+      appRouter.go('/coffee/$long');
+      await _settle(tester);
+      final more = find.byKey(const ValueKey('roaster-description-more'));
+      await tester.scrollUntilVisible(more, 200, scrollable: find.byType(Scrollable).first);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('roaster-description'))).maxLines, 3);
+      await tester.tap(more);
+      await _settle(tester);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('roaster-description'))).maxLines,
+        isNull,
+      );
+      expect(find.text('Show less'), findsOneWidget);
+    });
+
     Finder fieldWith(String text) =>
         find.byWidgetPredicate((w) => w is TextField && w.controller?.text == text);
     Finder componentRow(String text) => find.descendant(
