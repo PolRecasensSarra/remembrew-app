@@ -139,7 +139,56 @@ class CoffeeSheetBody extends StatelessWidget {
         const SectionLabel('Roast'),
         RoastBar(level: c.roastLevel, height: 10, showLabels: true),
       ],
+      // The roaster's own text, only when there is one; cut short so it
+      // never pushes the tasting far down.
+      if ((c.description ?? '').trim().isNotEmpty) ...[
+        const SectionLabel('From the roaster'),
+        RoasterDescription(text: c.description!.trim()),
+      ],
     ]);
+  }
+}
+
+/// The roaster's text, cut to three lines with "Show more" when longer.
+class RoasterDescription extends StatefulWidget {
+  const RoasterDescription({super.key, required this.text});
+  final String text;
+
+  @override
+  State<RoasterDescription> createState() => _RoasterDescriptionState();
+}
+
+class _RoasterDescriptionState extends State<RoasterDescription> {
+  static const _lines = 3;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge;
+    return LayoutBuilder(builder: (context, box) {
+      final painter = TextPainter(
+        text: TextSpan(text: widget.text, style: style),
+        maxLines: _lines,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: box.maxWidth);
+      final longer = painter.didExceedMaxLines;
+      painter.dispose();
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(widget.text,
+            key: const ValueKey('roaster-description'),
+            style: style,
+            maxLines: _expanded ? null : _lines,
+            overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis),
+        if (longer)
+          TextButton(
+            key: const ValueKey('roaster-description-more'),
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => setState(() => _expanded = !_expanded),
+            child: Text(_expanded ? 'Show less' : 'Show more'),
+          ),
+      ]);
+    });
   }
 }
 

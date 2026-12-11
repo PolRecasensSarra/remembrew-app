@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/providers.dart';
+import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
 import '../../data/photo_storage.dart';
 import '../../data/remote/lookup_result.dart';
 import '../../domain/enums.dart';
@@ -43,6 +44,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   final _aromaNotes = TextEditingController();
   final _flavorNotes = TextEditingController();
   final _personal = TextEditingController();
+  final _description = TextEditingController();
 
   /// Fields of each origin, parallel to the coffee's origins.
   final List<OriginControllers> _parts = [];
@@ -79,6 +81,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     String s(Object? v) => v?.toString() ?? '';
     _name.text = c.name;
     _roaster.text = s(c.roaster);
+    _description.text = s(c.description);
     _sca.text = c.scaScore == null ? '' : c.scaScore!.toString();
     _arabica.text = s(c.arabicaPercent);
     _aromaNotes.text = s(c.aromaNotes);
@@ -111,7 +114,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       for (final p in [..._parts, _loose]) p.snapshot,
       for (final t in [
         _name, _roaster, _sca,
-        _arabica, _aromaNotes, _flavorNotes, _personal,
+        _arabica, _aromaNotes, _flavorNotes, _personal, _description,
       ])
         t.text,
     ]);
@@ -121,7 +124,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   void dispose() {
     for (final c in [
       _name, _roaster, _sca,
-      _arabica, _aromaNotes, _flavorNotes, _personal,
+      _arabica, _aromaNotes, _flavorNotes, _personal, _description,
     ]) {
       c.dispose();
     }
@@ -224,7 +227,8 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       ..arabicaPercent = _int(_arabica)
       ..aromaNotes = _text(_aromaNotes)
       ..flavorNotes = _text(_flavorNotes)
-      ..personalNotes = _text(_personal);
+      ..personalNotes = _text(_personal)
+      ..description = _text(_description);
     if (c.origins.isEmpty) {
       // Details without a country are kept on a component without one.
       if (_loose.hasContent) {
@@ -646,6 +650,25 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                 child: RoastTiles(
                   selected: c.roastLevel,
                   onChanged: (r) => setState(() => c.roastLevel = r),
+                ),
+              ),
+            ]),
+
+            // ------------------------------------------------ from the roaster
+            // Last: few coffees have it, so it stays out of the way.
+            FormSection(title: 'From the roaster', icon: Icons.storefront_outlined, children: [
+              Labeled(
+                label: 'Description',
+                child: TextField(
+                  key: const ValueKey('description'),
+                  controller: _description,
+                  minLines: 4,
+                  maxLines: 10,
+                  maxLength: CatalogLimits.description,
+                  textCapitalization: TextCapitalization.sentences,
+                  keyboardType: TextInputType.multiline,
+                  decoration: const InputDecoration(
+                      hintText: "Text from the roaster's bag or website."),
                 ),
               ),
             ]),
