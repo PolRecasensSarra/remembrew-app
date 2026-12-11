@@ -11,6 +11,7 @@ import 'package:remembrew/data/api/api_client.dart';
 import 'package:remembrew/data/auth/auth_service.dart';
 import 'package:remembrew/data/library_files.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/features/auth/google_logo.dart';
 import 'package:remembrew/features/auth/session_gate.dart';
 import 'package:remembrew/features/auth/welcome_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,7 +91,9 @@ class _App {
   }
 
   Future<void> type(String label, String text) async {
-    await tester.enterText(find.widgetWithText(TextField, label), text);
+    final byKey = find.byKey(ValueKey(label));
+    await tester.enterText(
+        byKey.evaluate().isNotEmpty ? byKey : find.widgetWithText(TextField, label), text);
   }
 
   Future<void> signIn(String email, [String password = _password]) async {
@@ -146,13 +149,17 @@ void main() {
       (tester) async {
     final app = await _start(tester);
     expect(find.byType(WelcomeScreen), findsOneWidget);
+    // The app's own icon, not a generic cup.
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byType(GoogleLogo), findsOneWidget);
+    expect(find.byIcon(Icons.coffee), findsNothing);
     expect(find.text('You'), findsNothing);
     expect(app.requests, isEmpty);
   });
 
   testWidgets('creating an account checks the password first', (tester) async {
     final app = await _start(tester);
-    await app.tap(find.text('New here? Create an account'));
+    await app.tap(find.text('Create an account'));
 
     await app.tap(find.widgetWithText(FilledButton, 'Create account'));
     expect(find.text('Type your email and password.'), findsOneWidget);
