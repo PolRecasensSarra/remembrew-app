@@ -3,12 +3,15 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/data/db/app_database.dart';
+import 'package:remembrew/data/db/legacy_schema.dart';
 import 'package:remembrew/data/legacy_migration.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/equipment.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/domain/uuid_v7.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite/sqflite.dart' show Sqflite;
 
 import 'helpers.dart';
 
@@ -47,7 +50,7 @@ void main() {
         options: OpenDatabaseOptions(
           version: 1,
           onCreate: (db, _) async {
-            await AppDatabase.createCoreTables(db);
+            await createCoreTablesV9(db);
             await db.execute('''CREATE TABLE brew_settings (
               id INTEGER PRIMARY KEY AUTOINCREMENT, coffee_id INTEGER NOT NULL,
               drink_type TEXT NOT NULL, temperature INTEGER NOT NULL,
@@ -86,8 +89,8 @@ void main() {
         options: OpenDatabaseOptions(
           version: 2,
           onCreate: (db, _) async {
-            await AppDatabase.createCoreTables(db);
-            await AppDatabase.createEquipmentTables(db);
+            await createCoreTablesV9(db);
+            await createEquipmentTablesV9(db);
             // v2 had no defaults column: rebuild the table without it.
             await db.execute('DROP TABLE recipes');
             await db.execute('DROP TABLE equipment');
@@ -103,7 +106,9 @@ void main() {
               rating REAL, is_favorite INTEGER NOT NULL DEFAULT 0,
               updated_at INTEGER NOT NULL)''');
             await _createV3Purchases(db);
-            final row = magnificaStartPreset().toRow()..remove('defaults_json');
+            final row = magnificaStartPreset().toRow()
+              ..remove('defaults_json')
+              ..remove('uuid');
             await db.insert('equipment', row);
           },
         ));
@@ -124,8 +129,8 @@ void main() {
         options: OpenDatabaseOptions(
           version: 3,
           onCreate: (db, _) async {
-            await AppDatabase.createCoreTables(db);
-            await AppDatabase.createEquipmentTables(db);
+            await createCoreTablesV9(db);
+            await createEquipmentTablesV9(db);
             await _createV3Purchases(db);
             await db.insert('coffees', {
               'id': 1, 'name': 'Kept', 'form': 'wholeBean', 'composition': 'singleOrigin',
@@ -154,8 +159,8 @@ void main() {
         options: OpenDatabaseOptions(
           version: 5,
           onCreate: (db, _) async {
-            await AppDatabase.createCoreTables(db);
-            await AppDatabase.createEquipmentTables(db);
+            await createCoreTablesV9(db);
+            await createEquipmentTablesV9(db);
             // coffee_origins as it was before v6.
             await db.execute('DROP TABLE coffee_origins');
             await db.execute('''CREATE TABLE coffee_origins (
@@ -183,11 +188,9 @@ void main() {
     expect(await repo.db.getVersion(), AppDatabase.schemaVersion);
 
     final single = (await repo.getCoffee(1))!;
-    expect(single.producer, isNull);
     final o = single.origins.single;
     expect([o.region, o.producer, o.altitudeMin, o.altitudeMax, o.varieties, o.harvest, o.process],
-        ['Huila', 'Farm 1', 1700, 1900, 'Caturra', '2025', ProcessMethod.washed]);
-    expect(single.process, isNull);
+        ['Huila', 'Farm 1', 1700, 1900, ['Caturra'], '2025', ProcessMethod.washed]);
 
     final blend = (await repo.getCoffee(2))!;
     expect(blend.origins.map((o) => o.countryCode), ['BR', 'ET']);
@@ -196,16 +199,13 @@ void main() {
     expect(blend.origins.map((o) => o.process), [ProcessMethod.washed, ProcessMethod.washed]);
     expect(blend.origins.last.producer, isNull);
 
-    final unknown = (await repo.getCoffee(3))!;
-    expect([unknown.producer, unknown.altitudeMin, unknown.varieties, unknown.harvest,
-        unknown.process], ['Farm 3', 1700, 'Caturra', '2025', ProcessMethod.washed]);
-    expect(unknown.origins, isEmpty);
+    // No component: its details go to one without a country.
+    final unknown = (await repo.getCoffee(3))!.origins.single;
+    expect(unknown.countryCode, isNull);
+    expect([unknown.producer, unknown.altitudeMin, unknown.altitudeMax, unknown.varieties,
+        unknown.harvest, unknown.process],
+        ['Farm 3', 1700, 1900, ['Caturra'], '2025', ProcessMethod.washed]);
 
-    // Running it again changes nothing.
-    await moveOriginDetails(repo.db);
-    final again = (await repo.getCoffee(2))!;
-    expect(again.origins.last.producer, isNull);
-    expect(again.origins.map((o) => o.process), [ProcessMethod.washed, ProcessMethod.washed]);
   });
 
   test('v6 databases upgrade: the harvest joins the details already on the origin', () async {
@@ -214,8 +214,8 @@ void main() {
         options: OpenDatabaseOptions(
           version: 6,
           onCreate: (db, _) async {
-            await AppDatabase.createCoreTables(db);
-            await AppDatabase.createEquipmentTables(db);
+            await createCoreTablesV9(db);
+            await createEquipmentTablesV9(db);
             // coffee_origins as it was in v6 (no harvest).
             await db.execute('DROP TABLE coffee_origins');
             await db.execute('''CREATE TABLE coffee_origins (
@@ -241,7 +241,6 @@ void main() {
     final repo = await _upgrade(path);
     expect(await repo.db.getVersion(), AppDatabase.schemaVersion);
     final c = (await repo.getCoffee(1))!;
-    expect(c.harvest, isNull);
     final first = c.origins.first;
     expect([first.producer, first.altitudeMin, first.percent, first.harvest],
         ['El Paraíso', 1800, 60, '2025']);
@@ -254,8 +253,8 @@ void main() {
         options: OpenDatabaseOptions(
           version: 7,
           onCreate: (db, _) async {
-            await AppDatabase.createCoreTables(db);
-            await AppDatabase.createEquipmentTables(db);
+            await createCoreTablesV9(db);
+            await createEquipmentTablesV9(db);
             // coffee_origins as it was in v7 (no process).
             await db.execute('DROP TABLE coffee_origins');
             await db.execute('''CREATE TABLE coffee_origins (
@@ -280,13 +279,11 @@ void main() {
     final repo = await _upgrade(path);
     expect(await repo.db.getVersion(), AppDatabase.schemaVersion);
     final blend = (await repo.getCoffee(1))!;
-    expect(blend.process, isNull);
     expect(blend.origins.map((o) => o.process), [ProcessMethod.washed, ProcessMethod.washed]);
     expect(blend.origins.first.producer, 'Farm');
-    // Without origins the coffee keeps its process.
-    expect((await repo.getCoffee(2))!.process, ProcessMethod.natural);
-
-    await moveOriginDetails(repo.db);
+    // Without components the process goes to one without a country.
+    final alone = (await repo.getCoffee(2))!.origins.single;
+    expect([alone.countryCode, alone.process], [null, ProcessMethod.natural]);
     expect((await repo.getCoffee(1))!.processLabel, 'Washed');
   });
 
@@ -296,8 +293,8 @@ void main() {
         options: OpenDatabaseOptions(
           version: 8,
           onCreate: (db, _) async {
-            await AppDatabase.createCoreTables(db);
-            await AppDatabase.createEquipmentTables(db);
+            await createCoreTablesV9(db);
+            await createEquipmentTablesV9(db);
             await db.insert('coffees', {
               'id': 1, 'name': 'Kept', 'form': 'wholeBean', 'composition': 'singleOrigin',
               'created_at': 0, 'updated_at': 0,
@@ -312,6 +309,274 @@ void main() {
     expect(await repo.wishlist(), isEmpty);
     await repo.addToWishlist(1);
     expect(await repo.isWishlisted(1), isTrue);
+  });
+
+  group('v9 → v10', () {
+    /// A v9 database with a bit of everything, at [path].
+    Future<void> makeV9(String path, {bool orphanPurchase = false}) async {
+      final db = await databaseFactoryFfi.openDatabase(path,
+          options: OpenDatabaseOptions(
+            version: 9,
+            onCreate: (db, _) async {
+              await createCoreTablesV9(db);
+              await createEquipmentTablesV9(db);
+              await createWishlistTableV9(db);
+              Map<String, Object?> coffee(int id, String name, {Map<String, Object?> more = const {}}) =>
+                  {
+                    'id': id, 'name': name, 'form': 'wholeBean', 'composition': 'singleOrigin',
+                    'created_at': 1000 * id, 'updated_at': 1000 * id, ...more,
+                  };
+              // 1: single origin with a component, a photo, a barcode and a varieties text.
+              await db.insert('coffees', coffee(1, 'Huila', more: {
+                'photo_path': '/p/huila.jpg', 'barcode': '8410091000000', 'roaster': 'Nomad',
+                'rating': 4.5, 'form': 'ground',
+              }));
+              await db.insert('coffee_origins', {
+                'coffee_id': 1, 'country_code': 'CO', 'region': 'Huila', 'varieties': 'Bourbon, Caturra',
+                'process': 'washed', 'producer': 'Coop', 'position': 0,
+              });
+              // 2: no components but loose details (as v9 allows).
+              await db.insert('coffees', coffee(2, 'Loose', more: {
+                'process': 'natural', 'producer': 'Farm', 'varieties': 'SL28 and SL34',
+                'altitude_min': 1700, 'altitude_max': 1900, 'harvest': '2025',
+              }));
+              // 3: a blend of two components.
+              await db.insert('coffees', coffee(3, 'Blend', more: {'composition': 'blend'}));
+              await db.insert('coffee_origins',
+                  {'coffee_id': 3, 'country_code': 'BR', 'percent': 60, 'position': 0});
+              await db.insert('coffee_origins',
+                  {'coffee_id': 3, 'country_code': 'ET', 'percent': 40, 'position': 1});
+              // 4: nothing else.
+              await db.insert('coffees', coffee(4, 'Plain'));
+              // Purchases, with and without weight.
+              await db.insert('purchases',
+                  {'id': 10, 'coffee_id': 1, 'date': 100, 'price': 12.0, 'weight_g': 250});
+              await db.insert('purchases',
+                  {'id': 11, 'coffee_id': 1, 'date': 200, 'price': 20.0, 'weight_g': 1000});
+              await db.insert('purchases', {'id': 12, 'coffee_id': 1, 'date': 300, 'price': 9.0});
+              await db.insert('purchases', {'id': 13, 'coffee_id': 3, 'date': 100});
+              if (orphanPurchase) {
+                await db.insert('purchases', {'id': 99, 'coffee_id': 777, 'date': 1});
+              }
+              final eq = magnificaStartPreset().toRow()..remove('uuid')..['id'] = 1;
+              await db.insert('equipment', eq);
+              await db.insert('recipes', {
+                'id': 20, 'coffee_id': 1, 'equipment_id': 1, 'drink': 'Espresso',
+                'values_json': '{}', 'updated_at': 5,
+              });
+              await db.insert('recipes', {
+                'id': 21, 'coffee_id': 3, 'equipment_id': 1, 'drink': 'Long',
+                'values_json': '{}', 'updated_at': 6,
+              });
+              await db.insert('wishlist', {'coffee_id': 4, 'added_at': 7});
+              await db.insert('wishlist', {'catalog_id': 'cat-1', 'added_at': 8});
+            },
+          ));
+      await db.close();
+    }
+
+    Future<int> count(CoffeeRepository repo, String table) async => Sqflite.firstIntValue(
+        await repo.db.rawQuery('SELECT COUNT(*) FROM $table'))!;
+
+    test('a full v9 library migrates without losing anything', () async {
+      final path = tempDbPath('v9full');
+      await makeV9(path);
+      final repo = await _upgrade(path);
+      expect(await repo.db.getVersion(), 10);
+
+      // The same rows, with the same ids, in every table that hangs from coffees.
+      expect(await count(repo, 'coffees'), 4);
+      expect(await count(repo, 'purchases'), 4);
+      expect(await count(repo, 'recipes'), 2);
+      expect(await count(repo, 'equipment'), 1);
+      expect(await count(repo, 'wishlist'), 2);
+      expect(await count(repo, 'coffee_origins'), 4); // 1 + 1 (loose) + 2
+      expect(await count(repo, 'coffee_packages'), 4);
+      expect(
+          (await repo.db.query('coffees', columns: ['id'], orderBy: 'id')).map((r) => r['id']),
+          [1, 2, 3, 4]);
+      expect((await repo.db.query('recipes', orderBy: 'id')).map((r) => r['coffee_id']), [1, 3]);
+      expect(await repo.wishlist(), hasLength(1));
+      expect((await repo.db.query('wishlist', where: 'catalog_id IS NOT NULL')), hasLength(1));
+
+      // Photo, rating and roaster stay.
+      final huila = (await repo.getCoffee(1))!;
+      expect([huila.photoPath, huila.rating, huila.roaster], ['/p/huila.jpg', 4.5, 'Nomad']);
+      // The format: form and barcode of the coffee, weight of the latest bag with one.
+      expect(huila.packages.single.form, CoffeeForm.ground);
+      expect(huila.packages.single.barcode, '8410091000000');
+      expect(huila.packages.single.weightG, 1000);
+      expect(huila.varietiesLabel, 'Bourbon, Caturra');
+      expect((await repo.getCoffee(4))!.packages.single.weightG, isNull);
+      expect((await repo.findByBarcode('8410091000000')).single.id, 1);
+
+      final loose = (await repo.getCoffee(2))!.origins.single;
+      expect(loose.countryCode, isNull);
+      expect([loose.process, loose.producer, loose.altitudeMin, loose.harvest, loose.varieties],
+          [ProcessMethod.natural, 'Farm', 1700, '2025', ['SL28', 'SL34']]);
+      expect((await repo.getCoffee(3))!.origins.map((o) => o.percent), [60, 40]);
+      expect((await repo.getCoffee(4))!.origins, isEmpty);
+
+      // Every row of a table with a uuid has its own, a v7 one.
+      for (final table in ['coffees', 'purchases', 'equipment', 'recipes', 'wishlist']) {
+        final uuids = [
+          for (final r in await repo.db.query(table, columns: ['uuid'])) r['uuid'] as String?,
+        ];
+        expect(uuids.every((u) => u != null && isUuidV7(u)), isTrue, reason: table);
+        expect(uuids.toSet(), hasLength(uuids.length), reason: table);
+      }
+      expect(
+          (await repo.db.query('coffees', columns: ['catalog_status'])).map((r) => r['catalog_status']),
+          everyElement('personal'));
+
+      // Keys are on after opening, and nothing points nowhere.
+      expect((await repo.db.rawQuery('PRAGMA foreign_keys')).first.values.first, 1);
+      expect(await repo.db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+    });
+
+    test('rebuilding coffees does not cascade-delete purchases, recipes or the wishlist',
+        () async {
+      // The whole point of switching foreign keys on only after the upgrade.
+      final path = tempDbPath('v9cascade');
+      await makeV9(path);
+      final repo = await _upgrade(path);
+      expect(await count(repo, 'purchases'), 4);
+      expect(await count(repo, 'recipes'), 2);
+      expect(await count(repo, 'wishlist'), 2);
+      // Foreign keys work afterwards: deleting a coffee takes its children.
+      await repo.deleteCoffee(1);
+      expect(await count(repo, 'purchases'), 1);
+      expect(await count(repo, 'recipes'), 1);
+      expect(await count(repo, 'coffee_packages'), 3);
+    });
+
+    test('a failed upgrade leaves the v9 database as it was', () async {
+      final path = tempDbPath('v9fail');
+      await makeV9(path, orphanPurchase: true); // points at a coffee that does not exist
+      await expectLater(
+          AppDatabase.open(databaseFactoryFfi, path), throwsA(anything));
+
+      final db = await databaseFactoryFfi.openDatabase(path);
+      addTearDown(db.close);
+      expect(await db.getVersion(), 9);
+      expect(Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM coffees')), 4);
+      expect(Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM purchases')), 5);
+      final columns = (await db.rawQuery('PRAGMA table_info(coffees)')).map((c) => c['name']);
+      expect(columns, containsAll(['barcode', 'form', 'process']));
+      expect(columns, isNot(contains('uuid')));
+      expect(
+          await db.rawQuery("SELECT name FROM sqlite_master WHERE name LIKE '%_new' "
+              "OR name = 'coffee_packages'"),
+          isEmpty);
+    });
+
+    /// Columns (name, type, not null, default) and indexes of every table.
+    Future<Map<String, Object>> schemaOf(Database db) async {
+      final out = <String, Object>{};
+      final tables = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
+          'ORDER BY name');
+      for (final t in tables) {
+        final name = t['name'] as String;
+        final columns = [
+          for (final c in await db.rawQuery('PRAGMA table_info($name)'))
+            '${c['name']}|${c['type']}|${c['notnull']}|${c['dflt_value']}|${c['pk']}',
+        ]..sort();
+        final indexes = [
+          for (final i in await db.rawQuery('PRAGMA index_list($name)'))
+            '${i['name']}|${i['unique']}|'
+                '${[for (final c in await db.rawQuery("PRAGMA index_info('${i['name']}')")) c['name']]}',
+        ]..sort();
+        final fks = [
+          for (final f in await db.rawQuery('PRAGMA foreign_key_list($name)'))
+            '${f['from']}->${f['table']}.${f['to']} ${f['on_delete']}',
+        ]..sort();
+        out[name] = {'columns': columns, 'indexes': indexes, 'foreign keys': fks};
+      }
+      return out;
+    }
+
+    test('a new database and a migrated v9 one have the same tables, columns and indexes',
+        () async {
+      final path = tempDbPath('v9same');
+      await makeV9(path);
+      final migrated = await _upgrade(path);
+      final fresh = await openTestRepo(separate: true);
+      final a = await schemaOf(fresh.db), b = await schemaOf(migrated.db);
+      expect(b.keys, a.keys);
+      for (final table in a.keys) {
+        expect(b[table], a[table], reason: table);
+      }
+      expect(a.keys, containsAll(['coffees', 'coffee_origins', 'coffee_packages', 'wishlist']));
+    });
+
+    test('a new database has the v10 tables and indexes', () async {
+      final repo = await openTestRepo();
+      final coffeeColumns =
+          (await repo.db.rawQuery('PRAGMA table_info(coffees)')).map((c) => c['name']).toSet();
+      expect(coffeeColumns, containsAll([
+        'uuid', 'edition', 'limited_edition', 'discontinued', 'description', 'product_url',
+        'importer', 'decaf_method', 'certifications', 'catalog_id', 'catalog_status',
+        'catalog_snapshot', 'catalog_updated_at', 'catalog_notice_shown',
+      ]));
+      for (final gone in ['barcode', 'form', 'process', 'producer', 'harvest', 'varieties',
+          'altitude_min', 'altitude_max']) {
+        expect(coffeeColumns, isNot(contains(gone)), reason: gone);
+      }
+      // The status can only be one of the four.
+      expect(
+          () => repo.db.insert('coffees', {
+                'uuid': newUuidV7(), 'name': 'X', 'composition': 'blend',
+                'catalog_status': 'rejected', 'created_at': 0, 'updated_at': 0,
+              }),
+          throwsA(isA<DatabaseException>()));
+      // Two rows cannot share a uuid.
+      final id = await repo.saveCoffee(Coffee(name: 'A'));
+      final uuid = (await repo.getCoffee(id))!.uuid;
+      expect(
+          () => repo.db.insert('coffees', {
+                'uuid': uuid, 'name': 'B', 'composition': 'blend', 'created_at': 0,
+                'updated_at': 0,
+              }),
+          throwsA(isA<DatabaseException>()));
+      // But the same catalog coffee can be linked twice.
+      await repo.saveCoffee(Coffee(name: 'C', catalogId: 'x'));
+      await repo.saveCoffee(Coffee(name: 'D', catalogId: 'x'));
+    });
+
+    test('every older version reaches v10 with its data', () async {
+      // v8: the oldest one with wishlist-less coffees and a barcode.
+      final path = tempDbPath('v8barcode');
+      final db = await databaseFactoryFfi.openDatabase(path,
+          options: OpenDatabaseOptions(
+            version: 8,
+            onCreate: (db, _) async {
+              await createCoreTablesV9(db);
+              await createEquipmentTablesV9(db);
+              await db.insert('coffees', {
+                'id': 1, 'name': 'Old', 'form': 'ground', 'barcode': '123',
+                'composition': 'singleOrigin', 'created_at': 0, 'updated_at': 0,
+              });
+              await db.insert('purchases', {'coffee_id': 1, 'date': 0, 'weight_g': 500});
+            },
+          ));
+      await db.close();
+      final repo = await _upgrade(path);
+      expect(await repo.db.getVersion(), 10);
+      final c = (await repo.findByBarcode('123')).single;
+      expect(c.packages.single.label, 'Ground · 500 g');
+      expect(await count(repo, 'purchases'), 1);
+    });
+
+    test('a database already at v10 is not touched', () async {
+      final path = tempDbPath('v10again');
+      final first = await _upgrade(path);
+      final id = await first.saveCoffee(Coffee(name: 'Stays', origins: [Origin(countryCode: 'KE')]));
+      final uuid = (await first.getCoffee(id))!.uuid;
+      await first.close();
+      final again = await _upgrade(path);
+      expect((await again.getCoffee(id))!.uuid, uuid);
+    });
   });
 
   group('wishlist table', () {

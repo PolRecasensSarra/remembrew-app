@@ -43,7 +43,7 @@ void main() {
   });
 
   test('ground coffee needs no rest, so it only gets "use soon"', () {
-    final c = Coffee(id: 2, name: 'G', form: CoffeeForm.ground);
+    final c = Coffee(id: 2, name: 'G', packages: [CoffeePackage(form: CoffeeForm.ground)]);
     expect(plan([item(c, roastDate: roast)], roast).map((e) => e.id), [22]);
   });
 

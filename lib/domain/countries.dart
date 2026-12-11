@@ -72,7 +72,9 @@ final Map<String, Country> _byCode = {
 Country? countryByCode(String? code) =>
     code == null ? null : _byCode[code.toUpperCase()];
 
-String countryName(String code) => countryByCode(code)?.name ?? code;
+/// The country's name; "Unknown country" for a component without one.
+String countryName(String? code) =>
+    code == null ? 'Unknown country' : countryByCode(code)?.name ?? code;
 
 /// Codes of countries whose name contains [query] (case insensitive).
 List<String> countryCodesMatching(String query) {

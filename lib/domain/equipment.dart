@@ -2,6 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'uuid_v7.dart';
+
+/// The uuid of a row, or null (a new one is made) when it has none.
+String? _uuidOf(Map<String, Object?> r) {
+  final u = r['uuid'];
+  return u is String && u.isNotEmpty ? u : null;
+}
+
 /// Kind of equipment. Each type comes with a template of typical
 /// parameters and drinks that the user can then change freely.
 enum EquipmentType {
@@ -109,6 +117,7 @@ class EquipmentParam {
 class Equipment {
   Equipment({
     this.id,
+    String? uuid,
     required this.name,
     required this.type,
     this.grinder,
@@ -117,11 +126,13 @@ class Equipment {
     List<String>? drinks,
     Map<String, num>? drinkVolumes,
     this.position = 0,
-  })  : params = params ?? [],
+  })  : uuid = uuid ?? newUuidV7(),
+        params = params ?? [],
         drinks = drinks ?? [],
         drinkVolumes = drinkVolumes ?? {};
 
   int? id;
+  String uuid;
   String name;
   EquipmentType type;
 
@@ -158,6 +169,7 @@ class Equipment {
 
   Map<String, Object?> toRow() => {
         if (id != null) 'id': id,
+        'uuid': uuid,
         'name': name.trim(),
         'type': type.name,
         'grinder': grinder,
@@ -176,6 +188,7 @@ class Equipment {
     ];
     final e = Equipment(
         id: (r['id'] as num?)?.toInt(),
+        uuid: _uuidOf(r),
         name: r['name'] as String? ?? '',
         type: EquipmentType.values.firstWhere((t) => t.name == r['type'],
             orElse: () => EquipmentType.other),
@@ -226,6 +239,7 @@ class Equipment {
 class Recipe {
   Recipe({
     this.id,
+    String? uuid,
     required this.coffeeId,
     required this.equipmentId,
     required this.drink,
@@ -235,10 +249,12 @@ class Recipe {
     this.rating,
     this.isFavorite = false,
     DateTime? updatedAt,
-  })  : values = values ?? {},
+  })  : uuid = uuid ?? newUuidV7(),
+        values = values ?? {},
         updatedAt = updatedAt ?? DateTime.now();
 
   int? id;
+  String uuid;
   int coffeeId;
   int equipmentId;
   String drink;
@@ -258,6 +274,7 @@ class Recipe {
 
   Map<String, Object?> toRow() => {
         if (id != null) 'id': id,
+        'uuid': uuid,
         'coffee_id': coffeeId,
         'equipment_id': equipmentId,
         'drink': drink,
@@ -271,6 +288,7 @@ class Recipe {
 
   factory Recipe.fromRow(Map<String, Object?> r) => Recipe(
         id: (r['id'] as num?)?.toInt(),
+        uuid: _uuidOf(r),
         coffeeId: (r['coffee_id'] as num).toInt(),
         equipmentId: (r['equipment_id'] as num).toInt(),
         drink: r['drink'] as String? ?? '',

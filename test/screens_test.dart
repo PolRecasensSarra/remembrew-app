@@ -413,7 +413,6 @@ void main() {
       expect(saved.origins.map((o) => o.process),
           [ProcessMethod.natural, ProcessMethod.washed]);
       expect(saved.origins.map((o) => o.percent), [60, 40]);
-      expect(saved.process, isNull);
     });
 
     testWidgets('removing a component from its sheet takes it off the blend', (tester) async {
@@ -502,10 +501,10 @@ void main() {
       expect(saved.origins.single.countryCode, 'CO');
       expect(saved.origins.single.producer, 'La Palma');
       expect(saved.origins.single.process, ProcessMethod.natural);
-      expect([saved.producer, saved.process], [null, null]);
     });
 
-    testWidgets('removing the only origin keeps its details on the coffee', (tester) async {
+    testWidgets('removing the only origin keeps its details on a component without a country',
+        (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
         id = await r.saveCoffee(Coffee(name: 'Solo', origins: [
@@ -520,9 +519,15 @@ void main() {
       await _settle(tester);
 
       final saved = await reload(tester, repo, id);
-      expect(saved.origins, isEmpty);
-      expect(saved.producer, 'El Paraíso');
-      expect(saved.process, ProcessMethod.washed);
+      final o = saved.origins.single;
+      expect(o.countryCode, isNull);
+      expect(o.producer, 'El Paraíso');
+      expect(o.process, ProcessMethod.washed);
+
+      // Opened again, the details are still on the form.
+      await openEdit(tester, id);
+      expect(find.text('Choose a country'), findsOneWidget);
+      expect(fieldWith('El Paraíso'), findsOneWidget);
     });
 
     testWidgets('changing only the process asks before leaving', (tester) async {
@@ -732,7 +737,7 @@ void main() {
             region: 'Chiapas (Sierra Madre)',
             altitudeMin: 1400,
             process: ProcessMethod.washed,
-            varieties: 'Bourbon, Typica, Caturra',
+            varieties: ['Bourbon', 'Typica', 'Caturra'],
             producer: 'Comunidades La Soledad y Aguas Calientes (EthicHub)',
           ),
         ]));
@@ -1126,7 +1131,7 @@ void main() {
           name: 'Kenya Nyeri',
           roaster: 'Nomad',
           rating: 4.5,
-          barcode: '8412345678905',
+          packages: [CoffeePackage(barcode: '8412345678905')],
           roasterNotes: ['Blackcurrant'],
           origins: [Origin(countryCode: 'KE', region: 'Nyeri')],
         ));
@@ -1543,8 +1548,8 @@ void main() {
     testWidgets('origins, roasts, processes and top rated, opening a coffee', (tester) async {
       await _pumpApp(tester, location: '/stats', seed: (r) async {
         await r.saveCoffee(Coffee(name: 'Kenya Nyeri', rating: 4.5,
-            roastLevel: RoastLevel.light, process: ProcessMethod.washed,
-            origins: [Origin(countryCode: 'KE')]));
+            roastLevel: RoastLevel.light,
+            origins: [Origin(countryCode: 'KE', process: ProcessMethod.washed)]));
       });
       for (final t in ['ORIGINS TRIED', 'ROAST LEVELS', 'PROCESSES', 'TOP RATED']) {
         expect(find.text(t), findsOneWidget, reason: t);

@@ -87,7 +87,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       if (!mounted) return;
       if (manual == true) {
         context.pushReplacement('/add',
-            extra: LookupResult(coffee: Coffee(barcode: code), source: LookupSource.manual));
+            extra: LookupResult(coffee: Coffee(packages: [CoffeePackage(barcode: code)]), source: LookupSource.manual));
       } else {
         _resume();
       }

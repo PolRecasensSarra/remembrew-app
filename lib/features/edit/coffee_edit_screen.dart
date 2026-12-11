@@ -47,8 +47,9 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   /// Fields of each origin, parallel to the coffee's origins.
   final List<OriginControllers> _parts = [];
 
-  /// Farm/altitude/variety while the coffee has no origin yet. They move to
-  /// the first origin when one is added.
+  /// Farm/altitude/variety while the coffee has no country yet. They move to
+  /// the first origin when one is added, and are saved as a component without
+  /// a country if none is.
   OriginControllers _loose = OriginControllers();
 
   String? _originalPhoto;
@@ -73,13 +74,12 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   }
 
   void _load(Coffee c) {
-    c.moveDetailsToOrigins();
     _c = c;
     _originalPhoto = c.photoPath;
     String s(Object? v) => v?.toString() ?? '';
     _name.text = c.name;
     _roaster.text = s(c.roaster);
-    _barcode.text = s(c.barcode);
+    _barcode.text = s(c.packages.first.barcode);
     _sca.text = c.scaScore == null ? '' : c.scaScore!.toString();
     _arabica.text = s(c.arabicaPercent);
     _aromaNotes.text = s(c.aromaNotes);
@@ -92,7 +92,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       ..clear()
       ..addAll(c.origins.map(OriginControllers.fromOrigin));
     _loose.dispose();
-    _loose = OriginControllers.fromCoffee(c);
+    _loose = OriginControllers();
     _initial = _snapshot();
   }
 
@@ -107,6 +107,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       ..remove('updated_at');
     return jsonEncode([
       row,
+      [for (final p in c.packages) p.toRow(0, 0)],
       [for (final o in c.origins) o.countryCode],
       for (final p in [..._parts, _loose]) p.snapshot,
       for (final t in [
@@ -220,14 +221,22 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     c
       ..name = _name.text.trim()
       ..roaster = _text(_roaster)
-      ..barcode = _text(_barcode)
       ..scaScore = _double(_sca)
       ..arabicaPercent = _int(_arabica)
       ..aromaNotes = _text(_aromaNotes)
       ..flavorNotes = _text(_flavorNotes)
       ..personalNotes = _text(_personal);
+    c.packages.first.barcode = _text(_barcode);
     if (c.origins.isEmpty) {
-      _loose.writeToCoffee(c);
+      // Details without a country are kept on a component without one.
+      if (_loose.hasContent) {
+        final origin = Origin();
+        _loose.writeTo(origin);
+        origin.percent = null;
+        c.origins.add(origin);
+        _parts.add(_loose);
+        _loose = OriginControllers();
+      }
     } else {
       for (var i = 0; i < c.origins.length; i++) {
         _parts[i].writeTo(c.origins[i]);
@@ -237,7 +246,15 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       if (c.composition == Composition.singleOrigin && c.origins.length == 1) {
         c.origins.single.percent = null;
       }
-      c.moveDetailsToOrigins(); // clears any coffee-level leftovers
+      // A single component without a country and without details is nothing.
+      if (c.composition == Composition.singleOrigin &&
+          c.origins.length == 1 &&
+          c.origins.single.countryCode == null &&
+          !c.origins.single.hasDetails) {
+        c.origins.clear();
+        _loose.dispose();
+        _loose = _parts.removeLast();
+      }
     }
     if (c.origins.length > 1) c.composition = Composition.blend;
     // 80+ SCA points is specialty by definition.
@@ -359,6 +376,14 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
           child: PickerField(placeholder: 'Choose a country', onTap: () => _addOrigin(c)),
         ),
         OriginDetailFields(controllers: _loose, showRegion: false),
+      ] else if (!blend && c.origins.single.countryCode == null) ...[
+        // A component without a country: the details are kept; the country
+        // can be chosen later.
+        Labeled(
+          label: 'Country',
+          child: PickerField(placeholder: 'Choose a country', onTap: () => _changeCountry(c, 0)),
+        ),
+        OriginDetailFields(controllers: _parts.single, showRegion: false),
       ] else if (!blend) ...[
         Labeled(
           label: 'Country',
@@ -508,8 +533,9 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                           label: Text(f.label),
                           icon: Icon(f == CoffeeForm.ground ? Icons.grain : Icons.coffee)),
                   ],
-                  selected: {c.form},
-                  onSelectionChanged: (s) => setState(() => c.form = s.first),
+                  selected: {c.packages.first.form},
+                  onSelectionChanged: (s) =>
+                      setState(() => c.packages.first.form = s.first),
                 ),
               ),
             ]),

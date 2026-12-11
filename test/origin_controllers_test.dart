@@ -18,7 +18,7 @@ void main() {
         producer: 'El Paraíso',
         altitudeMin: 1700,
         altitudeMax: 1900,
-        varieties: 'Caturra',
+        varieties: ['Caturra', 'Bourbon'],
         harvest: '2024/25',
         process: ProcessMethod.washed,
         percent: 60,
@@ -36,8 +36,9 @@ void main() {
         ..producer.text = '';
       final o = Origin(countryCode: 'CO', region: 'Old', producer: 'Old');
       f.writeTo(o);
-      expect([o.region, o.producer, o.altitudeMin, o.varieties, o.harvest, o.process, o.percent],
+      expect([o.region, o.producer, o.altitudeMin, o.harvest, o.process, o.percent],
           everyElement(isNull));
+      expect(o.varieties, isEmpty);
     });
 
     test('text is trimmed', () {
@@ -73,25 +74,38 @@ void main() {
       }
     });
 
-    test('a coffee without origins keeps farm, altitude, variety, harvest and process', () {
+    test('varieties are typed as text and saved as a list', () {
+      final f = controllers()..varieties.text = 'bourbon / Caturra y Castillo';
+      final o = Origin();
+      f.writeTo(o);
+      expect(o.varieties, ['Bourbon', 'Caturra', 'Castillo']);
+      final back = OriginControllers.fromOrigin(o);
+      addTearDown(back.dispose);
+      expect(back.varieties.text, 'Bourbon, Caturra, Castillo');
+    });
+
+    test('hasContent: anything but the share counts', () {
+      final f = controllers();
+      expect(f.hasContent, isFalse);
+      f.percent.text = '50';
+      expect(f.hasContent, isFalse);
+      f.producer.text = 'Coop';
+      expect(f.hasContent, isTrue);
+      final g = controllers()..process.value = ProcessMethod.honey;
+      expect(g.hasContent, isTrue);
+    });
+
+    test('details without a country are written to a component without one', () {
       final f = controllers()
-        ..region.text = 'Ignored'
         ..producer.text = 'Coop'
         ..altMin.text = '1500'
-        ..varieties.text = 'SL28'
         ..harvest.text = '2025'
-        ..percent.text = '50'
         ..process.value = ProcessMethod.natural;
-      final c = Coffee();
-      f.writeToCoffee(c);
-      expect([c.producer, c.altitudeMin, c.altitudeMax, c.varieties, c.harvest, c.process],
-          ['Coop', 1500, 1500, 'SL28', '2025', ProcessMethod.natural]);
-
-      final back = OriginControllers.fromCoffee(c);
-      addTearDown(back.dispose);
-      expect(back.producer.text, 'Coop');
-      expect(back.process.value, ProcessMethod.natural);
-      expect(back.region.text, isEmpty); // a coffee has no region of its own
+      final o = Origin();
+      f.writeTo(o);
+      expect(o.countryCode, isNull);
+      expect([o.producer, o.altitudeMin, o.altitudeMax, o.harvest, o.process],
+          ['Coop', 1500, 1500, '2025', ProcessMethod.natural]);
     });
 
     test('the snapshot changes with any field, process included', () {
@@ -108,5 +122,6 @@ void main() {
   test('countryLabel shows the flag and the name', () {
     expect(countryLabel('CO'), contains('Colombia'));
     expect(countryLabel('CO'), startsWith('🇨🇴'));
+    expect(countryLabel(null), 'Unknown country');
   });
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'enums.dart';
 import 'equipment.dart';
+import 'uuid_v7.dart';
 
 List<String> _decodeList(Object? raw) {
   if (raw == null || raw is! String || raw.isEmpty) return [];
@@ -10,6 +11,12 @@ List<String> _decodeList(Object? raw) {
   } catch (_) {
     return [];
   }
+}
+
+/// The uuid of a row, or null (a new one is made) when it has none.
+String? _uuidOf(Map<String, Object?> r) {
+  final u = r['uuid'];
+  return u is String && u.isNotEmpty ? u : null;
 }
 
 int? _toInt(Object? v) => v == null ? null : (v as num).toInt();
@@ -23,25 +30,33 @@ DateTime? _toDate(Object? v) =>
 /// One component of a coffee: where it comes from and, when known, the farm,
 /// altitude, varieties, process and harvest of that part. A single origin has one; a blend has
 /// one per component (two farms of the same country are two components).
+///
+/// A component can have no country: a coffee whose origin is not known but
+/// whose process or farm is.
 class Origin {
   Origin({
-    required this.countryCode,
+    this.countryCode,
     this.region,
     this.producer,
+    this.washingStation,
     this.altitudeMin,
     this.altitudeMax,
-    this.varieties,
+    List<String>? varieties,
     this.harvest,
     this.process,
+    this.processDetail,
     this.percent,
-  });
+  }) : varieties = varieties ?? [];
 
-  String countryCode;
+  String? countryCode;
   String? region;
   String? producer;
+
+  /// Mill or station where the coffee was washed and dried.
+  String? washingStation;
   int? altitudeMin;
   int? altitudeMax;
-  String? varieties;
+  List<String> varieties;
 
   /// Harvest or crop year of this part, as the roaster gives it ("2024/25").
   String? harvest;
@@ -50,16 +65,21 @@ class Origin {
   /// (a natural Brazil with a washed Colombia).
   ProcessMethod? process;
 
+  /// Free text about the process ("72 h anaerobic fermentation").
+  String? processDetail;
+
   /// Share of the blend, 1..100. Optional.
   int? percent;
 
   bool get hasDetails =>
       producer != null ||
+      washingStation != null ||
       altitudeMin != null ||
       altitudeMax != null ||
-      varieties != null ||
+      varieties.isNotEmpty ||
       harvest != null ||
-      process != null;
+      process != null ||
+      processDetail != null;
 
   String? get altitudeLabel => formatAltitude(altitudeMin, altitudeMax);
 
@@ -67,11 +87,13 @@ class Origin {
         countryCode: countryCode,
         region: region,
         producer: producer,
+        washingStation: washingStation,
         altitudeMin: altitudeMin,
         altitudeMax: altitudeMax,
-        varieties: varieties,
+        varieties: [...varieties],
         harvest: harvest,
         process: process,
+        processDetail: processDetail,
         percent: percent,
       );
 
@@ -80,28 +102,74 @@ class Origin {
         'country_code': countryCode,
         'region': region,
         'producer': producer,
+        'washing_station': washingStation,
         'altitude_min': altitudeMin,
         'altitude_max': altitudeMax,
-        'varieties': varieties,
+        'varieties': jsonEncode(varieties),
         'harvest': harvest,
         'process': process?.name,
+        'process_detail': processDetail,
         'percent': percent,
         'position': position,
       };
 
   factory Origin.fromRow(Map<String, Object?> r) => Origin(
-        countryCode: r['country_code'] as String,
+        countryCode: r['country_code'] as String?,
         region: r['region'] as String?,
         producer: r['producer'] as String?,
+        washingStation: r['washing_station'] as String?,
         altitudeMin: _toInt(r['altitude_min']),
         altitudeMax: _toInt(r['altitude_max']),
-        varieties: r['varieties'] as String?,
+        varieties: _decodeList(r['varieties']),
         harvest: r['harvest'] as String?,
         process: r['process'] == null
             ? null
             : enumByName(ProcessMethod.values, r['process'] as String?, ProcessMethod.other),
+        processDetail: r['process_detail'] as String?,
         percent: _toInt(r['percent']),
       );
+}
+
+/// One format a coffee is sold in: a form, optionally a weight and a barcode.
+class CoffeePackage {
+  CoffeePackage({this.form = CoffeeForm.wholeBean, this.weightG, this.barcode});
+
+  CoffeeForm form;
+  int? weightG;
+  String? barcode;
+
+  /// "Whole bean · 250 g", "Ground · 1 kg", "Whole bean · 1.5 kg"; just the
+  /// form when the weight is unknown.
+  String get label {
+    final w = weightG;
+    if (w == null) return form.label;
+    return '${form.label} · ${formatWeight(w)}';
+  }
+
+  CoffeePackage copy() =>
+      CoffeePackage(form: form, weightG: weightG, barcode: barcode);
+
+  Map<String, Object?> toRow(int coffeeId, int position) => {
+        'coffee_id': coffeeId,
+        'position': position,
+        'form': form.name,
+        'weight_g': weightG,
+        'barcode': barcode?.trim().isEmpty ?? true ? null : barcode!.trim(),
+      };
+
+  factory CoffeePackage.fromRow(Map<String, Object?> r) => CoffeePackage(
+        form: enumByName(
+            CoffeeForm.values, r['form'] as String?, CoffeeForm.wholeBean),
+        weightG: _toInt(r['weight_g']),
+        barcode: r['barcode'] as String?,
+      );
+}
+
+/// "250 g", "1 kg", "1.5 kg" (from 1000 g on, in kg without spare zeros).
+String formatWeight(int grams) {
+  if (grams < 1000) return '$grams g';
+  final kg = (grams / 1000).toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
+  return '$kg kg';
 }
 
 /// "1700–1900 masl", "1500 masl" or null.
@@ -115,27 +183,29 @@ String? formatAltitude(int? min, int? max) {
 class Coffee {
   Coffee({
     this.id,
+    String? uuid,
     this.name = '',
     this.roaster,
-    this.barcode,
-    this.form = CoffeeForm.wholeBean,
+    this.edition,
+    this.limitedEdition = false,
+    this.discontinued = false,
+    List<CoffeePackage>? packages,
     this.photoPath,
     this.isFavorite = false,
     this.isSpecialty = false,
     this.scaScore,
     this.roastLevel,
-    this.process,
-    this.altitudeMin,
-    this.altitudeMax,
-    this.varieties,
     this.species,
     this.arabicaPercent,
     this.composition = Composition.singleOrigin,
     this.isDecaf = false,
-    this.producer,
-    this.harvest,
+    this.decafMethod,
     Set<BrewTarget>? bestFor,
     List<String>? roasterNotes,
+    this.description,
+    this.productUrl,
+    this.importer,
+    Set<Certification>? certifications,
     this.rating,
     List<String>? aromaTags,
     this.aromaNotes,
@@ -149,11 +219,19 @@ class Coffee {
     this.personalNotes,
     this.wouldBuyAgain,
     this.sourceUrl,
+    this.catalogId,
+    this.catalogStatus = CatalogStatus.personal,
+    this.catalogSnapshot,
+    this.catalogUpdatedAt,
+    this.catalogNoticeShown = false,
     List<Origin>? origins,
     DateTime? createdAt,
     DateTime? updatedAt,
-  })  : bestFor = bestFor ?? {},
+  })  : uuid = uuid ?? newUuidV7(),
+        packages = (packages == null || packages.isEmpty) ? [CoffeePackage()] : packages,
+        bestFor = bestFor ?? {},
         roasterNotes = roasterNotes ?? [],
+        certifications = certifications ?? {},
         aromaTags = aromaTags ?? [],
         flavorTags = flavorTags ?? [],
         origins = origins ?? [],
@@ -161,10 +239,22 @@ class Coffee {
         updatedAt = updatedAt ?? DateTime.now();
 
   int? id;
+
+  /// Never changes; the same coffee has the same uuid on every device and in
+  /// every backup.
+  String uuid;
   String name;
   String? roaster;
-  String? barcode;
-  CoffeeForm form;
+
+  /// Lot or edition ("Lot 23", "Christmas 2026").
+  String? edition;
+  bool limitedEdition;
+
+  /// The roaster does not sell it any more.
+  bool discontinued;
+
+  /// The formats it is sold in. Never empty: a coffee has at least one.
+  List<CoffeePackage> packages;
   String? photoPath;
   bool isFavorite;
 
@@ -172,18 +262,21 @@ class Coffee {
   bool isSpecialty;
   double? scaScore;
   RoastLevel? roastLevel;
-  ProcessMethod? process;
-  int? altitudeMin;
-  int? altitudeMax;
-  String? varieties;
   Species? species;
   int? arabicaPercent;
   Composition composition;
   bool isDecaf;
-  String? producer;
-  String? harvest;
+  DecafMethod? decafMethod;
   Set<BrewTarget> bestFor;
   List<String> roasterNotes;
+
+  /// Text from the roaster's bag or website.
+  String? description;
+
+  /// The roaster's page for this coffee (https).
+  String? productUrl;
+  String? importer;
+  Set<Certification> certifications;
   List<Origin> origins;
 
   // My tasting (1..5 scales)
@@ -202,8 +295,30 @@ class Coffee {
 
   /// Link to the public record this coffee was imported from.
   String? sourceUrl;
+
+  // Link to the shared catalog.
+  String? catalogId;
+  CatalogStatus catalogStatus;
+
+  /// The catalog entry as last read, as JSON text.
+  String? catalogSnapshot;
+  DateTime? catalogUpdatedAt;
+
+  /// Whether the notice about a rejected submission was already shown.
+  bool catalogNoticeShown;
   DateTime createdAt;
   DateTime updatedAt;
+
+  /// The form of the coffee (for freshness and the icon): that of its first
+  /// format.
+  CoffeeForm get form =>
+      packages.isEmpty ? CoffeeForm.wholeBean : packages.first.form;
+
+  /// The barcodes of its formats, without the empty ones.
+  List<String> get barcodes => [
+        for (final p in packages)
+          if ((p.barcode ?? '').isNotEmpty) p.barcode!,
+      ];
 
   /// Any personal tasting saved (rating, profile, aromas or flavours).
   bool get hasTasting =>
@@ -243,14 +358,8 @@ class Coffee {
     return species?.label;
   }
 
-  /// Farm, altitude and varieties live on each origin. The coffee-level
-  /// fields only hold them for a coffee without any origin (or data saved
-  /// before v6); these getters read whichever applies.
-  bool get _detailsOnOrigins => origins.any((o) => o.hasDetails);
-
   /// Altitude span of the whole coffee (lowest to highest component).
   String? get altitudeLabel {
-    if (!_detailsOnOrigins) return formatAltitude(altitudeMin, altitudeMax);
     final values = [
       for (final o in origins) ...[o.altitudeMin, o.altitudeMax],
     ].whereType<int>().toList();
@@ -259,8 +368,7 @@ class Coffee {
     return formatAltitude(values.first, values.last);
   }
 
-  String? _joined(String? Function(Origin) of, String? fallback) {
-    if (!_detailsOnOrigins) return fallback;
+  String? _joined(String? Function(Origin) of) {
     final seen = <String>{};
     for (final o in origins) {
       final v = of(o)?.trim();
@@ -269,17 +377,25 @@ class Coffee {
     return seen.isEmpty ? null : seen.join(' · ');
   }
 
-  String? get producerLabel => _joined((o) => o.producer, producer);
-  String? get varietiesLabel => _joined((o) => o.varieties, varieties);
-  String? get harvestLabel => _joined((o) => o.harvest, harvest);
+  String? get producerLabel => _joined((o) => o.producer);
+  String? get harvestLabel => _joined((o) => o.harvest);
+  String? get washingStationLabel => _joined((o) => o.washingStation);
 
-  /// Processes of the coffee, without repeats: those of its origins, or the
-  /// coffee's own when no origin has one (no origins, or older data).
-  List<ProcessMethod> get processes {
-    final fromOrigins = {for (final o in origins) ?o.process}.toList();
-    if (fromOrigins.isNotEmpty) return fromOrigins;
-    return [?process];
+  /// Every variety of every component, without repeats, joined with ", ".
+  String? get varietiesLabel {
+    final seen = <String>{};
+    final list = <String>[];
+    for (final o in origins) {
+      for (final v in o.varieties) {
+        if (seen.add(v.toLowerCase())) list.add(v);
+      }
+    }
+    return list.isEmpty ? null : list.join(', ');
   }
+
+  /// Processes of the coffee, without repeats: those of its components.
+  List<ProcessMethod> get processes =>
+      {for (final o in origins) ?o.process}.toList();
 
   /// "Natural · Washed", or null when no process is known.
   String? get processLabel {
@@ -287,57 +403,34 @@ class Coffee {
     return p.isEmpty ? null : p.map((e) => e.label).join(' · ');
   }
 
-  /// Moves coffee-level farm/altitude/varieties/harvest onto the first
-  /// origin, where it has none of its own, and clears them on the coffee.
-  /// The process described the whole coffee, so every origin without one
-  /// takes it. Used by the edit form so the values end up on the origin
-  /// they belong to.
-  void moveDetailsToOrigins() {
-    if (origins.isEmpty) return;
-    for (final o in origins) {
-      o.process ??= process;
-    }
-    process = null;
-    final first = origins.first;
-    first
-      ..producer ??= producer
-      ..varieties ??= varieties
-      ..harvest ??= harvest;
-    if (first.altitudeMin == null && first.altitudeMax == null) {
-      first
-        ..altitudeMin = altitudeMin
-        ..altitudeMax = altitudeMax;
-    }
-    producer = null;
-    altitudeMin = null;
-    altitudeMax = null;
-    varieties = null;
-    harvest = null;
-  }
-
+  /// The row of the `coffees` table (components and formats have their own).
   Map<String, Object?> toRow() => {
         if (id != null) 'id': id,
+        'uuid': uuid,
         'name': name.trim(),
         'roaster': roaster?.trim(),
-        'barcode': barcode?.trim(),
-        'form': form.name,
+        'edition': edition,
+        'limited_edition': limitedEdition ? 1 : 0,
+        'discontinued': discontinued ? 1 : 0,
         'photo_path': photoPath,
         'is_favorite': isFavorite ? 1 : 0,
         'is_specialty': isSpecialty ? 1 : 0,
         'sca_score': scaScore,
         'roast_level': roastLevel?.name,
-        'process': process?.name,
-        'altitude_min': altitudeMin,
-        'altitude_max': altitudeMax,
-        'varieties': varieties,
         'species': species?.name,
         'arabica_percent': arabicaPercent,
         'composition': composition.name,
         'is_decaf': isDecaf ? 1 : 0,
-        'producer': producer,
-        'harvest': harvest,
+        'decaf_method': decafMethod?.name,
         'best_for': bestFor.map((e) => e.name).join(','),
         'roaster_notes': jsonEncode(roasterNotes),
+        'description': description,
+        'product_url': productUrl,
+        'importer': importer,
+        'certifications': jsonEncode([
+          for (final c in Certification.values)
+            if (certifications.contains(c)) c.name,
+        ]),
         'rating': rating,
         'aroma_tags': jsonEncode(aromaTags),
         'aroma_notes': aromaNotes,
@@ -351,19 +444,28 @@ class Coffee {
         'personal_notes': personalNotes,
         'would_buy_again': _fromNullableBool(wouldBuyAgain),
         'source_url': sourceUrl,
+        'catalog_id': catalogId,
+        'catalog_status': catalogStatus.name,
+        'catalog_snapshot': catalogSnapshot,
+        'catalog_updated_at': catalogUpdatedAt?.millisecondsSinceEpoch,
+        'catalog_notice_shown': catalogNoticeShown ? 1 : 0,
         'created_at': createdAt.millisecondsSinceEpoch,
         'updated_at': updatedAt.millisecondsSinceEpoch,
       };
 
-  factory Coffee.fromRow(Map<String, Object?> r, {List<Origin>? origins}) {
+  factory Coffee.fromRow(Map<String, Object?> r,
+      {List<Origin>? origins, List<CoffeePackage>? packages}) {
     final bestForRaw = (r['best_for'] as String?) ?? '';
+    final uuid = r['uuid'] as String?;
     return Coffee(
       id: _toInt(r['id']),
+      uuid: (uuid == null || uuid.isEmpty) ? null : uuid,
       name: r['name'] as String? ?? '',
       roaster: r['roaster'] as String?,
-      barcode: r['barcode'] as String?,
-      form: enumByName(
-          CoffeeForm.values, r['form'] as String?, CoffeeForm.wholeBean),
+      edition: r['edition'] as String?,
+      limitedEdition: _toBool(r['limited_edition']),
+      discontinued: _toBool(r['discontinued']),
+      packages: packages,
       photoPath: r['photo_path'] as String?,
       isFavorite: _toBool(r['is_favorite']),
       isSpecialty: _toBool(r['is_specialty']),
@@ -372,13 +474,6 @@ class Coffee {
           ? null
           : enumByName(RoastLevel.values, r['roast_level'] as String?,
               RoastLevel.medium),
-      process: r['process'] == null
-          ? null
-          : enumByName(ProcessMethod.values, r['process'] as String?,
-              ProcessMethod.other),
-      altitudeMin: _toInt(r['altitude_min']),
-      altitudeMax: _toInt(r['altitude_max']),
-      varieties: r['varieties'] as String?,
       species: r['species'] == null
           ? null
           : enumByName(
@@ -387,14 +482,23 @@ class Coffee {
       composition: enumByName(Composition.values, r['composition'] as String?,
           Composition.singleOrigin),
       isDecaf: _toBool(r['is_decaf']),
-      producer: r['producer'] as String?,
-      harvest: r['harvest'] as String?,
+      decafMethod: r['decaf_method'] == null
+          ? null
+          : enumByName(
+              DecafMethod.values, r['decaf_method'] as String?, DecafMethod.other),
       bestFor: {
         for (final n in bestForRaw.split(','))
           if (n.isNotEmpty)
             enumByName(BrewTarget.values, n, BrewTarget.omni),
       },
       roasterNotes: _decodeList(r['roaster_notes']),
+      description: r['description'] as String?,
+      productUrl: r['product_url'] as String?,
+      importer: r['importer'] as String?,
+      certifications: {
+        for (final n in _decodeList(r['certifications']))
+          ...Certification.values.where((c) => c.name == n),
+      },
       rating: _toDouble(r['rating']),
       aromaTags: _decodeList(r['aroma_tags']),
       aromaNotes: r['aroma_notes'] as String?,
@@ -408,6 +512,12 @@ class Coffee {
       personalNotes: r['personal_notes'] as String?,
       wouldBuyAgain: _toNullableBool(r['would_buy_again']),
       sourceUrl: r['source_url'] as String?,
+      catalogId: r['catalog_id'] as String?,
+      catalogStatus: enumByName(CatalogStatus.values,
+          r['catalog_status'] as String?, CatalogStatus.personal),
+      catalogSnapshot: r['catalog_snapshot'] as String?,
+      catalogUpdatedAt: _toDate(r['catalog_updated_at']),
+      catalogNoticeShown: _toBool(r['catalog_notice_shown']),
       origins: origins,
       createdAt: _toDate(r['created_at']),
       updatedAt: _toDate(r['updated_at']),
@@ -418,6 +528,7 @@ class Coffee {
   Coffee copy() => Coffee.fromRow(
         toRow(),
         origins: [for (final o in origins) o.copy()],
+        packages: [for (final p in packages) p.copy()],
       );
 
   /// The catalog sheet of this coffee: what is printed on the bag or comes
@@ -442,6 +553,7 @@ class Coffee {
 class Purchase {
   Purchase({
     this.id,
+    String? uuid,
     required this.coffeeId,
     DateTime? date,
     this.price,
@@ -452,9 +564,11 @@ class Purchase {
     this.openedDate,
     this.finishedDate,
     this.notes,
-  }) : date = date ?? DateTime.now();
+  })  : uuid = uuid ?? newUuidV7(),
+        date = date ?? DateTime.now();
 
   int? id;
+  String uuid;
   int coffeeId;
   DateTime date;
   double? price;
@@ -485,6 +599,7 @@ class Purchase {
 
   Map<String, Object?> toRow() => {
         if (id != null) 'id': id,
+        'uuid': uuid,
         'coffee_id': coffeeId,
         'date': date.millisecondsSinceEpoch,
         'price': price,
@@ -499,6 +614,7 @@ class Purchase {
 
   factory Purchase.fromRow(Map<String, Object?> r) => Purchase(
         id: _toInt(r['id']),
+        uuid: _uuidOf(r),
         coffeeId: _toInt(r['coffee_id'])!,
         date: _toDate(r['date']),
         price: _toDouble(r['price']),

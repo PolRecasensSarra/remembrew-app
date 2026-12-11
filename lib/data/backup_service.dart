@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 
 import 'coffee_repository.dart';
+import 'legacy_migration.dart';
 import 'photo_storage.dart';
 
 /// JSON backup of the whole library (photos embedded as base64).
@@ -19,7 +20,10 @@ class BackupService {
   static const legacyFormat = 'coffee-beans-log-backup';
   /// v3: equipment `defaults_json` holds only each drink's volume (ml).
   /// v4: wishlist.
-  static const version = 4;
+  /// v5: the shape of the shared catalog (see schema v10): uuids, formats in
+  /// `coffee_packages`, new coffee fields. Versions 1–4 are converted when
+  /// imported.
+  static const version = 5;
 
   /// Builds the backup document. When [includePhotos] is true, photo files
   /// are embedded so the backup can be restored on another phone.
@@ -45,6 +49,7 @@ class BackupService {
       'exportedAt': DateTime.now().toIso8601String(),
       'coffees': coffees,
       'coffee_origins': tables['coffee_origins'],
+      'coffee_packages': tables['coffee_packages'],
       'purchases': tables['purchases'],
       'equipment': tables['equipment'],
       'recipes': tables['recipes'],
@@ -89,9 +94,45 @@ class BackupService {
     final written = <String>[];
     final int imported;
     try {
+      var coffees = table('coffees');
+      var origins = table('coffee_origins');
+      var packages = table('coffee_packages');
+      if (fileVersion is! num || fileVersion < 5) {
+        // Up to version 4: farm, process, barcode and form are still on the
+        // coffee. Bring each coffee to the current shape, as the upgrade does.
+        final originsOf = <Object?, List<Map<String, Object?>>>{};
+        for (final o in origins) {
+          originsOf.putIfAbsent(o['coffee_id'], () => []).add(o);
+        }
+        final purchasesOf = <Object?, List<Map<String, Object?>>>{};
+        for (final pr in table('purchases')) {
+          purchasesOf.putIfAbsent(pr['coffee_id'], () => []).add(pr);
+        }
+        final newCoffees = <Map<String, Object?>>[];
+        final newOrigins = <Map<String, Object?>>[];
+        final newPackages = <Map<String, Object?>>[];
+        for (final c in coffees) {
+          final converted = convertV9Coffee(
+              c, originsOf[c['id']] ?? const [], purchasesOf[c['id']] ?? const []);
+          newCoffees.add({
+            ...converted.coffee,
+            // Photos travel inside the coffee's row.
+            if (c.containsKey('photo_base64')) 'photo_base64': c['photo_base64'],
+            if (c.containsKey('photo_ext')) 'photo_ext': c['photo_ext'],
+          });
+          for (final o in converted.origins) {
+            newOrigins.add({...o, 'coffee_id': c['id']});
+          }
+          newPackages.add({...converted.package, 'coffee_id': c['id']});
+        }
+        coffees = newCoffees;
+        origins = newOrigins;
+        packages = newPackages;
+      }
       imported = await repo.restoreTables({
-        'coffees': table('coffees'),
-        'coffee_origins': table('coffee_origins'),
+        'coffees': coffees,
+        'coffee_origins': origins,
+        'coffee_packages': packages,
         'purchases': table('purchases'),
         'equipment': table('equipment'),
         'recipes': table('recipes'),
