@@ -92,9 +92,6 @@ class FormatRow extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
             child: Row(children: [
-              Icon(p.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
-                  size: 20, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(p.label, style: t.bodyLarge),
