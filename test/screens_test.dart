@@ -420,6 +420,57 @@ void main() {
       expect(find.text('Barcode'), findsNothing);
     });
 
+    testWidgets('limited edition and discontinued: off by default, saved when on',
+        (tester) async {
+      late int id;
+      final repo = await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Kiambu'));
+      });
+      appRouter.push('/coffee/$id/edit');
+      await _settle(tester);
+      final limited = find.byKey(const ValueKey('limited-edition'));
+      expect(tester.widget<SwitchListTile>(limited).value, isFalse);
+      expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('discontinued'))).value,
+          isFalse);
+      // Last in Basics, after the formats.
+      expect(tester.getTopLeft(find.byKey(const ValueKey('add-format'))).dy,
+          lessThan(tester.getTopLeft(limited).dy));
+      await tester.ensureVisible(limited);
+      await tester.tap(limited);
+      await _settle(tester);
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      final saved = await tester.runAsync(() => repo.getCoffee(id));
+      expect(saved!.limitedEdition, isTrue);
+      expect(saved.discontinued, isFalse);
+    });
+
+    testWidgets('Details shows Availability only when a mark is on', (tester) async {
+      late int plain;
+      late int both;
+      await _pumpApp(tester, seed: (r) async {
+        plain = await r.saveCoffee(Coffee(name: 'Plain'));
+        both = await r.saveCoffee(
+            Coffee(name: 'Both', limitedEdition: true, discontinued: true));
+      });
+      final scroll = find.byType(Scrollable).first;
+      appRouter.go('/coffee/$plain');
+      await _settle(tester);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-format-0')), 200,
+          scrollable: scroll);
+      expect(find.text('Availability'), findsNothing);
+      // Details lines carry no icons.
+      expect(find.descendant(of: find.byKey(const ValueKey('details-type')),
+          matching: find.byType(Icon)), findsNothing);
+
+      appRouter.go('/coffee/$both');
+      await _settle(tester);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-availability')), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Limited edition · Discontinued'), findsOneWidget);
+      expect(find.text('Availability'), findsOneWidget);
+    });
+
     Finder fieldWith(String text) =>
         find.byWidgetPredicate((w) => w is TextField && w.controller?.text == text);
     Finder componentRow(String text) => find.descendant(

@@ -520,6 +520,21 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                   onChanged: (v) => setState(() => c.packages = v),
                 ),
               ),
+              // Rare marks from the roaster, last and off by default.
+              SwitchListTile(
+                key: const ValueKey('limited-edition'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Limited edition'),
+                value: c.limitedEdition,
+                onChanged: (v) => setState(() => c.limitedEdition = v),
+              ),
+              SwitchListTile(
+                key: const ValueKey('discontinued'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Discontinued'),
+                value: c.discontinued,
+                onChanged: (v) => setState(() => c.discontinued = v),
+              ),
             ]),
 
             // ------------------------------------------------- in the cup
