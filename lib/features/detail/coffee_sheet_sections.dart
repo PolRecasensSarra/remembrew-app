@@ -143,7 +143,7 @@ class CoffeeSheetBody extends StatelessWidget {
   }
 }
 
-/// Type (specialty, form, composition), barcode and source link.
+/// Type (specialty, composition), formats and source link.
 class CoffeeDetailsSection extends StatelessWidget {
   const CoffeeDetailsSection({super.key, required this.coffee});
   final Coffee coffee;
@@ -159,17 +159,18 @@ class CoffeeDetailsSection extends StatelessWidget {
         leading: Icon(c.form == CoffeeForm.ground ? Icons.grain : Icons.coffee_outlined),
         title: Text([
           c.isSpecialty ? 'Specialty' : 'Commercial',
-          c.form.label,
           c.composition.label,
         ].join(' · ')),
         subtitle: const Text('Type'),
       ),
-      for (final code in c.barcodes)
+      // One line per format; the form is told here, not in Type.
+      for (final (i, p) in c.packages.indexed)
         ListTile(
+          key: ValueKey('details-format-$i'),
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.qr_code_2),
-          title: Text(code),
-          subtitle: const Text('Barcode'),
+          title: Text(p.label),
+          subtitle: Text((p.barcode ?? '').isEmpty ? 'Format' : 'Format · ${p.barcode}'),
         ),
       if (c.sourceUrl != null)
         ListTile(
