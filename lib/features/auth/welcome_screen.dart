@@ -170,9 +170,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   if (_emailError != null) setState(() => _emailError = null);
                 },
               ),
-              const SizedBox(height: 16),
+              // The label row is 48 px tall in both modes (room for the
+              // «Forgot password?» link), so the gap is the same.
+              const SizedBox(height: 2),
               AuthField(
                 label: 'Password',
+                labelRowHeight: 48,
                 fieldKey: const ValueKey('Password'),
                 controller: _password,
                 enabled: enabled,
