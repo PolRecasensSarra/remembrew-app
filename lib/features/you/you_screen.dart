@@ -108,7 +108,7 @@ String uncountedPurchasesNote(Map<String, int> byCurrency) {
   return '$list ${total == 1 ? "isn't" : "aren't"} counted in Spent.';
 }
 
-/// Whose library this is. Only "on this phone" until accounts exist.
+/// Whose library this is; with an account, the way to it.
 class _AccountHeader extends StatelessWidget {
   const _AccountHeader({required this.account});
   final Account account;
@@ -116,8 +116,17 @@ class _AccountHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final (title, subtitle) = switch (account) {
-      LocalAccount() => ('On this phone', 'Your library is only saved on this phone.'),
+    final (title, subtitle, onTap) = switch (account) {
+      LocalAccount() => (
+          'On this phone',
+          'Your library is only saved on this phone.',
+          null
+        ),
+      SignedInAccount(:final email, :final emailVerified) => (
+          email,
+          emailVerified ? 'Signed in' : 'Verify your email',
+          () => context.push('/settings/account'),
+        ),
     };
     return Card(
       child: ListTile(
@@ -128,6 +137,8 @@ class _AccountHeader extends StatelessWidget {
         ),
         title: Text(title),
         subtitle: Text(subtitle),
+        trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+        onTap: onTap,
       ),
     );
   }

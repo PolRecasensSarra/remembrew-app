@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/remote/lookup_result.dart';
+import '../features/auth/account_screen.dart';
 import '../features/compare/compare_screen.dart';
 import '../features/detail/coffee_detail_screen.dart';
 import '../domain/equipment.dart';
@@ -44,6 +45,7 @@ final appRouter = GoRouter(
     // Opened from You, over the bottom bar.
     GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+    GoRoute(path: '/settings/account', builder: (_, _) => const AccountScreen()),
     GoRoute(
       path: '/coffee/:id',
       builder: (_, state) =>

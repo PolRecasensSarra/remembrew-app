@@ -15,9 +15,13 @@ class PhotoStorage {
   @visibleForTesting
   static http.Client Function() httpClient = http.Client.new;
 
+  /// The signed-in account's uid: its photos go in `photos/<uid>/`. Null
+  /// without accounts.
+  static String? accountFolder;
+
   static Future<Directory> _dir() async {
     final docs = await documentsDirectory();
-    final dir = Directory(p.join(docs.path, 'photos'));
+    final dir = Directory(p.join(docs.path, 'photos', accountFolder ?? ''));
     if (!dir.existsSync()) await dir.create(recursive: true);
     return dir;
   }
