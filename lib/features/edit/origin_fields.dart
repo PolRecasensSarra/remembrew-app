@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
-import '../../domain/varieties.dart';
 import 'form_widgets.dart';
 import 'tile_pickers.dart';
 
@@ -14,8 +14,9 @@ class OriginControllers {
 
   OriginControllers.fromOrigin(Origin o) {
     region.text = o.region ?? '';
-    _fill(o.producer, o.altitudeMin, o.altitudeMax, o.varieties.join(', '), o.harvest,
-        o.process);
+    _fill(o.producer, o.altitudeMin, o.altitudeMax, o.varieties, o.harvest, o.process);
+    washingStation.text = o.washingStation ?? '';
+    processDetail.text = o.processDetail ?? '';
     percent.text = o.percent?.toString() ?? '';
   }
 
@@ -23,27 +24,33 @@ class OriginControllers {
   final producer = TextEditingController();
   final altMin = TextEditingController();
   final altMax = TextEditingController();
-  final varieties = TextEditingController();
+  final washingStation = TextEditingController();
+  final processDetail = TextEditingController();
+  final varieties = ValueNotifier<List<String>>([]);
   final harvest = TextEditingController();
   final percent = TextEditingController();
   final process = ValueNotifier<ProcessMethod?>(null);
 
-  List<TextEditingController> get texts =>
-      [region, producer, altMin, altMax, varieties, harvest, percent];
+  List<TextEditingController> get texts => [
+        region, producer, washingStation, processDetail, altMin, altMax, harvest, percent,
+      ];
 
   /// True when anything but the share is filled in.
   bool get hasContent =>
-      [region, producer, altMin, altMax, varieties, harvest].any((c) => c.text.trim().isNotEmpty) ||
+      [region, producer, washingStation, processDetail, altMin, altMax, harvest]
+          .any((c) => c.text.trim().isNotEmpty) ||
+      varieties.value.isNotEmpty ||
       process.value != null;
 
   /// Everything the user can change here, to detect unsaved edits.
-  List<String?> get snapshot => [for (final t in texts) t.text, process.value?.name];
+  List<String?> get snapshot =>
+      [for (final t in texts) t.text, process.value?.name, varieties.value.join('\n')];
 
-  void _fill(String? p, int? min, int? max, String? v, String? h, ProcessMethod? pr) {
+  void _fill(String? p, int? min, int? max, List<String> v, String? h, ProcessMethod? pr) {
     producer.text = p ?? '';
     altMin.text = min?.toString() ?? '';
     altMax.text = max?.toString() ?? '';
-    varieties.text = v ?? '';
+    varieties.value = [...v];
     harvest.text = h ?? '';
     process.value = pr;
   }
@@ -71,7 +78,9 @@ class OriginControllers {
       ..producer = _text(producer)
       ..altitudeMin = min
       ..altitudeMax = max
-      ..varieties = splitVarieties(varieties.text)
+      ..washingStation = _text(washingStation)
+      ..processDetail = _text(processDetail)
+      ..varieties = [...varieties.value]
       ..harvest = _text(harvest)
       ..process = process.value
       ..percent = percentValue;
@@ -82,6 +91,7 @@ class OriginControllers {
       c.dispose();
     }
     process.dispose();
+    varieties.dispose();
   }
 }
 
@@ -142,6 +152,7 @@ class OriginDetailFields extends StatelessWidget {
           child: TextField(
             controller: f.region,
             textCapitalization: TextCapitalization.words,
+            inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.region)],
             decoration: const InputDecoration(hintText: 'Huila'),
           ),
         ),
@@ -150,7 +161,17 @@ class OriginDetailFields extends StatelessWidget {
         child: TextField(
           controller: f.producer,
           textCapitalization: TextCapitalization.words,
+          inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.producer)],
           decoration: const InputDecoration(hintText: 'Finca El Paraíso'),
+        ),
+      ),
+      Labeled(
+        label: 'Washing station',
+        child: TextField(
+          controller: f.washingStation,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.washingStation)],
+          decoration: const InputDecoration(hintText: 'Kebado'),
         ),
       ),
       Labeled(
@@ -164,11 +185,21 @@ class OriginDetailFields extends StatelessWidget {
         ),
       ),
       Labeled(
-        label: 'Variety',
+        label: 'Process detail',
         child: TextField(
-          controller: f.varieties,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Bourbon, Caturra'),
+          controller: f.processDetail,
+          inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.processDetail)],
+          decoration: const InputDecoration(hintText: '72 h anaerobic fermentation'),
+        ),
+      ),
+      Labeled(
+        label: 'Variety',
+        child: ValueListenableBuilder(
+          valueListenable: f.varieties,
+          builder: (context, value, _) => VarietyEditor(
+            varieties: value,
+            onChanged: (v) => f.varieties.value = v,
+          ),
         ),
       ),
       Labeled(
@@ -197,6 +228,7 @@ class OriginDetailFields extends StatelessWidget {
         label: 'Harvest',
         child: TextField(
           controller: f.harvest,
+          inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.harvest)],
           decoration: const InputDecoration(hintText: '2024/25'),
         ),
       ),
@@ -226,10 +258,12 @@ class OriginComponentRow extends StatelessWidget {
     String? text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     final min = int.tryParse(f.altMin.text), max = int.tryParse(f.altMax.text);
     final title = [countryLabel(origin.countryCode), ?text(f.region)].join(' · ');
+    final varieties = f.varieties.value.join(', ');
     final details = [
       ?f.process.value?.label,
-      ?text(f.varieties),
+      if (varieties.isNotEmpty) varieties,
       ?text(f.producer),
+      ?text(f.washingStation),
       ?formatAltitude(min ?? max, max ?? min),
     ].join(' · ');
     return Padding(

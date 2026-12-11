@@ -335,8 +335,9 @@ class OriginFlags extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (origins.isEmpty) return const SizedBox.shrink();
-    final text = origins
+    final known = origins.where((o) => o.countryCode != null).toList();
+    if (known.isEmpty) return const SizedBox.shrink();
+    final text = known
         .map((o) => '${countryByCode(o.countryCode)?.flag ?? ''} ${countryName(o.countryCode)}')
         .join('  ·  ');
     return Text(text,

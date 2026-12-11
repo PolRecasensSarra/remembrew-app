@@ -74,14 +74,15 @@ void main() {
       }
     });
 
-    test('varieties are typed as text and saved as a list', () {
-      final f = controllers()..varieties.text = 'bourbon / Caturra y Castillo';
+    test('varieties are kept as a list and saved as one', () {
+      final f = controllers()
+        ..varieties.value = ['Bourbon', 'Caturra', 'Castillo'];
       final o = Origin();
       f.writeTo(o);
       expect(o.varieties, ['Bourbon', 'Caturra', 'Castillo']);
       final back = OriginControllers.fromOrigin(o);
       addTearDown(back.dispose);
-      expect(back.varieties.text, 'Bourbon, Caturra, Castillo');
+      expect(back.varieties.value, ['Bourbon', 'Caturra', 'Castillo']);
     });
 
     test('hasContent: anything but the share counts', () {

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
 import '../../domain/countries.dart';
@@ -70,6 +71,10 @@ class CoffeeSheetHeader extends StatelessWidget {
               letterSpacing: 2, color: scheme.outline, fontWeight: FontWeight.w600)),
       const SizedBox(height: 6),
       Text(c.name, style: t.headlineMedium),
+      if ((c.edition ?? '').isNotEmpty) ...[
+        const SizedBox(height: 2),
+        Text(c.edition!, style: t.titleMedium?.copyWith(color: scheme.onSurfaceVariant)),
+      ],
       const SizedBox(height: 8),
       OriginFlags(origins: c.origins, style: t.bodyLarge),
       if (c.roasterNotes.isNotEmpty) ...[
@@ -93,8 +98,11 @@ class CoffeeSheetHeader extends StatelessWidget {
           // bag. Form and grade go to Details.
           if (c.scaScore != null) ScaBadge(score: c.scaScore!, large: true),
           if (c.speciesLabel != null) CoffeeTag(c.speciesLabel!),
-          if (c.isDecaf) const CoffeeTag('Decaf'),
+          if (c.isDecaf)
+            CoffeeTag(c.decafMethod == null ? 'Decaf' : 'Decaf · ${c.decafMethod!.label}'),
           if (c.composition == Composition.blend) const CoffeeTag('Blend'),
+          if (c.limitedEdition) const CoffeeTag('Limited edition'),
+          if (c.discontinued) const CoffeeTag('No longer sold'),
           if (personal && c.wouldBuyAgain == true)
             const CoffeeTag('Would buy again', highlight: true),
         ],
@@ -139,11 +147,56 @@ class CoffeeSheetBody extends StatelessWidget {
         const SectionLabel('Roast'),
         RoastBar(level: c.roastLevel, height: 10, showLabels: true),
       ],
+      if ((c.description ?? '').trim().isNotEmpty) ...[
+        const SectionLabel('From the roaster'),
+        _RoasterDescription(text: c.description!.trim()),
+      ],
     ]);
   }
 }
 
-/// Type (specialty, form, composition), barcode and source link.
+/// The roaster's text, cut to four lines with "Show more" when it is longer.
+class _RoasterDescription extends StatefulWidget {
+  const _RoasterDescription({required this.text});
+  final String text;
+
+  @override
+  State<_RoasterDescription> createState() => _RoasterDescriptionState();
+}
+
+class _RoasterDescriptionState extends State<_RoasterDescription> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge;
+    return LayoutBuilder(builder: (context, box) {
+      final painter = TextPainter(
+        text: TextSpan(text: widget.text, style: style),
+        maxLines: 4,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: box.maxWidth);
+      final longer = painter.didExceedMaxLines;
+      painter.dispose();
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(widget.text,
+            key: const ValueKey('roaster-description'),
+            style: style,
+            maxLines: _expanded ? null : 4,
+            overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis),
+        if (longer)
+          TextButton(
+            onPressed: () => setState(() => _expanded = !_expanded),
+            child: Text(_expanded ? 'Show less' : 'Show more'),
+          ),
+      ]);
+    });
+  }
+}
+
+/// Type, formats, certifications, importer, the roaster's page and the
+/// source link.
 class CoffeeDetailsSection extends StatelessWidget {
   const CoffeeDetailsSection({super.key, required this.coffee});
   final Coffee coffee;
@@ -151,6 +204,10 @@ class CoffeeDetailsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = coffee;
+    final certs = [
+      for (final cert in Certification.values)
+        if (c.certifications.contains(cert)) cert.label,
+    ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionLabel('Details'),
       ListTile(
@@ -164,12 +221,41 @@ class CoffeeDetailsSection extends StatelessWidget {
         ].join(' · ')),
         subtitle: const Text('Type'),
       ),
-      for (final code in c.barcodes)
+      for (var i = 0; i < c.packages.length; i++)
+        ListTile(
+          key: ValueKey('details-format-$i'),
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(c.packages[i].form == CoffeeForm.ground ? Icons.grain : Icons.coffee_outlined),
+          title: Text(c.packages[i].label),
+          subtitle: Text((c.packages[i].barcode ?? '').isEmpty ? 'Format' : c.packages[i].barcode!),
+        ),
+      if (certs.isNotEmpty)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.qr_code_2),
-          title: Text(code),
-          subtitle: const Text('Barcode'),
+          leading: const Icon(Icons.verified_outlined),
+          title: Text(certs.join(' · ')),
+          subtitle: const Text('Certifications'),
+        ),
+      if ((c.importer ?? '').isNotEmpty)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.local_shipping_outlined),
+          title: Text(c.importer!),
+          subtitle: const Text('Importer'),
+        ),
+      if ((c.productUrl ?? '').isNotEmpty)
+        ListTile(
+          key: const ValueKey('details-product-url'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.link),
+          title: Text(c.productUrl!, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: const Text("Roaster's page"),
+          onTap: () async {
+            await Clipboard.setData(ClipboardData(text: c.productUrl!));
+            if (context.mounted) {
+              showAppMessage(context, 'Link copied', icon: Icons.link);
+            }
+          },
         ),
       if (c.sourceUrl != null)
         ListTile(
@@ -226,7 +312,12 @@ class SpecGrid extends StatelessWidget {
         .where((o) => (o.region ?? '').isNotEmpty)
         .map((o) => o.region!)
         .join(' · ');
-    final specs = <(IconData, String, String?)>[
+    final processDetail = c.origins
+        .map((o) => (o.processDetail ?? '').trim())
+        .where((d) => d.isNotEmpty)
+        .toSet()
+        .join(' · ');
+    final specs = <(IconData, String, String?, String?)>[
       if (!perComponent) (
         Icons.public,
         'Origin',
@@ -235,14 +326,23 @@ class SpecGrid extends StatelessWidget {
             : c.origins
                 .where((o) => o.countryCode != null)
                 .map((o) => '${countryByCode(o.countryCode)?.flag ?? ''} ${countryName(o.countryCode)}')
-                .join(', ')
+                .join(', '),
+        null,
       ),
-      if (!perComponent) (Icons.place_outlined, 'Region', regions.isEmpty ? null : regions),
-      if (!perComponent) (Icons.landscape_outlined, 'Altitude', c.altitudeLabel),
-      if (!perComponent) (Icons.water_drop_outlined, 'Process', c.processLabel),
-      if (!perComponent) (Icons.eco_outlined, 'Variety', c.varietiesLabel),
-      if (!perComponent) (Icons.agriculture_outlined, 'Producer', c.producerLabel),
-      if (!perComponent) (Icons.event_outlined, 'Harvest', c.harvestLabel),
+      if (!perComponent) (Icons.place_outlined, 'Region', regions.isEmpty ? null : regions, null),
+      if (!perComponent) (Icons.landscape_outlined, 'Altitude', c.altitudeLabel, null),
+      if (!perComponent)
+        (
+          Icons.water_drop_outlined,
+          'Process',
+          c.processLabel ?? (processDetail.isEmpty ? null : processDetail),
+          c.processLabel == null || processDetail.isEmpty ? null : processDetail,
+        ),
+      if (!perComponent) (Icons.eco_outlined, 'Variety', c.varietiesLabel, null),
+      if (!perComponent) (Icons.agriculture_outlined, 'Producer', c.producerLabel, null),
+      if (!perComponent)
+        (Icons.factory_outlined, 'Washing station', c.washingStationLabel, null),
+      if (!perComponent) (Icons.event_outlined, 'Harvest', c.harvestLabel, null),
     ].where((s) => s.$3 != null && s.$3!.isNotEmpty).toList();
 
     if (perComponent) {
@@ -267,7 +367,7 @@ class SpecGrid extends StatelessWidget {
 
   /// Two columns of cards, each as tall as its own text. A card goes under
   /// the shorter column, so a value that wraps never leaves a gap.
-  Widget _grid(BuildContext context, List<(IconData, String, String?)> specs) {
+  Widget _grid(BuildContext context, List<(IconData, String, String?, String?)> specs) {
     return TwoColumnMasonry(
       spacing: 12,
       children: [for (final s in specs) _SpecCard(spec: s)],
@@ -278,11 +378,11 @@ class SpecGrid extends StatelessWidget {
 /// One detail of the origin grid: an icon and label above the value.
 class _SpecCard extends StatelessWidget {
   const _SpecCard({required this.spec});
-  final (IconData, String, String?) spec;
+  final (IconData, String, String?, String?) spec;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, label, value) = spec;
+    final (icon, label, value, detail) = spec;
     return Card(
       key: ValueKey('spec-$label'),
       child: Padding(
@@ -306,6 +406,8 @@ class _SpecCard extends StatelessWidget {
                     .textTheme
                     .bodyLarge
                     ?.copyWith(fontWeight: FontWeight.w600)),
+            if (detail != null)
+              Text(detail, style: Theme.of(context).textTheme.bodyMedium),
           ],
         ),
       ),
@@ -328,9 +430,15 @@ class OriginComponentTile extends StatelessWidget {
       '${countryByCode(o.countryCode)?.flag ?? ''} ${countryName(o.countryCode)}'.trim(),
       if ((o.region ?? '').isNotEmpty) o.region!,
     ].join(' · ');
+    final detail = (o.processDetail ?? '').trim();
     final details = <(IconData, String)>[
-      if (o.process != null) (Icons.water_drop_outlined, o.process!.label),
+      if (o.process != null)
+        (Icons.water_drop_outlined,
+            detail.isEmpty ? o.process!.label : '${o.process!.label} ($detail)'),
+      if (o.process == null && detail.isNotEmpty) (Icons.water_drop_outlined, detail),
       if ((o.producer ?? '').isNotEmpty) (Icons.agriculture_outlined, o.producer!),
+      if ((o.washingStation ?? '').isNotEmpty)
+        (Icons.factory_outlined, o.washingStation!),
       if (o.altitudeLabel != null) (Icons.landscape_outlined, o.altitudeLabel!),
       if (o.varieties.isNotEmpty) (Icons.eco_outlined, o.varieties.join(', ')),
       if ((o.harvest ?? '').isNotEmpty) (Icons.event_outlined, o.harvest!),

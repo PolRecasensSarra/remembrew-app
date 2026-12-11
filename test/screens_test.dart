@@ -787,8 +787,9 @@ void main() {
         expect(find.text(chip), findsOneWidget, reason: chip);
       }
       // Grade, form and composition move to Details, in one line.
-      expect(find.text('Whole bean'), findsNothing);
+      // (the format keeps its own tile in Details)
       expect(find.text('Single origin'), findsNothing);
+      expect(find.byKey(const Key('details-format-0')), findsOneWidget);
       expect(find.text('Specialty · Whole bean · Single origin'), findsOneWidget);
       expect(find.text('Blend'), findsNothing);
     });
