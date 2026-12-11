@@ -2,30 +2,19 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../data/freshness_notifications.dart';
+import '../../domain/account.dart';
 import '../../domain/currencies.dart';
+import '../auth/sign_out.dart';
 import '../common/widgets.dart';
+import 'export_backup.dart';
 import 'currency_picker.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
-
-  Future<void> _export(BuildContext context, WidgetRef ref) async {
-    try {
-      final dir = await getTemporaryDirectory();
-      final file = await ref.read(backupServiceProvider).writeBackupFile(dir);
-      await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path, mimeType: 'application/json')],
-        subject: 'Remembrew backup',
-      ));
-    } catch (e) {
-      if (context.mounted) showAppMessage(context, 'Export failed: $e', icon: Icons.error_outline);
-    }
-  }
 
   Future<void> _import(BuildContext context, WidgetRef ref) async {
     final picked = await FilePicker.pickFile(dialogTitle: 'Choose a backup file');
@@ -61,12 +50,25 @@ class SettingsScreen extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final cur = currencyFor(s.currency);
+    final account = ref.watch(accountProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
+          if (account is SignedInAccount) ...[
+            const SectionLabel('Account'),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(account.email),
+                subtitle: Text(account.emailVerified ? 'Signed in' : 'Verify your email'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/settings/account'),
+              ),
+            ),
+          ],
           const SectionLabel('Appearance'),
           SegmentedButton<ThemeMode>(
             segments: const [
@@ -145,7 +147,7 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.upload_file),
             title: const Text('Export library'),
             subtitle: const Text('JSON file with photos · save it to Drive, email…'),
-            onTap: () => _export(context, ref),
+            onTap: () => exportBackup(context, ref),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -170,6 +172,10 @@ class SettingsScreen extends ConsumerWidget {
                 'Product data from Open Food Facts (openfoodfacts.org, ODbL).'),
             onTap: () => showLicensePage(context: context, applicationName: 'Remembrew'),
           ),
+          if (account is SignedInAccount) ...[
+            const SizedBox(height: 32),
+            const SignOutButton(),
+          ],
         ],
       ),
     );

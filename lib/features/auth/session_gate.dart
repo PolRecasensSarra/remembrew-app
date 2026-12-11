@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import '../../core/router.dart';
+import '../../core/session.dart';
+import '../../core/theme.dart';
+import '../../main.dart';
+import 'welcome_screen.dart';
+
+/// Welcome without a session; the app, on that account's library, with one.
+/// Every account gets its own providers, so nothing read from one library can
+/// show up in another.
+class SessionGate extends StatefulWidget {
+  const SessionGate({super.key, required this.session});
+
+  final SessionController session;
+
+  @override
+  State<SessionGate> createState() => _SessionGateState();
+}
+
+class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
+  SessionController get _session => widget.session;
+
+  /// Whose app is on screen.
+  String? _uid;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _session.addListener(_changed);
+    _changed();
+  }
+
+  @override
+  void dispose() {
+    _session.removeListener(_changed);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _session.refresh();
+  }
+
+  void _changed() {
+    final state = _session.state;
+    final uid = state is SignedIn ? state.account.uid : null;
+    // A new session starts on the first tab.
+    if (uid != null && uid != _uid) appRouter.go('/');
+    _uid = uid;
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _session.state;
+    if (state is SignedIn) {
+      return ProviderScope(
+        key: ValueKey(state.account.uid),
+        overrides: [
+          repositoryProvider.overrideWithValue(state.library),
+          sharedPrefsProvider.overrideWithValue(_session.prefs),
+          accountProvider.overrideWithValue(state.account),
+          sessionProvider.overrideWithValue(_session),
+          authServiceProvider.overrideWithValue(_session.auth),
+          accountApiProvider.overrideWithValue(_session.accountApi),
+        ],
+        child: const RemembrewApp(),
+      );
+    }
+    final theme = _session.prefs.getString('themeMode');
+    return MaterialApp(
+      title: 'Remembrew',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.values.firstWhere((m) => m.name == theme,
+          orElse: () => ThemeMode.system),
+      home: switch (state) {
+        SignedOut(:final notice) => WelcomeScreen(auth: _session.auth, notice: notice),
+        SessionFailed(:final error) => Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text("Couldn't open your library: $error", textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    OutlinedButton(onPressed: _session.signOut, child: const Text('Sign out')),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      },
+    );
+  }
+}

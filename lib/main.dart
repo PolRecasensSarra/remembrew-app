@@ -4,7 +4,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -12,14 +14,21 @@ import 'core/env.dart';
 import 'core/firebase_bootstrap.dart';
 import 'core/providers.dart';
 import 'core/router.dart';
+import 'core/session.dart';
 import 'core/theme.dart';
+import 'data/api/account_api.dart';
+import 'data/api/api_client.dart';
+import 'data/auth/firebase_auth_service.dart';
 import 'data/coffee_repository.dart';
 import 'data/db/app_database.dart';
 import 'data/freshness_notifications.dart';
+import 'data/library_files.dart';
+import 'features/auth/session_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await startFirebase(AppEnv.fromFlavor(appFlavor));
+  final env = AppEnv.fromFlavor(appFlavor);
+  await startFirebase(env);
   // sqflite only has a native factory on Android/iOS. Desktop (Windows, Linux,
   // macOS) needs the FFI-backed one, or the first database call throws
   // "databaseFactory not initialized".
@@ -27,12 +36,31 @@ Future<void> main() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
-  final dbPath = p.join(await getDatabasesPath(), AppDatabase.fileName);
   final prefs = await SharedPreferences.getInstance();
+  await FreshnessNotifications.init();
+
+  if (env.hasBackend) {
+    // Each account has its own library, opened once someone is signed in.
+    final session = SessionController(
+      auth: FirebaseAuthService(),
+      accountApi: AccountApi(
+          ApiClient(Uri.parse(env.apiBase), http.Client(), FirebaseTokenSource())),
+      files: LibraryFiles(
+        factory: databaseFactory,
+        databasesDir: await getDatabasesPath(),
+        documentsDir: (await getApplicationDocumentsDirectory()).path,
+        prefs: prefs,
+      ),
+      prefs: prefs,
+    )..start();
+    runApp(SessionGate(session: session));
+    return;
+  }
+
+  final dbPath = p.join(await getDatabasesPath(), AppDatabase.fileName);
   final db = await AppDatabase.open(databaseFactory, dbPath,
       legacyGrindMax: prefs.getInt(SettingsNotifier.legacyGrindMaxKey) ?? 13);
 
-  await FreshnessNotifications.init();
   final repo = CoffeeRepository(db);
   FreshnessNotifications.reschedule(repo,
       enabled: prefs.getBool(SettingsNotifier.freshnessNotificationsKey) ?? false);

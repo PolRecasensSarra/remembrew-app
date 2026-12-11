@@ -19,16 +19,17 @@ class FolderRule {
 const rules = [
   FolderRule('lib/domain', min: 90, target: 90),
   FolderRule('lib/data', min: 90, target: 90),
-  FolderRule('lib/features', min: 68, target: 80),
+  FolderRule('lib/features', min: 70, target: 80),
 ];
 
 /// Everything in lib/, including folders without a rule of their own.
-const overallMin = 76.0;
+const overallMin = 78.0;
 
 /// Native-only code that unit tests cannot reach.
 const excluded = [
   'lib/features/scanner/scanner_screen.dart',
   'lib/core/firebase_bootstrap.dart',
+  'lib/data/auth/firebase_auth_service.dart',
   'lib/main.dart',
 ];
 

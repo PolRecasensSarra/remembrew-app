@@ -1,0 +1,397 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:remembrew/core/session.dart';
+import 'package:remembrew/data/api/account_api.dart';
+import 'package:remembrew/data/api/api_client.dart';
+import 'package:remembrew/data/auth/auth_service.dart';
+import 'package:remembrew/data/library_files.dart';
+import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/features/auth/session_gate.dart';
+import 'package:remembrew/features/auth/welcome_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../api/fake_tokens.dart';
+import 'fake_auth_service.dart';
+
+const _password = 'long password';
+
+/// The app with accounts, on a temporary folder and a fake API.
+class _App {
+  _App(this.tester, this.root, this.prefs);
+
+  final WidgetTester tester;
+  final Directory root;
+  final SharedPreferences prefs;
+  final auth = FakeAuthService();
+  final requests = <http.Request>[];
+
+  /// What the API does with the next requests.
+  http.Response? Function(http.Request)? answer;
+  var notify = true;
+
+  late final files = LibraryFiles(
+    factory: databaseFactoryFfiNoIsolate,
+    databasesDir: root.path,
+    documentsDir: root.path,
+    prefs: prefs,
+  );
+
+  late final session = SessionController(
+    auth: auth,
+    accountApi: AccountApi(ApiClient(
+      Uri.parse('https://api.example'),
+      MockClient((request) async {
+        requests.add(request);
+        final custom = answer?.call(request);
+        if (custom != null) return custom;
+        if (request.method == 'PATCH') {
+          notify = (jsonDecode(request.body) as Map)['notifyByEmail'] as bool;
+        }
+        if (request.method == 'DELETE') return http.Response('{"deleted":true}', 200);
+        return http.Response(
+            jsonEncode({
+              'notifyByEmail': notify,
+              'acceptedTermsVersion': null,
+              'pendingCount': 0,
+              'approvedCount': 0,
+              'submittedToday': 0,
+              'banned': false,
+              'isAdmin': false,
+              'limits': {'pending': 20, 'perDay': 10},
+            }),
+            200);
+      }),
+      FakeTokens(),
+      sleeper: (_) async {},
+    )),
+    files: files,
+    prefs: prefs,
+  );
+
+  /// Lets file and database work finish between frames.
+  Future<void> settle() async {
+    for (var i = 0; i < 12; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> tap(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pump();
+    await tester.tap(finder);
+    await settle();
+  }
+
+  Future<void> type(String label, String text) async {
+    await tester.enterText(find.widgetWithText(TextField, label), text);
+  }
+
+  Future<void> signIn(String email, [String password = _password]) async {
+    await type('Email', email);
+    await type('Password', password);
+    await tap(find.widgetWithText(FilledButton, 'Sign in'));
+  }
+
+  Future<void> addCoffee(String name) async {
+    final state = session.state as SignedIn;
+    await tester.runAsync(() async {
+      final id = await state.library.saveCoffee(Coffee(name: name));
+      // With a bag, so the first screen (At home) shows it.
+      await state.library.savePurchase(Purchase(coffeeId: id));
+    });
+    await settle();
+  }
+
+  Future<void> openAccount() async {
+    await tap(find.text('You'));
+    await tap(find.text((session.state as SignedIn).account.email));
+  }
+}
+
+Future<_App> _start(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(500, 1400));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  sqfliteFfiInit();
+  final root = Directory.systemTemp.createTempSync('remembrew_session_');
+  final app = _App(tester, root, prefs);
+  addTearDown(() async {
+    await tester.runAsync(() async {
+      final state = app.session.state;
+      if (state is SignedIn) await state.library.close();
+      app.session.dispose();
+      try {
+        root.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows may still hold a file for a moment.
+      }
+    });
+  });
+  app.session.start();
+  await tester.pumpWidget(SessionGate(session: app.session));
+  await app.settle();
+  return app;
+}
+
+void main() {
+  testWidgets('without a session there is only Welcome, with no API calls',
+      (tester) async {
+    final app = await _start(tester);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text('You'), findsNothing);
+    expect(app.requests, isEmpty);
+  });
+
+  testWidgets('creating an account checks the password first', (tester) async {
+    final app = await _start(tester);
+    await app.tap(find.text('New here? Create an account'));
+
+    await app.tap(find.widgetWithText(FilledButton, 'Create account'));
+    expect(find.text('Type your email and password.'), findsOneWidget);
+
+    await app.type('Email', 'ana@example.com');
+    await app.type('Password', 'short');
+    await app.type('Repeat password', 'short');
+    await app.tap(find.widgetWithText(FilledButton, 'Create account'));
+    expect(find.text(AuthProblem.weakPassword.message), findsOneWidget);
+
+    await app.type('Password', _password);
+    await app.tap(find.widgetWithText(FilledButton, 'Create account'));
+    expect(find.text("The passwords don't match."), findsOneWidget);
+    expect(app.auth.calls, isEmpty);
+
+    await app.type('Repeat password', _password);
+    await app.tap(find.widgetWithText(FilledButton, 'Create account'));
+    expect(find.text('Your coffee shelf is empty'), findsOneWidget);
+    expect(app.requests, isEmpty);
+  });
+
+  testWidgets('a wrong password says so and stays on Welcome', (tester) async {
+    final app = await _start(tester);
+    app.auth.addUser('ana@example.com', _password);
+    await app.signIn('ana@example.com', 'wrong password');
+    expect(find.text(AuthProblem.wrongCredentials.message), findsOneWidget);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+  });
+
+  testWidgets('forgot password always answers the same', (tester) async {
+    final app = await _start(tester);
+    await app.tap(find.text('Forgot password?'));
+    expect(find.text('Type your email first.'), findsOneWidget);
+
+    app.auth.addUser('ana@example.com', _password);
+    for (final email in ['ana@example.com', 'nobody@example.com']) {
+      await app.type('Email', email);
+      await app.tap(find.text('Forgot password?'));
+      expect(find.text(WelcomeScreen.resetSent), findsOneWidget);
+    }
+  });
+
+  testWidgets('each account sees only its own library; signing out keeps it',
+      (tester) async {
+    final app = await _start(tester);
+    app.auth.addUser('ana@example.com', _password);
+    app.auth.addUser('bob@example.com', _password);
+
+    await app.signIn('ana@example.com');
+    await app.addCoffee('Ana coffee');
+    expect(find.text('Ana coffee'), findsOneWidget);
+
+    await app.tap(find.text('You'));
+    await app.tap(find.byTooltip('Settings'));
+    await app.tap(find.widgetWithText(OutlinedButton, 'Sign out'));
+    await app.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text(AuthProblem.accountGone.message), findsNothing);
+
+    await app.signIn('bob@example.com');
+    expect(find.text('Your coffee shelf is empty'), findsOneWidget);
+    expect(find.text('Ana coffee'), findsNothing);
+
+    await tester.runAsync(app.session.signOut);
+    await app.settle();
+    await app.signIn('ana@example.com');
+    expect(find.text('Ana coffee'), findsOneWidget);
+  });
+
+  testWidgets('Google on an email with a password links it instead of a new library',
+      (tester) async {
+    final app = await _start(tester);
+    final ana = app.auth.addUser('ana@example.com', _password);
+    app.auth.googleEmail = 'ana@example.com';
+
+    await app.tap(find.text('Continue with Google'));
+    expect(find.text(AuthProblem.linkNeeded.message), findsOneWidget);
+
+    await app.signIn('ana@example.com');
+    expect(ana.providers, {'password', 'google.com'});
+    expect((app.session.state as SignedIn).account.uid, ana.uid);
+    expect(app.auth.users, hasLength(1));
+  });
+
+  testWidgets('a cancelled Google sign-in says nothing', (tester) async {
+    final app = await _start(tester);
+    app.auth.fail = AuthProblem.cancelled;
+    await app.tap(find.text('Continue with Google'));
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text(AuthProblem.unknown.message), findsNothing);
+
+    await app.tap(find.text('Continue with Google'));
+    expect(find.text('Your coffee shelf is empty'), findsOneWidget);
+  });
+
+  testWidgets('Account verifies the email and changes the email notices',
+      (tester) async {
+    final app = await _start(tester);
+    final ana = app.auth.addUser('ana@example.com', _password);
+    await app.signIn('ana@example.com');
+    await app.openAccount();
+    expect(app.requests.map((r) => r.method), ['GET']);
+    expect(find.text('Email not verified'), findsOneWidget);
+
+    await app.tap(find.text('Resend'));
+    expect(app.auth.calls, contains('sendVerification'));
+    await app.tap(find.text("I've verified it"));
+    expect(find.textContaining('Not verified yet'), findsOneWidget);
+    ana.verified = true;
+    await app.tap(find.text("I've verified it"));
+    expect(find.text('Email verified'), findsOneWidget);
+
+    await app.tap(find.text('Email notices'));
+    expect(app.notify, isFalse);
+    expect(app.requests.map((r) => r.method), ['GET', 'PATCH']);
+
+    app.answer = (_) => throw const SocketException('down');
+    await app.tap(find.text('Email notices'));
+    expect(find.text('Not available offline'), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isFalse);
+  });
+
+  testWidgets('Account without a connection still opens', (tester) async {
+    final app = await _start(tester);
+    app.auth.addUser('ana@example.com', _password);
+    app.answer = (_) => throw const SocketException('down');
+    await app.signIn('ana@example.com');
+    await app.openAccount();
+    expect(find.text('Not available offline'), findsOneWidget);
+  });
+
+  testWidgets('changing the password asks for the current one', (tester) async {
+    final app = await _start(tester);
+    final ana = app.auth.addUser('ana@example.com', _password);
+    await app.signIn('ana@example.com');
+    await app.openAccount();
+
+    await app.tap(find.text('Change password'));
+    await app.tap(find.text('Continue'));
+    expect(find.text('Type your password.'), findsOneWidget);
+    await app.type('Current password', _password);
+    await app.type('New password', 'short');
+    await app.tap(find.text('Continue'));
+    expect(find.text(AuthProblem.weakPassword.message), findsOneWidget);
+    await app.type('New password', 'another password');
+    await app.tap(find.text('Continue'));
+    expect(find.text("The new passwords don't match."), findsOneWidget);
+    await app.type('Repeat new password', 'another password');
+    await app.tap(find.text('Continue'));
+    expect(ana.password, 'another password');
+    expect(find.text('Password changed.'), findsOneWidget);
+  });
+
+  /// Signs in as Ana with one coffee and gets to the last delete step.
+  Future<void> deleteAna(_App app) async {
+    await app.openAccount();
+    await app.tap(find.text('Delete account'));
+    await app.tap(find.widgetWithText(FilledButton, 'Delete account'));
+  }
+
+  testWidgets('deleting the account removes only its library', (tester) async {
+    final app = await _start(tester);
+    final ana = app.auth.addUser('ana@example.com', _password);
+    final bob = app.auth.addUser('bob@example.com', _password);
+    await app.signIn('bob@example.com');
+    await tester.runAsync(app.session.signOut);
+    await app.settle();
+    await app.signIn('ana@example.com');
+    await app.addCoffee('Ana coffee');
+
+    await deleteAna(app);
+    await app.type('Password', 'wrong password');
+    await app.tap(find.text('Continue'));
+    expect(find.text(AuthProblem.wrongCredentials.message), findsOneWidget);
+    expect(app.requests.where((r) => r.method == 'DELETE'), isEmpty);
+
+    await app.tap(find.text('Delete account'));
+    await app.tap(find.widgetWithText(FilledButton, 'Delete account'));
+    await app.type('Password', _password);
+    await app.tap(find.text('Continue'));
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text('Account deleted.'), findsOneWidget);
+    expect(File(app.files.databasePath(ana.uid)).existsSync(), isFalse);
+    expect(File(app.files.databasePath(bob.uid)).existsSync(), isTrue);
+  });
+
+  testWidgets('if the API cannot delete it, nothing is removed', (tester) async {
+    final app = await _start(tester);
+    final ana = app.auth.addUser('ana@example.com', _password);
+    await app.signIn('ana@example.com');
+    await app.addCoffee('Ana coffee');
+    app.answer = (r) => r.method == 'DELETE' ? throw const SocketException('down') : null;
+
+    await deleteAna(app);
+    await app.type('Password', _password);
+    await app.tap(find.text('Continue'));
+    expect(find.textContaining('Nothing was removed'), findsOneWidget);
+    expect(app.session.state, isA<SignedIn>());
+    expect(File(app.files.databasePath(ana.uid)).existsSync(), isTrue);
+  });
+
+  testWidgets('a Google account confirms with Google to be deleted', (tester) async {
+    final app = await _start(tester);
+    await app.tap(find.text('Continue with Google'));
+    await deleteAna(app);
+    expect(app.auth.calls, contains('reauthenticateWithGoogle'));
+    expect(find.text('Account deleted.'), findsOneWidget);
+  });
+
+  testWidgets('an account removed elsewhere signs out once, keeping its files',
+      (tester) async {
+    final app = await _start(tester);
+    final ana = app.auth.addUser('ana@example.com', _password);
+    await app.signIn('ana@example.com');
+
+    app.auth.gone = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await app.settle();
+    expect(find.text(AuthProblem.accountGone.message), findsOneWidget);
+    expect(File(app.files.databasePath(ana.uid)).existsSync(), isTrue);
+  });
+
+  testWidgets('a session the API rejects signs out too', (tester) async {
+    final app = await _start(tester);
+    app.auth.addUser('ana@example.com', _password);
+    app.answer = (_) => http.Response('', 401);
+    await app.signIn('ana@example.com');
+    await app.openAccount();
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text(AuthProblem.accountGone.message), findsOneWidget);
+  });
+
+  testWidgets('a library that cannot be opened says so', (tester) async {
+    final app = await _start(tester);
+    final ana = app.auth.addUser('ana@example.com', _password);
+    Directory(app.files.databasePath(ana.uid)).createSync();
+    await app.signIn('ana@example.com');
+    expect(find.textContaining("Couldn't open your library"), findsOneWidget);
+    await app.tap(find.text('Sign out'));
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+  });
+}

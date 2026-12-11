@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/api/account_api.dart';
+import '../data/auth/auth_service.dart';
 import '../data/backup_service.dart';
 import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
@@ -11,6 +13,7 @@ import '../domain/coffee_filter.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
 import '../domain/models.dart';
+import 'session.dart';
 
 /// Overridden in main() once the database is open.
 final repositoryProvider = Provider<CoffeeRepository>(
@@ -73,28 +76,33 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   SharedPreferences get _prefs => ref.read(sharedPrefsProvider);
 
+  /// Each account has its own copy of the settings about its library; the
+  /// theme belongs to the phone.
+  String _key = '';
+
   @override
   AppSettings build() {
+    _key = ref.watch(accountProvider.select(accountSettingsPrefix));
     final p = ref.watch(sharedPrefsProvider);
     return AppSettings(
       themeMode: ThemeMode.values.firstWhere(
         (m) => m.name == p.getString(_theme),
         orElse: () => ThemeMode.system,
       ),
-      currency: p.getString(_currency) ?? 'EUR',
-      freshness: p.getBool(freshnessKey) ?? false,
-      freshnessNotifications: p.getBool(freshnessNotificationsKey) ?? false,
+      currency: p.getString('$_key$_currency') ?? 'EUR',
+      freshness: p.getBool('$_key$freshnessKey') ?? false,
+      freshnessNotifications: p.getBool('$_key$freshnessNotificationsKey') ?? false,
     );
   }
 
   Future<void> setFreshness(bool v) async {
-    await _prefs.setBool(freshnessKey, v);
-    if (!v) await _prefs.setBool(freshnessNotificationsKey, false);
+    await _prefs.setBool('$_key$freshnessKey', v);
+    if (!v) await _prefs.setBool('$_key$freshnessNotificationsKey', false);
     state = state.copyWith(freshness: v, freshnessNotifications: v ? null : false);
   }
 
   Future<void> setFreshnessNotifications(bool v) async {
-    await _prefs.setBool(freshnessNotificationsKey, v);
+    await _prefs.setBool('$_key$freshnessNotificationsKey', v);
     state = state.copyWith(freshnessNotifications: v);
   }
 
@@ -104,7 +112,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 
   Future<void> setCurrency(String v) async {
-    await _prefs.setString(_currency, v);
+    await _prefs.setString('$_key$_currency', v);
     state = state.copyWith(currency: v);
   }
 }
@@ -114,9 +122,29 @@ final settingsProvider =
 
 // ------------------------------------------------------------------ account
 
-/// Who the library belongs to. Always [LocalAccount] until the Coffee DB
-/// brings accounts.
+/// Who the library belongs to: [LocalAccount] in builds without a backend,
+/// else the signed-in account (overridden by the session).
 final accountProvider = Provider<Account>((ref) => const LocalAccount());
+
+/// The prefix of the settings keys of [account].
+String accountSettingsPrefix(Account account) => switch (account) {
+      LocalAccount() => '',
+      SignedInAccount(:final uid) => '$uid.',
+    };
+
+// The next three only exist while signed in; the session overrides them.
+
+final sessionProvider = Provider<SessionController>(
+  (ref) => throw UnimplementedError('sessionProvider not overridden'),
+);
+
+final authServiceProvider = Provider<AuthService>(
+  (ref) => throw UnimplementedError('authServiceProvider not overridden'),
+);
+
+final accountApiProvider = Provider<AccountApi>(
+  (ref) => throw UnimplementedError('accountApiProvider not overridden'),
+);
 
 // -------------------------------------------------------------- remote APIs
 
@@ -245,8 +273,13 @@ class RecentSearchesNotifier extends Notifier<List<String>> {
 
   SharedPreferences get _prefs => ref.read(sharedPrefsProvider);
 
+  String _key = key;
+
   @override
-  List<String> build() => ref.watch(sharedPrefsProvider).getStringList(key) ?? const [];
+  List<String> build() {
+    _key = '${ref.watch(accountProvider.select(accountSettingsPrefix))}$key';
+    return ref.watch(sharedPrefsProvider).getStringList(_key) ?? const [];
+  }
 
   Future<void> add(String query) async {
     final q = query.trim();
@@ -256,18 +289,18 @@ class RecentSearchesNotifier extends Notifier<List<String>> {
       ...state.where((s) => s.toLowerCase() != q.toLowerCase()),
     ].take(max).toList();
     state = next;
-    await _prefs.setStringList(key, next);
+    await _prefs.setStringList(_key, next);
   }
 
   Future<void> remove(String query) async {
     final next = state.where((s) => s != query).toList();
     state = next;
-    await _prefs.setStringList(key, next);
+    await _prefs.setStringList(_key, next);
   }
 
   Future<void> clear() async {
     state = const [];
-    await _prefs.remove(key);
+    await _prefs.remove(_key);
   }
 }
 
