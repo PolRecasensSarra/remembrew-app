@@ -72,7 +72,6 @@ class AuthField extends StatefulWidget {
     this.onSubmitted,
     this.onChanged,
     this.trailingLabel,
-    this.labelRowHeight,
   });
 
   final String label;
@@ -91,9 +90,6 @@ class AuthField extends StatefulWidget {
 
   /// Shown at the right of the label ("Forgot password?").
   final Widget? trailingLabel;
-
-  /// Makes the label row this tall (so two screens space their fields alike).
-  final double? labelRowHeight;
 
   @override
   State<AuthField> createState() => _AuthFieldState();
@@ -117,17 +113,14 @@ class _AuthFieldState extends State<AuthField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(minHeight: widget.labelRowHeight ?? 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [label, if (widget.trailingLabel != null) widget.trailingLabel!],
-            ),
+        if (widget.trailingLabel == null)
+          label
+        else
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [label, widget.trailingLabel!],
           ),
-        ),
         const SizedBox(height: 6),
         TextField(
           key: widget.fieldKey,

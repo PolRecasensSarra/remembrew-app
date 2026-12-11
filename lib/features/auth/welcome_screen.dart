@@ -170,12 +170,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   if (_emailError != null) setState(() => _emailError = null);
                 },
               ),
-              // The label row is 48 px tall in both modes (room for the
-              // «Forgot password?» link), so the gap is the same.
-              const SizedBox(height: 2),
+              const SizedBox(height: 16),
               AuthField(
                 label: 'Password',
-                labelRowHeight: 48,
                 fieldKey: const ValueKey('Password'),
                 controller: _password,
                 enabled: enabled,
@@ -189,19 +186,21 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 ],
                 onSubmitted: (_) => _submit(),
                 onChanged: (_) => setState(() => _passwordError = null),
-                trailingLabel: _creating
-                    ? null
-                    : TextButton(
-                        onPressed: enabled ? _forgot : null,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          textStyle: const TextStyle(fontSize: 14),
-                        ),
-                        child: const Text('Forgot password?'),
-                      ),
               ),
-              if (_creating) ...[
+              if (!_creating)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: enabled ? _forgot : null,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      textStyle: const TextStyle(fontSize: 14),
+                    ),
+                    child: const Text('Forgot password?'),
+                  ),
+                )
+              else ...[
                 const SizedBox(height: 8),
                 Row(
                   children: [
