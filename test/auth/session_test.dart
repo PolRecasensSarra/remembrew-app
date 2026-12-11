@@ -11,6 +11,7 @@ import 'package:remembrew/data/api/api_client.dart';
 import 'package:remembrew/data/auth/auth_service.dart';
 import 'package:remembrew/data/library_files.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/features/auth/google_logo.dart';
 import 'package:remembrew/features/auth/session_gate.dart';
 import 'package:remembrew/features/auth/welcome_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -150,6 +151,7 @@ void main() {
     expect(find.byType(WelcomeScreen), findsOneWidget);
     // The app's own icon, not a generic cup.
     expect(find.byType(Image), findsOneWidget);
+    expect(find.byType(GoogleLogo), findsOneWidget);
     expect(find.byIcon(Icons.coffee), findsNothing);
     expect(find.text('You'), findsNothing);
     expect(app.requests, isEmpty);

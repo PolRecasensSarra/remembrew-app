@@ -55,6 +55,7 @@ dependencies:
   firebase_auth: ^7.0.1
   firebase_app_check: ^0.5.1
   google_sign_in: ^7.2.0
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   flutter_test:

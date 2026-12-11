@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/auth/auth_service.dart';
+import 'google_logo.dart';
 
 /// The only screen without a session: sign in or create an account.
 class WelcomeScreen extends StatefulWidget {
@@ -226,11 +227,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         ],
                       ),
                     ),
-                    OutlinedButton(
+                    OutlinedButton.icon(
                       onPressed: _busy
                           ? null
                           : () => _run(widget.auth.signInWithGoogle),
-                      child: const Text('Continue with Google'),
+                      icon: const GoogleLogo(),
+                      label: const Text('Continue with Google'),
                     ),
                     const SizedBox(height: 24),
                     Wrap(
