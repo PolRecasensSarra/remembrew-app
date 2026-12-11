@@ -338,6 +338,88 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('formats: edit one, add one, remove one, then save', (tester) async {
+      late int id;
+      final repo = await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(
+          name: 'Kiambu',
+          packages: [CoffeePackage(barcode: '8412345678901')],
+        ));
+      });
+      appRouter.push('/coffee/$id/edit');
+      await _settle(tester);
+      // Barcode and Form are replaced by the list of formats.
+      expect(find.text('Formats'), findsOneWidget);
+      expect(find.text('Whole bean'), findsOneWidget);
+      expect(find.text('8412345678901'), findsOneWidget);
+
+      // Edit the only format: no Remove, since a coffee keeps one.
+      await tester.tap(find.byKey(const ValueKey('format-row-0')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('remove-format')), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('format-weight')), '250');
+      await tester.tap(find.byKey(const ValueKey('format-done')));
+      await _settle(tester);
+      expect(find.text('Whole bean · 250 g'), findsOneWidget);
+
+      // Add a second one: ground, 1 kg, no barcode.
+      await tester.ensureVisible(find.byKey(const ValueKey('add-format')));
+      await tester.tap(find.byKey(const ValueKey('add-format')));
+      await _settle(tester);
+      await tester.tap(find.descendant(
+          of: find.byType(SegmentedButton<CoffeeForm>), matching: find.text('Ground')).last);
+      await tester.enterText(find.byKey(const ValueKey('format-weight')), '1000');
+      await tester.tap(find.byKey(const ValueKey('format-done')));
+      await _settle(tester);
+      expect(find.text('Ground · 1 kg'), findsOneWidget);
+      expect(find.text('No barcode'), findsOneWidget);
+
+      // A weight out of range is refused.
+      await tester.tap(find.byKey(const ValueKey('format-row-1')));
+      await _settle(tester);
+      await tester.enterText(find.byKey(const ValueKey('format-weight')), '0');
+      await tester.tap(find.byKey(const ValueKey('format-done')));
+      await _settle(tester);
+      expect(find.text('1 to 100000 g'), findsOneWidget);
+      // With two formats, one can be removed.
+      await tester.tap(find.byKey(const ValueKey('remove-format')));
+      await _settle(tester);
+      expect(find.text('Ground · 1 kg'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('add-format')));
+      await _settle(tester);
+      await tester.enterText(find.byKey(const ValueKey('format-barcode')), ' 5000000000017 ');
+      await tester.tap(find.byKey(const ValueKey('format-done')));
+      await _settle(tester);
+
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      final saved = await tester.runAsync(() => repo.getCoffee(id));
+      expect(saved!.packages.map((p) => (p.form, p.weightG, p.barcode)), [
+        (CoffeeForm.wholeBean, 250, '8412345678901'),
+        (CoffeeForm.wholeBean, null, '5000000000017'),
+      ]);
+    });
+
+    testWidgets('the sheet shows one line per format in Details', (tester) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Two bags', packages: [
+          CoffeePackage(weightG: 250, barcode: '8412345678901'),
+          CoffeePackage(form: CoffeeForm.ground, weightG: 1000),
+        ]));
+      });
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-format-1')), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Whole bean · 250 g'), findsOneWidget);
+      expect(find.text('Format · 8412345678901'), findsOneWidget);
+      expect(find.text('Ground · 1 kg'), findsOneWidget);
+      expect(find.text('Format'), findsOneWidget);
+      expect(find.text('Barcode'), findsNothing);
+    });
+
     Finder fieldWith(String text) =>
         find.byWidgetPredicate((w) => w is TextField && w.controller?.text == text);
     Finder componentRow(String text) => find.descendant(
@@ -786,10 +868,12 @@ void main() {
       for (final chip in ['100% Arabica', 'Decaf', 'Would buy again']) {
         expect(find.text(chip), findsOneWidget, reason: chip);
       }
-      // Grade, form and composition move to Details, in one line.
-      expect(find.text('Whole bean'), findsNothing);
+      // Grade and composition move to Details, in one line; the form goes
+      // on its format line.
       expect(find.text('Single origin'), findsNothing);
-      expect(find.text('Specialty · Whole bean · Single origin'), findsOneWidget);
+      expect(find.text('Specialty · Single origin'), findsOneWidget);
+      expect(find.text('Whole bean'), findsOneWidget);
+      expect(find.text('Format'), findsOneWidget);
       expect(find.text('Blend'), findsNothing);
     });
 
@@ -812,7 +896,7 @@ void main() {
       await _settle(tester);
       expect(find.text('70% Arabica'), findsOneWidget);
       expect(find.text('Blend'), findsOneWidget);
-      expect(find.text('Commercial · Whole bean · Blend'), findsOneWidget);
+      expect(find.text('Commercial · Blend'), findsOneWidget);
     });
 
     testWidgets('origin, then what it is for, then the roast level', (tester) async {
@@ -1159,8 +1243,8 @@ void main() {
         expect(find.text(text), findsNothing, reason: text);
       }
       final scroll = find.byType(Scrollable).first;
-      await tester.scrollUntilVisible(find.text('8412345678905'), 200, scrollable: scroll);
-      expect(find.text('8412345678905'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Format · 8412345678905'), 200, scrollable: scroll);
+      expect(find.text('Format · 8412345678905'), findsOneWidget);
       expect(find.text('Open in my library'), findsNothing);
     });
 

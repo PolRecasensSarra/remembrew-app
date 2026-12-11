@@ -16,6 +16,7 @@ import '../../domain/models.dart';
 import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
 import 'form_widgets.dart';
+import 'format_fields.dart';
 import 'origin_fields.dart';
 import 'tile_pickers.dart';
 
@@ -37,7 +38,6 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   // Text fields
   final _name = TextEditingController();
   final _roaster = TextEditingController();
-  final _barcode = TextEditingController();
   final _sca = TextEditingController();
   final _arabica = TextEditingController();
   final _aromaNotes = TextEditingController();
@@ -79,7 +79,6 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     String s(Object? v) => v?.toString() ?? '';
     _name.text = c.name;
     _roaster.text = s(c.roaster);
-    _barcode.text = s(c.packages.first.barcode);
     _sca.text = c.scaScore == null ? '' : c.scaScore!.toString();
     _arabica.text = s(c.arabicaPercent);
     _aromaNotes.text = s(c.aromaNotes);
@@ -111,7 +110,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       [for (final o in c.origins) o.countryCode],
       for (final p in [..._parts, _loose]) p.snapshot,
       for (final t in [
-        _name, _roaster, _barcode, _sca,
+        _name, _roaster, _sca,
         _arabica, _aromaNotes, _flavorNotes, _personal,
       ])
         t.text,
@@ -121,7 +120,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   @override
   void dispose() {
     for (final c in [
-      _name, _roaster, _barcode, _sca,
+      _name, _roaster, _sca,
       _arabica, _aromaNotes, _flavorNotes, _personal,
     ]) {
       c.dispose();
@@ -226,7 +225,6 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       ..aromaNotes = _text(_aromaNotes)
       ..flavorNotes = _text(_flavorNotes)
       ..personalNotes = _text(_personal);
-    c.packages.first.barcode = _text(_barcode);
     if (c.origins.isEmpty) {
       // Details without a country are kept on a component without one.
       if (_loose.hasContent) {
@@ -516,26 +514,10 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                 child: SuggestField(controller: _roaster, suggestions: roasters, label: ''),
               ),
               Labeled(
-                label: 'Barcode',
-                child: TextField(
-                  controller: _barcode,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.qr_code_2)),
-                ),
-              ),
-              Labeled(
-                label: 'Form',
-                child: SegmentedButton<CoffeeForm>(
-                  segments: [
-                    for (final f in CoffeeForm.values)
-                      ButtonSegment(
-                          value: f,
-                          label: Text(f.label),
-                          icon: Icon(f == CoffeeForm.ground ? Icons.grain : Icons.coffee)),
-                  ],
-                  selected: {c.packages.first.form},
-                  onSelectionChanged: (s) =>
-                      setState(() => c.packages.first.form = s.first),
+                label: 'Formats',
+                child: FormatsField(
+                  packages: c.packages,
+                  onChanged: (v) => setState(() => c.packages = v),
                 ),
               ),
             ]),
