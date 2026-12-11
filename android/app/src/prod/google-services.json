@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "887961926994",
+    "project_id": "remembrew-prod",
+    "storage_bucket": "remembrew-prod.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:887961926994:android:25e5c0c046067522ccce8b",
+        "android_client_info": {
+          "package_name": "com.polrecasens.remembrew"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "887961926994-1lti9sb9tjhnjohiq4j1s1nt9gu2i10l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.polrecasens.remembrew",
+            "certificate_hash": "9e537e04cbd0bf540eb23f962dac9dd21cf7b635"
+          }
+        },
+        {
+          "client_id": "887961926994-c2aff0hhl4io6fugjkqadq3l7eon7ttt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCU-_115EGXmTNXHXY-GLC3qle_9kiWBxA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "887961926994-c2aff0hhl4io6fugjkqadq3l7eon7ttt.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -46,10 +46,21 @@ Requirements: Flutter 3.38+ (Dart 3.10+), Android SDK, a device or emulator with
 
 ```bash
 flutter pub get
-flutter run            # on a connected Android device
-flutter test           # unit and widget tests
-flutter build apk      # release APK in build/app/outputs/flutter-apk/
+flutter run --flavor dev --dart-define-from-file=env/dev.json  # on a connected Android device
+flutter test                                                  # unit and widget tests
+flutter build apk --flavor prod                               # release APK in build/app/outputs/flutter-apk/
 ```
+
+### Flavors and Firebase
+
+Android builds need a flavor:
+
+| Flavor | Package | Backend | App Check |
+| --- | --- | --- | --- |
+| `dev` | `com.polrecasens.remembrew.dev` (installs next to the real app) | `remembrew-dev` | debug token |
+| `prod` | `com.polrecasens.remembrew` | `remembrew-prod` | Play Integrity (only passes once installed from Google Play) |
+
+For `dev`, copy `env/dev.example.json` to `env/dev.json` (gitignored), put in a UUID of your own and register it in Firebase → App Check → Apps → the `.dev` app → *Manage debug tokens*. The `google-services.json` files under `android/app/src/<flavor>/` are public configuration and are committed. Builds without a flavor (tests, the Windows preview) use no Firebase.
 
 ## CI and releases
 
