@@ -2,11 +2,14 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'core/env.dart';
+import 'core/firebase_bootstrap.dart';
 import 'core/providers.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
@@ -16,6 +19,7 @@ import 'data/freshness_notifications.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await startFirebase(AppEnv.fromFlavor(appFlavor));
   // sqflite only has a native factory on Android/iOS. Desktop (Windows, Linux,
   // macOS) needs the FFI-backed one, or the first database call throws
   // "databaseFactory not initialized".

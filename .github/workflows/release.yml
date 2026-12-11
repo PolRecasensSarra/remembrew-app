@@ -77,13 +77,13 @@ jobs:
 
       - name: Build APK and App Bundle
         run: |
-          flutter build apk --release \
+          flutter build apk --release --flavor prod \
             --build-name=${{ steps.version.outputs.name }} --build-number=${{ github.run_number }}
-          flutter build appbundle --release \
+          flutter build appbundle --release --flavor prod \
             --build-name=${{ steps.version.outputs.name }} --build-number=${{ github.run_number }}
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/remembrew-${GITHUB_REF_NAME}.apk"
-          cp build/app/outputs/bundle/release/app-release.aab "dist/remembrew-${GITHUB_REF_NAME}.aab"
+          cp build/app/outputs/flutter-apk/app-prod-release.apk "dist/remembrew-${GITHUB_REF_NAME}.apk"
+          cp build/app/outputs/bundle/prodRelease/app-prod-release.aab "dist/remembrew-${GITHUB_REF_NAME}.aab"
 
       - name: Remove signing key
         if: always()

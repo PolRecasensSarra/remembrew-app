@@ -50,6 +50,9 @@ app.*.map.json
 key.properties
 .env
 *.env
+# Local build settings (the App Check debug token); see env/dev.example.json.
+env/*.json
+!env/dev.example.json
 
 # Local tooling
 .claude/settings.local.json

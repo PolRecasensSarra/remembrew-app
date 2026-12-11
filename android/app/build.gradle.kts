@@ -5,6 +5,8 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    // Reads src/<flavor>/google-services.json.
+    id("com.google.gms.google-services")
 }
 
 // Release signing: android/key.properties (gitignored) points at the upload
@@ -28,10 +30,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         applicationId = "com.polrecasens.remembrew"
         // You can update the following values to match your application needs.
@@ -40,6 +38,21 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // Each flavor talks to its own Firebase project and API (lib/core/env.dart).
+    // `dev` installs next to the real app.
+    flavorDimensions += "env"
+    productFlavors {
+        create("dev") {
+            dimension = "env"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "Remembrew Dev")
+        }
+        create("prod") {
+            dimension = "env"
+            resValue("string", "app_name", "Remembrew")
+        }
     }
 
     signingConfigs {
@@ -57,6 +70,12 @@ android {
         release {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
