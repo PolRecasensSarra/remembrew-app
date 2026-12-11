@@ -12,6 +12,7 @@ import 'package:remembrew/data/auth/auth_service.dart';
 import 'package:remembrew/data/library_files.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/auth/google_logo.dart';
+import 'package:remembrew/features/auth/reset_password_screen.dart';
 import 'package:remembrew/features/auth/session_gate.dart';
 import 'package:remembrew/features/auth/welcome_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -159,23 +160,20 @@ void main() {
 
   testWidgets('creating an account checks the password first', (tester) async {
     final app = await _start(tester);
-    await app.tap(find.text('Create an account'));
+    await app.tap(find.textContaining('Create an account'));
+    expect(find.text('Repeat password'), findsNothing);
 
     await app.tap(find.widgetWithText(FilledButton, 'Create account'));
-    expect(find.text('Type your email and password.'), findsOneWidget);
+    expect(find.text('Type your email.'), findsOneWidget);
+    expect(find.text('Type your password.'), findsOneWidget);
 
     await app.type('Email', 'ana@example.com');
     await app.type('Password', 'short');
-    await app.type('Repeat password', 'short');
     await app.tap(find.widgetWithText(FilledButton, 'Create account'));
     expect(find.text(AuthProblem.weakPassword.message), findsOneWidget);
-
-    await app.type('Password', _password);
-    await app.tap(find.widgetWithText(FilledButton, 'Create account'));
-    expect(find.text("The passwords don't match."), findsOneWidget);
     expect(app.auth.calls, isEmpty);
 
-    await app.type('Repeat password', _password);
+    await app.type('Password', _password);
     await app.tap(find.widgetWithText(FilledButton, 'Create account'));
     expect(find.text('Your coffee shelf is empty'), findsOneWidget);
     expect(app.requests, isEmpty);
@@ -191,14 +189,15 @@ void main() {
 
   testWidgets('forgot password always answers the same', (tester) async {
     final app = await _start(tester);
-    await app.tap(find.text('Forgot password?'));
-    expect(find.text('Type your email first.'), findsOneWidget);
-
     app.auth.addUser('ana@example.com', _password);
     for (final email in ['ana@example.com', 'nobody@example.com']) {
       await app.type('Email', email);
       await app.tap(find.text('Forgot password?'));
-      expect(find.text(WelcomeScreen.resetSent), findsOneWidget);
+      expect(find.text('Reset your password'), findsOneWidget);
+      await app.tap(find.text('Send reset link'));
+      expect(find.text(ResetPasswordScreen.sentMessage(email)), findsOneWidget);
+      await app.tap(find.text('Back to sign in'));
+      expect(find.byType(WelcomeScreen), findsOneWidget);
     }
   });
 
