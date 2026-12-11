@@ -38,10 +38,9 @@ class _CompareView extends ConsumerWidget {
   final CoffeeDetail a;
   final CoffeeDetail b;
 
-  static String? _origin(Coffee c) => c.origins.every((o) => o.countryCode == null)
+  static String? _origin(Coffee c) => c.origins.isEmpty
       ? null
       : c.origins
-          .where((o) => o.countryCode != null)
           .map((o) => '${countryByCode(o.countryCode)?.flag ?? ''} ${countryName(o.countryCode)}')
           .join(', ');
 
@@ -114,12 +113,8 @@ class _CompareView extends ConsumerWidget {
       textRow('Process', ca.processLabel, cb.processLabel),
       textRow('Variety', ca.varietiesLabel, cb.varietiesLabel),
       textRow('Producer', ca.producerLabel, cb.producerLabel),
-      textRow('Washing station', ca.washingStationLabel, cb.washingStationLabel),
-      textRow('Edition', ca.edition, cb.edition),
-      textRow('Importer', ca.importer, cb.importer),
       textRow('Species', ca.species?.label, cb.species?.label),
-      textRow('Formats', ca.packages.map((p) => p.label).join(' · '),
-          cb.packages.map((p) => p.label).join(' · ')),
+      textRow('Form', ca.form.label, cb.form.label),
       if (ca.roastLevel != null || cb.roastLevel != null)
         _Row(
           label: 'Roast',

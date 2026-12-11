@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/providers.dart';
-import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
 import '../../data/photo_storage.dart';
 import '../../data/remote/lookup_result.dart';
 import '../../domain/enums.dart';
@@ -17,7 +16,6 @@ import '../../domain/models.dart';
 import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
 import 'form_widgets.dart';
-import 'format_fields.dart';
 import 'origin_fields.dart';
 import 'tile_pickers.dart';
 
@@ -39,12 +37,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   // Text fields
   final _name = TextEditingController();
   final _roaster = TextEditingController();
-  final _edition = TextEditingController();
-  final _weight = TextEditingController();
   final _barcode = TextEditingController();
-  final _importer = TextEditingController();
-  final _description = TextEditingController();
-  final _productUrl = TextEditingController();
   final _sca = TextEditingController();
   final _arabica = TextEditingController();
   final _aromaNotes = TextEditingController();
@@ -86,11 +79,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     String s(Object? v) => v?.toString() ?? '';
     _name.text = c.name;
     _roaster.text = s(c.roaster);
-    _edition.text = s(c.edition);
-    _importer.text = s(c.importer);
-    _description.text = s(c.description);
-    _productUrl.text = s(c.productUrl);
-    _loadInline();
+    _barcode.text = s(c.packages.first.barcode);
     _sca.text = c.scaScore == null ? '' : c.scaScore!.toString();
     _arabica.text = s(c.arabicaPercent);
     _aromaNotes.text = s(c.aromaNotes);
@@ -109,22 +98,6 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
 
   String? _initial;
 
-  /// With one format its weight and barcode are edited in line; they are
-  /// written to the format when it matters ([_syncInline]).
-  void _loadInline() {
-    final p = _c!.packages.first;
-    _weight.text = p.weightG?.toString() ?? '';
-    _barcode.text = p.barcode ?? '';
-  }
-
-  void _syncInline() {
-    final c = _c!;
-    if (c.packages.length != 1) return;
-    c.packages.first
-      ..weightG = weightFrom(_weight)
-      ..barcode = _text(_barcode);
-  }
-
   /// Everything the user can change, to detect unsaved edits.
   String _snapshot() {
     final c = _c;
@@ -138,8 +111,8 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       [for (final o in c.origins) o.countryCode],
       for (final p in [..._parts, _loose]) p.snapshot,
       for (final t in [
-        _name, _roaster, _edition, _weight, _barcode, _importer, _description, _productUrl,
-        _sca, _arabica, _aromaNotes, _flavorNotes, _personal,
+        _name, _roaster, _barcode, _sca,
+        _arabica, _aromaNotes, _flavorNotes, _personal,
       ])
         t.text,
     ]);
@@ -148,8 +121,8 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   @override
   void dispose() {
     for (final c in [
-      _name, _roaster, _edition, _weight, _barcode, _importer, _description, _productUrl,
-      _sca, _arabica, _aromaNotes, _flavorNotes, _personal,
+      _name, _roaster, _barcode, _sca,
+      _arabica, _aromaNotes, _flavorNotes, _personal,
     ]) {
       c.dispose();
     }
@@ -248,17 +221,12 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     c
       ..name = _name.text.trim()
       ..roaster = _text(_roaster)
-      ..edition = _text(_edition)
-      ..importer = _text(_importer)
-      ..description = _text(_description)
-      ..productUrl = _text(_productUrl)
       ..scaScore = _double(_sca)
       ..arabicaPercent = _int(_arabica)
       ..aromaNotes = _text(_aromaNotes)
       ..flavorNotes = _text(_flavorNotes)
       ..personalNotes = _text(_personal);
-    _syncInline();
-    if (!c.isDecaf) c.decafMethod = null;
+    c.packages.first.barcode = _text(_barcode);
     if (c.origins.isEmpty) {
       // Details without a country are kept on a component without one.
       if (_loose.hasContent) {
@@ -380,83 +348,6 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     } else {
       setState(() {}); // the row shows what was typed in the sheet
     }
-  }
-
-  /// Edits [c].packages[i] in the format sheet and applies what it asks.
-  Future<void> _editFormat(Coffee c, int i) async {
-    final package = c.packages[i];
-    final result = await showFormatSheet(context,
-        package: package, canRemove: c.packages.length > 1);
-    if (!mounted) return;
-    if (result == FormatSheetResult.remove) {
-      setState(() {
-        c.packages.remove(package);
-        if (c.packages.length == 1) _loadInline();
-      });
-    } else {
-      setState(() {});
-    }
-  }
-
-  /// Adds a blank format and opens its sheet; closing the sheet without
-  /// "Done" drops it again.
-  Future<void> _addFormat(Coffee c) async {
-    _syncInline();
-    final package = CoffeePackage();
-    setState(() => c.packages.add(package));
-    final result = await showFormatSheet(context, package: package, canRemove: true);
-    if (!mounted) return;
-    setState(() {
-      if (result != FormatSheetResult.done) {
-        c.packages.remove(package);
-        if (c.packages.length == 1) _loadInline();
-      }
-    });
-  }
-
-  /// One format in line, or a row for each when there are several.
-  List<Widget> _formatFields(Coffee c) {
-    final many = c.packages.length > 1;
-    final full = c.packages.length >= CatalogLimits.packages;
-    if (!many) {
-      return [
-        FormatFields(
-          form: c.packages.first.form,
-          onFormChanged: (f) => setState(() => c.packages.first.form = f),
-          weight: _weight,
-          barcode: _barcode,
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: TextButton.icon(
-              onPressed: () => _addFormat(c),
-              icon: const Icon(Icons.add),
-              label: const Text('Add another format'),
-            ),
-          ),
-        ),
-      ];
-    }
-    return [
-      const FieldTitle('Formats'),
-      for (var i = 0; i < c.packages.length; i++)
-        FormatRow(
-          key: ObjectKey(c.packages[i]),
-          package: c.packages[i],
-          onTap: () => _editFormat(c, i),
-        ),
-      if (!full)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: OutlinedButton.icon(
-            onPressed: () => _addFormat(c),
-            icon: const Icon(Icons.add),
-            label: const Text('Add format'),
-          ),
-        ),
-    ];
   }
 
   List<Widget> _compositionFields(Coffee c, TextTheme t, ColorScheme scheme) {
@@ -625,34 +516,28 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                 child: SuggestField(controller: _roaster, suggestions: roasters, label: ''),
               ),
               Labeled(
-                label: 'Edition',
+                label: 'Barcode',
                 child: TextField(
-                  controller: _edition,
-                  textCapitalization: TextCapitalization.sentences,
-                  inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.edition)],
-                  decoration: const InputDecoration(hintText: 'Lot 23, Christmas 2026'),
+                  controller: _barcode,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.qr_code_2)),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  FilterChip(
-                    showCheckmark: false,
-                    avatar: const Icon(Icons.auto_awesome_outlined, size: 18),
-                    label: const Text('Limited edition'),
-                    selected: c.limitedEdition,
-                    onSelected: (v) => setState(() => c.limitedEdition = v),
-                  ),
-                  FilterChip(
-                    showCheckmark: false,
-                    avatar: const Icon(Icons.block, size: 18),
-                    label: const Text('No longer sold'),
-                    selected: c.discontinued,
-                    onSelected: (v) => setState(() => c.discontinued = v),
-                  ),
-                ]),
+              Labeled(
+                label: 'Form',
+                child: SegmentedButton<CoffeeForm>(
+                  segments: [
+                    for (final f in CoffeeForm.values)
+                      ButtonSegment(
+                          value: f,
+                          label: Text(f.label),
+                          icon: Icon(f == CoffeeForm.ground ? Icons.grain : Icons.coffee)),
+                  ],
+                  selected: {c.packages.first.form},
+                  onSelectionChanged: (s) =>
+                      setState(() => c.packages.first.form = s.first),
+                ),
               ),
-              ..._formatFields(c),
             ]),
 
             // ------------------------------------------------- in the cup
@@ -740,31 +625,12 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                   ),
                 ),
               ),
-              if (c.isDecaf)
-                Labeled(
-                  label: 'Decaf method',
-                  child: ChipChoices<DecafMethod>(
-                    values: DecafMethod.values,
-                    selected: c.decafMethod,
-                    labelOf: (m) => m.label,
-                    onChanged: (m) => setState(() => c.decafMethod = m),
-                  ),
-                ),
             ]),
 
             // ------------------------------------------------- composition
             // Where it comes from: one origin, or each component of a blend.
             FormSection(title: 'Composition', icon: Icons.public, children: [
               ..._compositionFields(c, t, scheme),
-              Labeled(
-                label: 'Importer',
-                child: TextField(
-                  controller: _importer,
-                  textCapitalization: TextCapitalization.words,
-                  inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.importer)],
-                  decoration: const InputDecoration(hintText: 'Covoya, Nordic Approach…'),
-                ),
-              ),
             ]),
 
             // ------------------------------------------------------- roast
@@ -784,55 +650,6 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                   selected: c.roastLevel,
                   onChanged: (r) => setState(() => c.roastLevel = r),
                 ),
-              ),
-            ]),
-
-            // ------------------------------------------------ from the roaster
-            FormSection(title: 'From the roaster', icon: Icons.storefront_outlined, children: [
-              Labeled(
-                label: 'Description',
-                child: TextField(
-                  controller: _description,
-                  minLines: 4,
-                  maxLines: 10,
-                  maxLength: CatalogLimits.description,
-                  textCapitalization: TextCapitalization.sentences,
-                  keyboardType: TextInputType.multiline,
-                  buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
-                      Text('$currentLength / $maxLength'),
-                  decoration: const InputDecoration(
-                      hintText: "Text from the roaster's bag or website."),
-                ),
-              ),
-              Labeled(
-                label: 'Product link',
-                child: TextFormField(
-                  controller: _productUrl,
-                  keyboardType: TextInputType.url,
-                  inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.url)],
-                  decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.link), hintText: 'https://…'),
-                  validator: (v) {
-                    final link = v?.trim() ?? '';
-                    if (link.isEmpty) return null;
-                    return link.toLowerCase().startsWith('https://') && link.length > 8
-                        ? null
-                        : 'Use an https:// link';
-                  },
-                ),
-              ),
-              Labeled(
-                label: 'Certifications',
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final cert in Certification.values)
-                    FilterChip(
-                      label: Text(cert.label),
-                      selected: c.certifications.contains(cert),
-                      onSelected: (on) => setState(() {
-                        on ? c.certifications.add(cert) : c.certifications.remove(cert);
-                      }),
-                    ),
-                ]),
               ),
             ]),
 
