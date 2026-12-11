@@ -146,6 +146,9 @@ void main() {
       (tester) async {
     final app = await _start(tester);
     expect(find.byType(WelcomeScreen), findsOneWidget);
+    // The app's own icon, not a generic cup.
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byIcon(Icons.coffee), findsNothing);
     expect(find.text('You'), findsNothing);
     expect(app.requests, isEmpty);
   });

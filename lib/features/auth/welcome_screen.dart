@@ -103,7 +103,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.coffee, size: 48, color: theme.colorScheme.primary),
+                    Center(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: Image.asset('assets/icon/icon.png',
+                            width: 88, height: 88, semanticLabel: 'Remembrew'),
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Text('Remembrew',
                         textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
