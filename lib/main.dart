@@ -102,6 +102,8 @@ class RemembrewApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(settingsProvider.select((s) => s.themeMode));
+    // Keeps the library up to date with the Coffee DB.
+    ref.watch(libraryReconcilerProvider);
     // Keep freshness reminders in sync with the library and settings.
     void reschedule() {
       final s = ref.read(settingsProvider);

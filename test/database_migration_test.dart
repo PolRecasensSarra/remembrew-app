@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/data/db/app_database.dart';
 import 'package:remembrew/data/db/legacy_schema.dart';
+import 'package:remembrew/data/db/schema.dart';
 import 'package:remembrew/data/legacy_migration.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
@@ -382,7 +383,7 @@ void main() {
       final path = tempDbPath('v9full');
       await makeV9(path);
       final repo = await _upgrade(path);
-      expect(await repo.db.getVersion(), 10);
+      expect(await repo.db.getVersion(), AppDatabase.schemaVersion);
 
       // The same rows, with the same ids, in every table that hangs from coffees.
       expect(await count(repo, 'coffees'), 4);
@@ -562,7 +563,7 @@ void main() {
           ));
       await db.close();
       final repo = await _upgrade(path);
-      expect(await repo.db.getVersion(), 10);
+      expect(await repo.db.getVersion(), AppDatabase.schemaVersion);
       final c = (await repo.findByBarcode('123')).single;
       expect(c.packages.single.label, 'Ground · 500 g');
       expect(await count(repo, 'purchases'), 1);
@@ -577,6 +578,29 @@ void main() {
       final again = await _upgrade(path);
       expect((await again.getCoffee(id))!.uuid, uuid);
     });
+  });
+
+  test('v10 databases upgrade: the wishlist can keep a catalog entry', () async {
+    final path = tempDbPath('v10wish');
+    final v10 = await databaseFactoryFfi.openDatabase(path,
+        options: OpenDatabaseOptions(
+          version: 10,
+          onCreate: (db, _) async {
+            await createCoreTables(db);
+            await createEquipmentTables(db);
+            await createWishlistTableV9(db);
+            await db.execute('ALTER TABLE wishlist ADD COLUMN uuid TEXT');
+            await db.insert('wishlist', {'uuid': 'u1', 'catalog_id': 'cat-1', 'added_at': 8});
+          },
+        ));
+    await v10.close();
+
+    final repo = await _upgrade(path);
+    expect(await repo.db.getVersion(), 11);
+    final row = (await repo.db.query('wishlist')).single;
+    expect(row['catalog_id'], 'cat-1');
+    expect(row.containsKey('catalog_snapshot'), isTrue);
+    expect(row['catalog_snapshot'], isNull);
   });
 
   group('wishlist table', () {

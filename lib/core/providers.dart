@@ -8,6 +8,7 @@ import '../data/api/content_client.dart';
 import '../data/auth/auth_service.dart';
 import '../data/backup_service.dart';
 import '../data/catalog/catalog_sync.dart';
+import '../data/catalog/library_reconciler.dart';
 import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
 import '../data/db/catalog_database.dart';
@@ -192,6 +193,26 @@ class CatalogStateNotifier extends Notifier<CatalogSyncState> {
 
 final catalogStateProvider =
     NotifierProvider<CatalogStateNotifier, CatalogSyncState>(CatalogStateNotifier.new);
+
+/// The library coffees open in the edit form.
+final editingCoffeesProvider = Provider<EditingCoffees>((ref) => EditingCoffees());
+
+/// Keeps the account's library up to date with the catalog while it is
+/// watched; null without a backend.
+final libraryReconcilerProvider = Provider<LibraryReconciler?>((ref) {
+  final sync = ref.watch(catalogSyncProvider);
+  if (sync == null) return null;
+  final prefix = ref.watch(accountProvider.select(accountSettingsPrefix));
+  final reconciler = LibraryReconciler(
+    repository: ref.watch(repositoryProvider),
+    catalog: sync.database,
+    prefs: ref.watch(sharedPrefsProvider),
+    linkedKey: '$prefix${LibraryReconciler.linkedSetting}',
+    editing: ref.watch(editingCoffeesProvider),
+  )..follow(sync);
+  ref.onDispose(reconciler.dispose);
+  return reconciler;
+});
 
 // ------------------------------------------------------------------ library
 

@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/app_tabs.dart';
 import '../../core/providers.dart';
+import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
 import '../../domain/enums.dart';
+import '../../domain/models.dart';
 import '../common/widgets.dart';
 import '../library/coffee_card.dart';
 
@@ -22,7 +24,10 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
   final _scroll = ScrollController();
 
   /// Coffees swiped away, hidden until the data no longer has them.
-  final _swiped = <int>{};
+  final _swiped = <Object>{};
+
+  /// The library id, or the catalog id of a coffee not in the library.
+  static Object _keyOf(CoffeeListItem item) => item.coffee.id ?? item.coffee.catalogId!;
 
   @override
   void dispose() {
@@ -30,16 +35,28 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     super.dispose();
   }
 
-  Future<void> _remove(int id) async {
-    setState(() => _swiped.add(id));
+  Future<void> _remove(CoffeeListItem item) async {
+    final key = _keyOf(item);
+    setState(() => _swiped.add(key));
     final repo = ref.read(repositoryProvider);
-    final addedAt = await repo.wishlistAddedAt(id);
-    await repo.removeFromWishlist(id);
+    final id = item.coffee.id;
+    final DateTime? addedAt;
+    final Future<void> Function() restore;
+    if (id != null) {
+      addedAt = await repo.wishlistAddedAt(id);
+      await repo.removeFromWishlist(id);
+      restore = () => repo.addToWishlist(id, addedAt: addedAt);
+    } else {
+      final entry = CatalogEntry.fromSnapshot(item.coffee.catalogSnapshot)!;
+      addedAt = await repo.catalogWishlistAddedAt(entry.id);
+      await repo.removeCatalogFromWishlist(entry.id);
+      restore = () => repo.addCatalogToWishlist(entry, addedAt: addedAt);
+    }
     if (!mounted) return;
     showAppMessage(context, 'Removed from Wishlist',
         icon: Icons.bookmark_remove_outlined, actionLabel: 'Undo', onAction: () {
-      if (mounted) setState(() => _swiped.remove(id));
-      repo.addToWishlist(id, addedAt: addedAt);
+      if (mounted) setState(() => _swiped.remove(key));
+      restore();
     });
   }
 
@@ -57,8 +74,8 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
             icon: Icons.error_outline, title: 'Something went wrong', message: '$e'),
         data: (shown) {
           final data = shown.items;
-          _swiped.removeWhere((id) => !data.any((i) => i.coffee.id == id));
-          final items = [for (final i in data) if (!_swiped.contains(i.coffee.id)) i];
+          _swiped.removeWhere((key) => !data.any((i) => _keyOf(i) == key));
+          final items = [for (final i in data) if (!_swiped.contains(_keyOf(i))) i];
           if (items.isEmpty) {
             return EmptyState(
               icon: Icons.bookmark_border,
@@ -89,10 +106,10 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                 ]);
               }
               final item = items[i - 1];
-              final id = item.coffee.id!;
+              final id = item.coffee.id;
               // Swipe a coffee away, as in a shopping list.
               return Dismissible(
-                key: ValueKey('wishlist-$id'),
+                key: ValueKey('wishlist-${_keyOf(item)}'),
                 direction: DismissDirection.endToStart,
                 background: Container(
                   alignment: Alignment.centerRight,
@@ -103,14 +120,17 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                   ),
                   child: Icon(Icons.bookmark_remove_outlined, color: scheme.onErrorContainer),
                 ),
-                onDismissed: (_) => _remove(id),
+                onDismissed: (_) => _remove(item),
                 child: CoffeeCard(
                   item: item,
                   showState: false,
                   hero: false,
                   personal: false,
                   // Wishlist coffees open their read-only sheet.
-                  onTap: () => context.push('/wishlist/coffee/$id'),
+                  // One that is only in the Coffee DB has no sheet yet.
+                  onTap: () {
+                    if (id != null) context.push('/wishlist/coffee/$id');
+                  },
                 ),
               );
             },

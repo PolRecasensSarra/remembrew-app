@@ -318,7 +318,11 @@ class CatalogDatabase {
 
   /// The coffee with this barcode, written as UPC-A or as EAN-13. Null also
   /// for a code that does not identify coffees.
-  Future<CatalogEntry?> coffeeByBarcode(String code) async {
+  Future<CatalogEntry?> coffeeByBarcode(String code) async =>
+      (await coffeesByBarcode(code)).firstOrNull;
+
+  /// Every coffee with this barcode (see [coffeeByBarcode]), by id.
+  Future<List<CatalogEntry>> coffeesByBarcode(String code) async {
     final forms = gtinForms(code.trim());
     final rows = await _run(
       (db) => db.query(
@@ -327,10 +331,9 @@ class CatalogDatabase {
         where: 'barcode IN (${_marks(forms.length)})',
         whereArgs: forms,
         orderBy: 'coffee_id',
-        limit: 1,
       ),
     );
-    return rows.isEmpty ? null : coffee(rows.first['coffee_id'] as String);
+    return _inOrder({for (final r in rows) r['coffee_id'] as String}.toList());
   }
 
   /// The coffees with these keys (`roasterNameKey` and `coffeeNameKey` of

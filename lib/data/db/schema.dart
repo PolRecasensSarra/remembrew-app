@@ -1,7 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
-/// The schema of the current version (v10). A new database is created in this
-/// shape; an older one is brought to it by `migrateToV10`.
+/// The schema of the current version (v11). A new database is created in this
+/// shape; an older one is brought to it by `AppDatabase.open`.
 
 /// Columns of `coffees`, in order. The v10 rebuild and the conversion of old
 /// backups use this list to keep only what the table has.
@@ -228,7 +228,8 @@ Future<void> createEquipmentTables(DatabaseExecutor db) async {
 
 /// Coffees saved to buy later. An entry points either to a library coffee
 /// ([coffee_id]) or, once the shared Coffee DB exists, to a catalog coffee
-/// that is not in the library ([catalog_id]). Each coffee appears once.
+/// that is not in the library ([catalog_id], with the entry as last read in
+/// [catalog_snapshot]). Each coffee appears once.
 Future<void> createWishlistTable(DatabaseExecutor db) async {
   await db.execute('''
       CREATE TABLE IF NOT EXISTS wishlist (
@@ -237,6 +238,7 @@ Future<void> createWishlistTable(DatabaseExecutor db) async {
         catalog_id TEXT UNIQUE,
         added_at INTEGER NOT NULL,
         uuid TEXT,
+        catalog_snapshot TEXT,
         CHECK (coffee_id IS NOT NULL OR catalog_id IS NOT NULL)
       )''');
   await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_wishlist_uuid ON wishlist(uuid)');
