@@ -12,6 +12,7 @@ import 'package:remembrew/domain/equipment.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/common/widgets.dart';
 import 'package:remembrew/features/library/coffee_card.dart';
+import 'package:remembrew/features/edit/form_widgets.dart';
 import 'package:remembrew/features/edit/origin_fields.dart';
 import 'package:remembrew/features/recipes/recipe_screen.dart';
 import 'package:remembrew/features/recipes/recipes_screen.dart';
@@ -593,6 +594,67 @@ void main() {
       await tester.tap(tile);
       await _settle(tester);
       expect(find.text('Could not open the page'), findsOneWidget);
+    });
+
+    testWidgets('decaf method: only with Decaf on, optional, dropped when off', (tester) async {
+      late int id;
+      final repo = await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Colombia'));
+      });
+      Future<Coffee> save() async {
+        await tester.tap(find.text('Save'));
+        await _settle(tester);
+        return (await tester.runAsync(() => repo.getCoffee(id)))!;
+      }
+
+      final method = find.byKey(const ValueKey('decaf-method'), skipOffstage: false);
+      final decaf = find.descendant(
+          of: find.ancestor(of: find.text('Decaf'), matching: find.byType(Labeled)),
+          matching: find.byType(Switch));
+      Future<void> open() async {
+        appRouter.push('/coffee/$id/edit');
+        await _settle(tester);
+        await tester.scrollUntilVisible(find.text('Decaf'), 200,
+            scrollable: find.byType(Scrollable).first);
+        await tester.ensureVisible(decaf);
+        await _settle(tester);
+      }
+
+      await open();
+      expect(method, findsNothing);
+      await tester.tap(decaf);
+      await _settle(tester);
+      await tester.ensureVisible(find.text('Swiss Water'));
+      await tester.tap(find.text('Swiss Water'));
+      await _settle(tester);
+      expect((await save()).decafMethod, DecafMethod.swissWater);
+
+      await open();
+      await tester.tap(decaf);
+      await _settle(tester);
+      expect(method, findsNothing);
+      final saved = await save();
+      expect(saved.isDecaf, isFalse);
+      expect(saved.decafMethod, isNull);
+    });
+
+    testWidgets('the Decaf tag says the method when there is one', (tester) async {
+      final ids = <String, int>{};
+      await _pumpApp(tester, seed: (r) async {
+        for (final (tag, method) in [
+          ('Decaf', null),
+          ('Decaf ', DecafMethod.other),
+          ('Decaf · Swiss Water', DecafMethod.swissWater),
+        ]) {
+          ids[tag] = await r.saveCoffee(
+              Coffee(name: 'Colombia', isDecaf: true, decafMethod: method));
+        }
+      });
+      for (final MapEntry(key: tag, value: id) in ids.entries) {
+        appRouter.go('/coffee/$id');
+        await _settle(tester);
+        expect(find.text(tag.trim()), findsOneWidget, reason: tag);
+      }
     });
 
     Finder fieldWith(String text) =>

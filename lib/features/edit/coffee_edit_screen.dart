@@ -240,6 +240,8 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       ..personalNotes = _text(_personal)
       ..description = _text(_description)
       ..productUrl = _text(_productUrl);
+    // Kept while editing, in case Decaf was switched off by mistake.
+    if (!c.isDecaf) c.decafMethod = null;
     if (c.origins.isEmpty) {
       // Details without a country are kept on a component without one.
       if (_loose.hasContent) {
@@ -637,6 +639,17 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                   ),
                 ),
               ),
+              if (c.isDecaf)
+                Labeled(
+                  label: 'Decaf method',
+                  child: ChipChoices<DecafMethod>(
+                    key: const ValueKey('decaf-method'),
+                    values: DecafMethod.values,
+                    selected: c.decafMethod,
+                    labelOf: (m) => m.label,
+                    onChanged: (m) => setState(() => c.decafMethod = m),
+                  ),
+                ),
             ]),
 
             // ------------------------------------------------- composition
