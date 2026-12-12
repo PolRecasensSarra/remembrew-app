@@ -1,11 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
+import '../../domain/product_link.dart';
 import '../common/moka_pot_icon.dart';
 import '../common/two_column_masonry.dart';
 import '../common/widgets.dart';
@@ -192,7 +195,8 @@ class _RoasterDescriptionState extends State<RoasterDescription> {
   }
 }
 
-/// Type (specialty, composition), formats, availability and source link.
+/// Type (specialty, composition), formats, availability, source and the
+/// coffee's page on the roaster's website.
 class CoffeeDetailsSection extends StatelessWidget {
   const CoffeeDetailsSection({super.key, required this.coffee});
   final Coffee coffee;
@@ -236,7 +240,34 @@ class CoffeeDetailsSection extends StatelessWidget {
           title: Text(c.sourceUrl!, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: const Text('Source'),
         ),
+      if (parseProductLink(c.productUrl) case final link?) _ProductPageTile(link: link),
     ]);
+  }
+}
+
+/// The roaster's website; a tap opens the coffee's page in the browser.
+class _ProductPageTile extends ConsumerWidget {
+  const _ProductPageTile({required this.link});
+  final Uri link;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListTile(
+      key: const ValueKey('details-product-page'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(productLinkSite(link), maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: const Text('Product page'),
+      trailing: const Icon(Icons.open_in_new, size: 20),
+      onTap: () async {
+        var opened = false;
+        try {
+          opened = await ref.read(openLinkProvider)(link);
+        } on Exception {
+          // No browser: said below.
+        }
+        if (!opened && context.mounted) showAppMessage(context, 'Could not open the page');
+      },
+    );
   }
 }
 
