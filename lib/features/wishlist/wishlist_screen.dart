@@ -121,15 +121,21 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                   child: Icon(Icons.bookmark_remove_outlined, color: scheme.onErrorContainer),
                 ),
                 onDismissed: (_) => _remove(item),
-                child: CoffeeCard(
-                  item: item,
-                  showState: false,
-                  hero: false,
-                  personal: false,
-                  // Wishlist coffees open their read-only sheet.
-                  // One that is only in the Coffee DB has no sheet yet.
-                  onTap: () {
-                    if (id != null) context.push('/wishlist/coffee/$id');
+                child: Consumer(
+                  builder: (_, ref, _) {
+                    final gone = id == null &&
+                        (ref.watch(catalogGoneProvider(item.coffee.catalogId!)).value ?? false);
+                    return CoffeeCard(
+                      item: item,
+                      showState: false,
+                      hero: false,
+                      personal: false,
+                      note: gone ? goneFromCatalog : null,
+                      // Wishlist coffees open their read-only sheet.
+                      onTap: () => context.push(id != null
+                          ? '/wishlist/coffee/$id'
+                          : '/wishlist/catalog/${item.coffee.catalogId}'),
+                    );
                   },
                 ),
               );

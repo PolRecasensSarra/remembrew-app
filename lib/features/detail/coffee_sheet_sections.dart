@@ -63,9 +63,18 @@ class CoffeeHeroImage extends StatelessWidget {
 /// coffee from another. With [personal], tags from the user's own tasting
 /// ("Would buy again") are shown too.
 class CoffeeSheetHeader extends StatelessWidget {
-  const CoffeeSheetHeader({super.key, required this.coffee, this.personal = false, this.verified});
+  const CoffeeSheetHeader({
+    super.key,
+    required this.coffee,
+    this.personal = false,
+    this.verified,
+    this.note,
+  });
   final Coffee coffee;
   final bool personal;
+
+  /// A discreet line under the name.
+  final String? note;
 
   /// True adds the check to the name; false says it is waiting for review.
   /// Null says nothing: the coffee is not from the Coffee DB.
@@ -95,6 +104,10 @@ class CoffeeSheetHeader extends StatelessWidget {
         ]),
         style: t.headlineMedium,
       ),
+      if (note != null) ...[
+        const SizedBox(height: 8),
+        Text(note!, style: t.bodySmall?.copyWith(color: scheme.outline)),
+      ],
       if (verified == false) ...[
         const SizedBox(height: 8),
         Wrap(

@@ -20,7 +20,11 @@ class CoffeeCard extends ConsumerWidget {
     this.showState = true,
     this.hero = true,
     this.personal = true,
+    this.note,
   });
+
+  /// A discreet line about the coffee itself.
+  final String? note;
 
   /// Shows what is the user's own: rating, favourite heart and favourite
   /// recipe. Off on the read-only Wishlist, which shows only the bag.
@@ -132,6 +136,10 @@ class CoffeeCard extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic),
                       ),
+                    ],
+                    if (note != null) ...[
+                      const SizedBox(height: 4),
+                      Text(note!, style: t.labelMedium?.copyWith(color: scheme.outline)),
                     ],
                     if (showState || freshness != null) ...[
                       const SizedBox(height: 4),

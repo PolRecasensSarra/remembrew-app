@@ -162,6 +162,9 @@ class RoastBar extends StatelessWidget {
   }
 }
 
+/// Said of a Wishlist coffee that was deleted from the Coffee DB.
+const goneFromCatalog = 'No longer in the Coffee DB';
+
 class ScaBadge extends StatelessWidget {
   const ScaBadge({super.key, required this.score, this.large = false});
   final double score;
