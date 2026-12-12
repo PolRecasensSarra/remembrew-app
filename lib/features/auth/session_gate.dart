@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/router.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
+import '../../data/api/barcode_api.dart';
 import '../../data/catalog/catalog_photos.dart';
 import '../../data/catalog/catalog_sync.dart';
 import '../../main.dart';
@@ -16,7 +17,7 @@ import 'welcome_screen.dart';
 /// Every account gets its own providers, so nothing read from one library can
 /// show up in another.
 class SessionGate extends StatefulWidget {
-  const SessionGate({super.key, required this.session, this.catalog, this.photos});
+  const SessionGate({super.key, required this.session, this.catalog, this.photos, this.barcodes});
 
   final SessionController session;
 
@@ -25,6 +26,8 @@ class SessionGate extends StatefulWidget {
 
   /// The catalog photos, shared by every account too.
   final CatalogPhotos? photos;
+
+  final BarcodeApi? barcodes;
 
   @override
   State<SessionGate> createState() => _SessionGateState();
@@ -88,6 +91,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
           accountApiProvider.overrideWithValue(_session.accountApi),
           catalogSyncProvider.overrideWithValue(widget.catalog),
           catalogPhotosProvider.overrideWithValue(widget.photos),
+          barcodeApiProvider.overrideWithValue(widget.barcodes),
         ],
         child: const RemembrewApp(),
       );
