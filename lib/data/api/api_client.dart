@@ -92,7 +92,7 @@ class ApiClient {
         refresh = true;
         continue;
       }
-      final error = _errorOf(response, json);
+      final error = apiErrorOf(response, json);
       if (status >= 500 && error is! ApiLockdown && error is! ApiOffline &&
           retries < retryDelays.length) {
         await _backOff(retries++);
@@ -136,34 +136,36 @@ class ApiClient {
       return null;
     }
   }
+}
 
-  static ApiException _errorOf(http.Response response, Map<String, Object?>? json) {
-    final error = json?['error'];
-    final fields = error is Map<String, Object?> ? error : const <String, Object?>{};
-    final byCode = switch (fields['code']) {
-      'duplicate' => ApiDuplicate(
-          fields['existing'] is Map<String, Object?>
-              ? fields['existing'] as Map<String, Object?>
-              : null),
-      'rateLimited' => const ApiRateLimited(),
-      'lockdown' => const ApiLockdown(),
-      'unauthorized' => const SessionExpired(),
-      'forbidden' => ApiForbidden(reauthenticate: fields['reauthenticate'] == true),
-      'invalid' => const ApiInvalid(),
-      'notFound' => const ApiNotFound(),
-      'conflict' => const ApiConflict(),
-      'tooLarge' => const ApiTooLarge(),
-      'internal' => const ApiInternal(),
-      _ => null,
-    };
-    if (byCode != null) return byCode;
-    // Not from the API: Cloudflare's own limits (429, error 1027) mean the
-    // same to the user as having no network.
-    if (response.statusCode == 429 || response.body.contains('error code: 1027')) {
-      return const ApiOffline();
-    }
-    if (response.statusCode == 401) return const SessionExpired();
-    if (response.statusCode >= 500) return const ApiInternal();
-    return const BadResponse();
+/// The typed error of a response that is not a success. [json] is its decoded
+/// body, or null. Shared by every client of the Coffee DB.
+ApiException apiErrorOf(http.Response response, Map<String, Object?>? json) {
+  final error = json?['error'];
+  final fields = error is Map<String, Object?> ? error : const <String, Object?>{};
+  final byCode = switch (fields['code']) {
+    'duplicate' => ApiDuplicate(
+        fields['existing'] is Map<String, Object?>
+            ? fields['existing'] as Map<String, Object?>
+            : null),
+    'rateLimited' => const ApiRateLimited(),
+    'lockdown' => const ApiLockdown(),
+    'unauthorized' => const SessionExpired(),
+    'forbidden' => ApiForbidden(reauthenticate: fields['reauthenticate'] == true),
+    'invalid' => const ApiInvalid(),
+    'notFound' => const ApiNotFound(),
+    'conflict' => const ApiConflict(),
+    'tooLarge' => const ApiTooLarge(),
+    'internal' => const ApiInternal(),
+    _ => null,
+  };
+  if (byCode != null) return byCode;
+  // Not from the API: Cloudflare's own limits (429, error 1027) mean the
+  // same to the user as having no network.
+  if (response.statusCode == 429 || response.body.contains('error code: 1027')) {
+    return const ApiOffline();
   }
+  if (response.statusCode == 401) return const SessionExpired();
+  if (response.statusCode >= 500) return const ApiInternal();
+  return const BadResponse();
 }

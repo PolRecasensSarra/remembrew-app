@@ -1,0 +1,438 @@
+import 'dart:convert';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../domain/catalog_coffee.dart';
+import '../../domain/catalog_files.dart';
+import '../../domain/countries.dart';
+import '../../domain/duplicate_keys.dart';
+import '../../domain/gtin.dart';
+
+/// Version of the copy and when it was last checked against the server. A
+/// null `version` means there is no copy yet.
+typedef CatalogMeta = ({int? version, DateTime? checkedAt});
+
+/// What [CatalogDatabase.search] found: the first matches of each group and
+/// how many there are in all.
+class CatalogSearchResult {
+  const CatalogSearchResult({
+    this.verified = const [],
+    this.unverified = const [],
+    this.verifiedCount = 0,
+    this.unverifiedCount = 0,
+  });
+
+  final List<CatalogEntry> verified;
+  final List<CatalogEntry> unverified;
+  final int verifiedCount;
+  final int unverifiedCount;
+}
+
+/// The copy of the published catalog on this phone: `catalog.db`, one for all
+/// accounts. It is only a copy, so anything wrong with it (another schema, a
+/// damaged file) is solved by starting empty and downloading it again.
+class CatalogDatabase {
+  CatalogDatabase._(this._factory, this.path, this._db);
+
+  static const fileName = 'catalog.db';
+  static const schemaVersion = 1;
+
+  final DatabaseFactory _factory;
+  final String path;
+  Database _db;
+
+  /// Called after a copy found damaged while in use was replaced by an empty
+  /// one.
+  void Function()? onReset;
+
+  Future<void>? _rebuilding;
+
+  /// Opens the copy at [path], emptying it when it cannot be read.
+  static Future<CatalogDatabase> open(DatabaseFactory factory, String path) async =>
+      CatalogDatabase._(factory, path, await _openHealthy(factory, path));
+
+  Future<void> close() => _db.close();
+
+  static const _tables = {
+    'catalog_coffees':
+        'id TEXT PRIMARY KEY, roaster_id TEXT, name TEXT, verified INTEGER, '
+        'name_key TEXT, roaster_key TEXT, search_text TEXT, data TEXT',
+    'catalog_barcodes': 'barcode TEXT, coffee_id TEXT, PRIMARY KEY (barcode, coffee_id)',
+    'catalog_roasters': 'id TEXT PRIMARY KEY, name TEXT, data TEXT',
+    'catalog_merges': 'id TEXT PRIMARY KEY, into_id TEXT',
+    'catalog_meta': 'key TEXT PRIMARY KEY, value TEXT',
+  };
+
+  static Future<Database> _openHealthy(DatabaseFactory factory, String path) async {
+    Database? db;
+    try {
+      db = await _openFile(factory, path);
+      final check = await db.rawQuery('PRAGMA quick_check');
+      if (check.first.values.first != 'ok') throw StateError('damaged');
+      for (final table in _tables.keys) {
+        await db.query(table, limit: 1);
+      }
+      return db;
+    } catch (_) {
+      await db?.close();
+      await factory.deleteDatabase(path);
+      return _openFile(factory, path);
+    }
+  }
+
+  static Future<Database> _openFile(DatabaseFactory factory, String path) => factory.openDatabase(
+    path,
+    options: OpenDatabaseOptions(
+      version: schemaVersion,
+      onCreate: (db, _) => _createTables(db),
+      onUpgrade: (db, _, _) => _recreateTables(db),
+      onDowngrade: (db, _, _) => _recreateTables(db),
+    ),
+  );
+
+  static Future<void> _createTables(Database db) async {
+    for (final MapEntry(key: name, value: columns) in _tables.entries) {
+      await db.execute('CREATE TABLE $name ($columns)');
+    }
+    await db.execute(
+      'CREATE INDEX catalog_coffees_keys ON catalog_coffees (roaster_key, name_key)',
+    );
+    await db.execute('CREATE INDEX catalog_coffees_roaster ON catalog_coffees (roaster_id)');
+    await db.execute('CREATE INDEX catalog_barcodes_coffee ON catalog_barcodes (coffee_id)');
+  }
+
+  static Future<void> _recreateTables(Database db) async {
+    final old = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table' "
+      "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
+    );
+    for (final row in old) {
+      await db.execute('DROP TABLE "${row['name']}"');
+    }
+    await _createTables(db);
+  }
+
+  /// Runs [action], rebuilding the copy if the file turns out to be damaged.
+  Future<T> _run<T>(Future<T> Function(Database db) action) async {
+    await _rebuilding;
+    try {
+      return await action(_db);
+    } on DatabaseException catch (e) {
+      final message = e.toString().toLowerCase();
+      const damage = ['malformed', 'not a database', 'corrupt', 'no such table', 'no such column'];
+      if (!damage.any(message.contains)) rethrow;
+      await (_rebuilding ??= _rebuild().whenComplete(() {
+        _rebuilding = null;
+      }));
+      return action(_db);
+    }
+  }
+
+  Future<void> _rebuild() async {
+    try {
+      await _db.close();
+    } catch (_) {
+      // It is deleted anyway.
+    }
+    await _factory.deleteDatabase(path);
+    _db = await _openFile(_factory, path);
+    onReset?.call();
+  }
+
+  // ----------------------------------------------------------------- writing
+
+  /// The server was asked and the copy is the published one.
+  Future<void> setCheckedAt(DateTime at) =>
+      _run((db) => _setMeta(db, 'checkedAt', at.millisecondsSinceEpoch));
+
+  /// Swaps the whole copy for this one, in one transaction: cut short, the old
+  /// copy stays. Merges are kept.
+  Future<void> replaceAll({
+    required int version,
+    required List<CatalogCoffee> coffees,
+    required List<CatalogRoaster> roasters,
+    required DateTime checkedAt,
+  }) => _run(
+    (db) => db.transaction((txn) async {
+      await txn.delete('catalog_coffees');
+      await txn.delete('catalog_barcodes');
+      await txn.delete('catalog_roasters');
+      final names = <String, String>{};
+      for (final r in roasters) {
+        names[r.id] = r.name;
+        await _putRoaster(txn, r);
+      }
+      for (final c in coffees) {
+        await _putCoffee(txn, c, names[c.roasterId]);
+      }
+      await _setMeta(txn, 'version', version);
+      await _setMeta(txn, 'checkedAt', checkedAt.millisecondsSinceEpoch);
+    }),
+  );
+
+  /// Applies a chain of patches, all or none. Throws a [StateError] when it
+  /// does not start at the version of the copy.
+  Future<void> applyPatches(List<CatalogPatch> patches, {required DateTime checkedAt}) => _run(
+    (db) => db.transaction((txn) async {
+      final meta = await txn.query('catalog_meta', where: 'key = ?', whereArgs: const ['version']);
+      var version = int.tryParse(meta.firstOrNull?['value'] as String? ?? '');
+      // Roasters whose coffees need their search text again.
+      final changed = <String>{};
+      for (final patch in patches) {
+        if (patch.from != version) throw StateError('patch does not fit');
+        for (final r in patch.roasterUpserts) {
+          if (await _roasterName(txn, r.id) != r.name) changed.add(r.id);
+          await _putRoaster(txn, r);
+        }
+        for (final c in patch.upserts) {
+          await _putCoffee(txn, c, await _roasterName(txn, c.roasterId));
+        }
+        for (final MapEntry(key: id, value: into) in patch.merges.entries) {
+          await txn.insert('catalog_merges', {
+            'id': id,
+            'into_id': into,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          await _deleteCoffee(txn, id);
+        }
+        for (final id in patch.removals) {
+          await _deleteCoffee(txn, id);
+        }
+        for (final id in patch.roasterRemovals) {
+          await txn.delete('catalog_roasters', where: 'id = ?', whereArgs: [id]);
+          changed.add(id);
+        }
+        version = patch.to;
+      }
+      for (final id in changed) {
+        final name = await _roasterName(txn, id);
+        final rows = await txn.query(
+          'catalog_coffees',
+          columns: ['data'],
+          where: 'roaster_id = ?',
+          whereArgs: [id],
+        );
+        for (final row in rows) {
+          final coffee = _coffee(row['data']);
+          if (coffee != null) await _putCoffee(txn, coffee, name);
+        }
+      }
+      await _setMeta(txn, 'version', version!);
+      await _setMeta(txn, 'checkedAt', checkedAt.millisecondsSinceEpoch);
+    }),
+  );
+
+  static Future<void> _setMeta(DatabaseExecutor db, String key, int value) => db.insert(
+    'catalog_meta',
+    {'key': key, 'value': '$value'},
+    conflictAlgorithm: ConflictAlgorithm.replace,
+  );
+
+  static Future<void> _putRoaster(DatabaseExecutor db, CatalogRoaster r) => db.insert(
+    'catalog_roasters',
+    {'id': r.id, 'name': r.name, 'data': jsonEncode(r.json)},
+    conflictAlgorithm: ConflictAlgorithm.replace,
+  );
+
+  static Future<void> _putCoffee(DatabaseExecutor db, CatalogCoffee c, String? roaster) async {
+    await db.insert('catalog_coffees', {
+      'id': c.id,
+      'roaster_id': c.roasterId,
+      'name': c.name,
+      'verified': c.verified ? 1 : 0,
+      'name_key': coffeeNameKey(c.name, roaster ?? ''),
+      'roaster_key': roasterNameKey(roaster ?? ''),
+      'search_text': _searchText(c, roaster),
+      'data': jsonEncode(c.json),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.delete('catalog_barcodes', where: 'coffee_id = ?', whereArgs: [c.id]);
+    for (final barcode in c.barcodes) {
+      await db.insert('catalog_barcodes', {'barcode': barcode, 'coffee_id': c.id});
+    }
+  }
+
+  static Future<void> _deleteCoffee(DatabaseExecutor db, String id) async {
+    await db.delete('catalog_coffees', where: 'id = ?', whereArgs: [id]);
+    await db.delete('catalog_barcodes', where: 'coffee_id = ?', whereArgs: [id]);
+  }
+
+  /// Everything a coffee is found by. The name goes first: searching orders
+  /// by it and knows from it whether the name starts with what was typed.
+  static String _searchText(CatalogCoffee c, String? roaster) => normalizeText(
+    [
+      c.name,
+      ?roaster,
+      ?c.edition,
+      for (final o in c.origins) ...[
+        ?countryByCode(o.countryCode)?.name,
+        ?o.region,
+        ?o.producer,
+        ...o.varieties,
+        ?o.process?.label,
+      ],
+      ...c.roasterNotes,
+    ].join(' '),
+  );
+
+  // ----------------------------------------------------------------- reading
+
+  Future<CatalogMeta> meta() => _run((db) async {
+    final rows = await db.query('catalog_meta');
+    final values = {for (final r in rows) r['key']: r['value'] as String?};
+    final checked = int.tryParse(values['checkedAt'] ?? '');
+    return (
+      version: int.tryParse(values['version'] ?? ''),
+      checkedAt: checked == null ? null : DateTime.fromMillisecondsSinceEpoch(checked),
+    );
+  });
+
+  Future<int> coffeeCount() => _run(
+    (db) async => Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM catalog_coffees'))!,
+  );
+
+  /// The coffee with [id], or null. Merged ids are not followed: see
+  /// [mergedInto].
+  Future<CatalogEntry?> coffee(String id) async => (await coffees([id]))[id];
+
+  /// The coffees with these [ids], by id; those not published are not there.
+  Future<Map<String, CatalogEntry>> coffees(Iterable<String> ids) => _run((db) async {
+    final all = ids.toSet().toList();
+    final found = <String, CatalogEntry>{};
+    // Old Android versions allow 999 parameters in a query.
+    for (var i = 0; i < all.length; i += 500) {
+      final chunk = all.sublist(i, i + 500 < all.length ? i + 500 : all.length);
+      final rows = await db.rawQuery(
+        'SELECT c.data, r.name AS roaster FROM catalog_coffees c '
+        'LEFT JOIN catalog_roasters r ON r.id = c.roaster_id '
+        'WHERE c.id IN (${_marks(chunk.length)})',
+        chunk,
+      );
+      for (final row in rows) {
+        final coffee = _coffee(row['data']);
+        if (coffee != null) {
+          found[coffee.id] = CatalogEntry(coffee, roasterName: row['roaster'] as String?);
+        }
+      }
+    }
+    return found;
+  });
+
+  /// The coffee with this barcode, written as UPC-A or as EAN-13. Null also
+  /// for a code that does not identify coffees.
+  Future<CatalogEntry?> coffeeByBarcode(String code) async {
+    final forms = gtinForms(code.trim());
+    final rows = await _run(
+      (db) => db.query(
+        'catalog_barcodes',
+        columns: ['coffee_id'],
+        where: 'barcode IN (${_marks(forms.length)})',
+        whereArgs: forms,
+        orderBy: 'coffee_id',
+        limit: 1,
+      ),
+    );
+    return rows.isEmpty ? null : coffee(rows.first['coffee_id'] as String);
+  }
+
+  /// The coffees with these keys (`roasterNameKey` and `coffeeNameKey` of
+  /// `duplicate_keys.dart`).
+  Future<List<CatalogEntry>> coffeesByKeys({
+    required String roasterKey,
+    required String nameKey,
+  }) async {
+    final rows = await _run(
+      (db) => db.query(
+        'catalog_coffees',
+        columns: ['id'],
+        where: 'roaster_key = ? AND name_key = ?',
+        whereArgs: [roasterKey, nameKey],
+        orderBy: 'id',
+      ),
+    );
+    return _inOrder([for (final r in rows) r['id'] as String]);
+  }
+
+  /// The coffees that have every word of [text], except those [excluding].
+  /// Names that start with it go first, then by name; at most [limit] of each
+  /// group.
+  Future<CatalogSearchResult> search(
+    String text, {
+    Set<String> excluding = const {},
+    int limit = 100,
+  }) async {
+    final query = normalizeText(text);
+    if (query.isEmpty) return const CatalogSearchResult();
+    final words = query.split(' ');
+    final where = List.filled(words.length, 'instr(search_text, ?) > 0').join(' AND ');
+    final rows = await _run(
+      (db) => db.rawQuery(
+        'SELECT id, verified FROM catalog_coffees WHERE $where '
+        'ORDER BY instr(search_text, ?) = 1 DESC, search_text, id',
+        [...words, query],
+      ),
+    );
+    final verified = <String>[];
+    final unverified = <String>[];
+    for (final row in rows) {
+      final id = row['id'] as String;
+      if (excluding.contains(id)) continue;
+      (row['verified'] == 1 ? verified : unverified).add(id);
+    }
+    return CatalogSearchResult(
+      verified: await _inOrder(verified.take(limit).toList()),
+      unverified: await _inOrder(unverified.take(limit).toList()),
+      verifiedCount: verified.length,
+      unverifiedCount: unverified.length,
+    );
+  }
+
+  Future<List<CatalogEntry>> _inOrder(List<String> ids) async {
+    final found = await coffees(ids);
+    return [for (final id in ids) ?found[id]];
+  }
+
+  /// The id that [id] ends up in after following every merge, or null when it
+  /// was never merged. A loop of merges stops before it starts again.
+  Future<String?> mergedInto(String id) => _run((db) async {
+    final seen = {id};
+    var at = id;
+    while (true) {
+      final rows = await db.query('catalog_merges', where: 'id = ?', whereArgs: [at]);
+      final next = rows.firstOrNull?['into_id'] as String?;
+      if (next == null || !seen.add(next)) break;
+      at = next;
+    }
+    return at == id ? null : at;
+  });
+
+  /// Every roaster of the catalog, by name.
+  Future<List<CatalogRoaster>> roasters() => _run(
+    (db) async => [
+      for (final row in await db.query('catalog_roasters', orderBy: 'name, id'))
+        ?CatalogRoaster.fromJson(_json(row['data'])),
+    ],
+  );
+
+  Future<String?> roasterName(String roasterId) => _run((db) => _roasterName(db, roasterId));
+
+  static Future<String?> _roasterName(DatabaseExecutor db, String id) async {
+    final rows = await db.query(
+      'catalog_roasters',
+      columns: ['name'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return rows.firstOrNull?['name'] as String?;
+  }
+
+  static String _marks(int count) => List.filled(count, '?').join(',');
+
+  static Object? _json(Object? data) {
+    try {
+      return data is String ? jsonDecode(data) : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static CatalogCoffee? _coffee(Object? data) => CatalogCoffee.fromJson(_json(data));
+}

@@ -4,10 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/api/account_api.dart';
+import '../data/api/content_client.dart';
 import '../data/auth/auth_service.dart';
 import '../data/backup_service.dart';
+import '../data/catalog/catalog_sync.dart';
 import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
+import '../data/db/catalog_database.dart';
 import '../data/remote/open_food_facts_client.dart';
 import '../domain/account.dart';
 import '../domain/coffee_filter.dart';
@@ -158,6 +161,37 @@ final openFoodFactsProvider = Provider((ref) => OpenFoodFactsClient());
 
 final backupServiceProvider =
     Provider((ref) => BackupService(ref.watch(repositoryProvider)));
+
+// ------------------------------------------------------------------ catalog
+
+/// The copy of the Coffee DB catalog and what keeps it up to date, shared by
+/// every account (overridden by the session). Null in builds without a
+/// backend, which have no catalog.
+final catalogSyncProvider = Provider<CatalogSync?>((ref) => null);
+
+/// The catalog to read from; null without a backend.
+final catalogDatabaseProvider =
+    Provider<CatalogDatabase?>((ref) => ref.watch(catalogSyncProvider)?.database);
+
+/// Downloads catalog photos; null without a backend.
+final contentClientProvider =
+    Provider<ContentClient?>((ref) => ref.watch(catalogSyncProvider)?.content);
+
+/// Where the copy stands. Its `revision` grows when the content changes.
+class CatalogStateNotifier extends Notifier<CatalogSyncState> {
+  @override
+  CatalogSyncState build() {
+    final sync = ref.watch(catalogSyncProvider);
+    if (sync == null) return const CatalogSyncState();
+    void follow() => state = sync.state;
+    sync.addListener(follow);
+    ref.onDispose(() => sync.removeListener(follow));
+    return sync.state;
+  }
+}
+
+final catalogStateProvider =
+    NotifierProvider<CatalogStateNotifier, CatalogSyncState>(CatalogStateNotifier.new);
 
 // ------------------------------------------------------------------ library
 

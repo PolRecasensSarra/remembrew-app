@@ -18,9 +18,12 @@ import 'core/session.dart';
 import 'core/theme.dart';
 import 'data/api/account_api.dart';
 import 'data/api/api_client.dart';
+import 'data/api/content_client.dart';
 import 'data/auth/firebase_auth_service.dart';
+import 'data/catalog/catalog_sync.dart';
 import 'data/coffee_repository.dart';
 import 'data/db/app_database.dart';
+import 'data/db/catalog_database.dart';
 import 'data/freshness_notifications.dart';
 import 'data/library_files.dart';
 import 'features/auth/session_gate.dart';
@@ -53,7 +56,7 @@ Future<void> main() async {
       ),
       prefs: prefs,
     )..start();
-    runApp(SessionGate(session: session));
+    runApp(SessionGate(session: session, catalog: await _openCatalog(env)));
     return;
   }
 
@@ -72,6 +75,25 @@ Future<void> main() async {
     ],
     child: const RemembrewApp(),
   ));
+}
+
+/// The catalog copy, opened without any network. The app opens without it if
+/// that fails.
+Future<CatalogSync?> _openCatalog(AppEnv env) async {
+  try {
+    final database = await CatalogDatabase.open(
+        databaseFactory, p.join(await getDatabasesPath(), CatalogDatabase.fileName));
+    final sync = CatalogSync(
+      database: database,
+      content: ContentClient(
+          Uri.parse(env.contentBase), http.Client(), FirebaseTokenSource()),
+    );
+    await sync.load();
+    return sync;
+  } catch (e) {
+    debugPrint('Catalog unavailable: $e');
+    return null;
+  }
 }
 
 class RemembrewApp extends ConsumerWidget {

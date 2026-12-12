@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/router.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
+import '../../data/catalog/catalog_sync.dart';
 import '../../main.dart';
 import 'welcome_screen.dart';
 
@@ -12,9 +15,12 @@ import 'welcome_screen.dart';
 /// Every account gets its own providers, so nothing read from one library can
 /// show up in another.
 class SessionGate extends StatefulWidget {
-  const SessionGate({super.key, required this.session});
+  const SessionGate({super.key, required this.session, this.catalog});
 
   final SessionController session;
+
+  /// The catalog shared by every account.
+  final CatalogSync? catalog;
 
   @override
   State<SessionGate> createState() => _SessionGateState();
@@ -43,14 +49,20 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _session.refresh();
+    if (state != AppLifecycleState.resumed) return;
+    _session.refresh();
+    if (_session.state is SignedIn) unawaited(widget.catalog?.syncIfStale());
   }
 
   void _changed() {
     final state = _session.state;
     final uid = state is SignedIn ? state.account.uid : null;
     // A new session starts on the first tab.
-    if (uid != null && uid != _uid) appRouter.go('/');
+    if (uid != null && uid != _uid) {
+      appRouter.go('/');
+      // A library was opened: look for a newer catalog, without waiting.
+      unawaited(widget.catalog?.syncIfStale());
+    }
     _uid = uid;
     setState(() {});
   }
@@ -68,6 +80,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
           sessionProvider.overrideWithValue(_session),
           authServiceProvider.overrideWithValue(_session.auth),
           accountApiProvider.overrideWithValue(_session.accountApi),
+          catalogSyncProvider.overrideWithValue(widget.catalog),
         ],
         child: const RemembrewApp(),
       );

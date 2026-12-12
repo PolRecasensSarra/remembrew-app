@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +35,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(ref.read(catalogSyncProvider)?.syncIfStale());
     if (_query.text.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _search();

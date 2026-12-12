@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:remembrew/core/router.dart';
 import 'package:remembrew/core/session.dart';
 import 'package:remembrew/data/api/account_api.dart';
 import 'package:remembrew/data/api/api_client.dart';
 import 'package:remembrew/data/auth/auth_service.dart';
+import 'package:remembrew/data/catalog/catalog_sync.dart';
+import 'package:remembrew/data/db/catalog_database.dart';
 import 'package:remembrew/data/library_files.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/auth/google_logo.dart';
@@ -19,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../api/fake_tokens.dart';
+import '../catalog/fake_content.dart';
 import 'fake_auth_service.dart';
 
 const _password = 'long password';
@@ -31,6 +35,9 @@ class _App {
   final Directory root;
   final SharedPreferences prefs;
   final auth = FakeAuthService();
+  final content = FakeContent();
+  CatalogSync? catalog;
+  var now = DateTime(2026, 12, 12);
   final requests = <http.Request>[];
 
   /// What the API does with the next requests.
@@ -119,7 +126,7 @@ class _App {
   }
 }
 
-Future<_App> _start(WidgetTester tester) async {
+Future<_App> _start(WidgetTester tester, {bool withCatalog = false}) async {
   await tester.binding.setSurfaceSize(const Size(500, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({});
@@ -132,6 +139,7 @@ Future<_App> _start(WidgetTester tester) async {
       final state = app.session.state;
       if (state is SignedIn) await state.library.close();
       app.session.dispose();
+      await app.catalog?.database.close();
       try {
         root.deleteSync(recursive: true);
       } on FileSystemException {
@@ -139,13 +147,54 @@ Future<_App> _start(WidgetTester tester) async {
       }
     });
   });
+  if (withCatalog) {
+    app.content.publish(1, [coffeeJson('a')]);
+    await tester.runAsync(() async {
+      final database = await CatalogDatabase.open(
+          databaseFactoryFfiNoIsolate, '${root.path}/${CatalogDatabase.fileName}');
+      app.catalog =
+          CatalogSync(database: database, content: app.content.client, now: () => app.now);
+    });
+  }
   app.session.start();
-  await tester.pumpWidget(SessionGate(session: app.session));
+  await tester.pumpWidget(SessionGate(session: app.session, catalog: app.catalog));
   await app.settle();
   return app;
 }
 
 void main() {
+  testWidgets('the catalog is checked on opening a library, coming back and searching',
+      (tester) async {
+    final app = await _start(tester, withCatalog: true);
+    // Signed out there is no library, so nothing is asked for.
+    expect(app.content.requests, isEmpty);
+
+    app.auth.addUser('pol@example.com', _password);
+    await app.signIn('pol@example.com');
+    expect(app.catalog!.state.hasCopy, isTrue);
+    expect(app.content.paths.where((p) => p.endsWith('version.json')), hasLength(1));
+
+    Future<void> resume() async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await app.settle();
+    }
+
+    app.content.requests.clear();
+    await resume();
+    expect(app.content.requests, isEmpty);
+    app.now = app.now.add(const Duration(hours: 7));
+    await resume();
+    expect(app.content.paths, ['/data/version.json']);
+
+    app.content.requests.clear();
+    app.now = app.now.add(const Duration(hours: 7));
+    appRouter.push('/lookup');
+    await app.settle();
+    expect(app.content.paths, ['/data/version.json']);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('without a session there is only Welcome, with no API calls',
       (tester) async {
     final app = await _start(tester);
