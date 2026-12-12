@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/api/account_api.dart';
 import '../data/auth/auth_service.dart';
@@ -23,6 +24,11 @@ final repositoryProvider = Provider<CoffeeRepository>(
 /// Overridden in main() with the loaded SharedPreferences.
 final sharedPrefsProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError('sharedPrefsProvider not overridden'),
+);
+
+/// Opens a web page in the phone's browser; false when it could not.
+final openLinkProvider = Provider<Future<bool> Function(Uri)>(
+  (ref) => (link) => launchUrl(link, mode: LaunchMode.externalApplication),
 );
 
 /// Increases on every write, so read providers refresh automatically.

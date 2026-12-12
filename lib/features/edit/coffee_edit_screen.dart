@@ -14,6 +14,7 @@ import '../../data/photo_storage.dart';
 import '../../data/remote/lookup_result.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
+import '../../domain/product_link.dart';
 import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
 import 'form_widgets.dart';
@@ -45,6 +46,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   final _flavorNotes = TextEditingController();
   final _personal = TextEditingController();
   final _description = TextEditingController();
+  final _productUrl = TextEditingController();
 
   /// Fields of each origin, parallel to the coffee's origins.
   final List<OriginControllers> _parts = [];
@@ -82,6 +84,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     _name.text = c.name;
     _roaster.text = s(c.roaster);
     _description.text = s(c.description);
+    _productUrl.text = s(c.productUrl);
     _sca.text = c.scaScore == null ? '' : c.scaScore!.toString();
     _arabica.text = s(c.arabicaPercent);
     _aromaNotes.text = s(c.aromaNotes);
@@ -114,7 +117,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       for (final p in [..._parts, _loose]) p.snapshot,
       for (final t in [
         _name, _roaster, _sca,
-        _arabica, _aromaNotes, _flavorNotes, _personal, _description,
+        _arabica, _aromaNotes, _flavorNotes, _personal, _description, _productUrl,
       ])
         t.text,
     ]);
@@ -124,7 +127,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   void dispose() {
     for (final c in [
       _name, _roaster, _sca,
-      _arabica, _aromaNotes, _flavorNotes, _personal, _description,
+      _arabica, _aromaNotes, _flavorNotes, _personal, _description, _productUrl,
     ]) {
       c.dispose();
     }
@@ -216,6 +219,13 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    // The list drops fields far off screen, so the form may not check the
+    // link, which is the last one.
+    final linkError = productLinkError(_productUrl.text);
+    if (linkError != null) {
+      showAppMessage(context, 'Product link: $linkError');
+      return;
+    }
     final c = _c!;
     setState(() => _saving = true);
     final repo = ref.read(repositoryProvider);
@@ -228,7 +238,8 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       ..aromaNotes = _text(_aromaNotes)
       ..flavorNotes = _text(_flavorNotes)
       ..personalNotes = _text(_personal)
-      ..description = _text(_description);
+      ..description = _text(_description)
+      ..productUrl = _text(_productUrl);
     if (c.origins.isEmpty) {
       // Details without a country are kept on a component without one.
       if (_loose.hasContent) {
@@ -669,6 +680,18 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                   keyboardType: TextInputType.multiline,
                   decoration: const InputDecoration(
                       hintText: "Text from the roaster's bag or website."),
+                ),
+              ),
+              Labeled(
+                label: 'Product link',
+                child: TextFormField(
+                  key: const ValueKey('product-link'),
+                  controller: _productUrl,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.url)],
+                  decoration: const InputDecoration(hintText: 'https://…'),
+                  validator: productLinkError,
                 ),
               ),
             ]),

@@ -23,7 +23,9 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Pumps the whole app on a fresh in-memory library, at [location].
 Future<CoffeeRepository> _pumpApp(WidgetTester tester,
-    {String location = '/', Future<void> Function(CoffeeRepository)? seed}) async {
+    {String location = '/',
+    Future<void> Function(CoffeeRepository)? seed,
+    Future<bool> Function(Uri)? openLink}) async {
   await tester.binding.setSurfaceSize(const Size(500, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({});
@@ -46,6 +48,7 @@ Future<CoffeeRepository> _pumpApp(WidgetTester tester,
     overrides: [
       repositoryProvider.overrideWithValue(repo),
       sharedPrefsProvider.overrideWithValue(prefs),
+      if (openLink != null) openLinkProvider.overrideWithValue(openLink),
     ],
     child: const RemembrewApp(),
   ));
@@ -524,6 +527,72 @@ void main() {
         isNull,
       );
       expect(find.text('Show less'), findsOneWidget);
+    });
+
+    testWidgets('product link: only https, also when the field is off screen', (tester) async {
+      late int id;
+      final repo = await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Kiambu'));
+      });
+      appRouter.push('/coffee/$id/edit');
+      await _settle(tester);
+      final form = find.byType(Scrollable).first;
+      final field = find.byKey(const ValueKey('product-link'));
+      await tester.scrollUntilVisible(field, 300, scrollable: form);
+      await tester.enterText(field, 'nomadcoffee.es/kiambu');
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      expect(find.text('Use a full link that starts with https://'), findsOneWidget);
+
+      // Far from the field the message says which one is wrong.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.drag(form, const Offset(0, 6000));
+      await _settle(tester);
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      expect((await tester.runAsync(() => repo.getCoffee(id)))!.productUrl, isNull);
+
+      await tester.scrollUntilVisible(field, 300, scrollable: form);
+      await tester.enterText(field, ' https://nomadcoffee.es/kiambu ');
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      expect((await tester.runAsync(() => repo.getCoffee(id)))!.productUrl,
+          'https://nomadcoffee.es/kiambu');
+    });
+
+    testWidgets('Details ends with the product page, which opens the browser', (tester) async {
+      late int plain;
+      late int linked;
+      final opened = <Uri>[];
+      var works = true;
+      await _pumpApp(tester, openLink: (link) async {
+        opened.add(link);
+        return works;
+      }, seed: (r) async {
+        plain = await r.saveCoffee(Coffee(name: 'Plain'));
+        linked = await r.saveCoffee(
+            Coffee(name: 'Linked', productUrl: 'https://www.nomadcoffee.es/kiambu?size=250'));
+      });
+      appRouter.go('/coffee/$plain');
+      await _settle(tester);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-format-0')), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Product page', skipOffstage: false), findsNothing);
+
+      appRouter.go('/coffee/$linked');
+      await _settle(tester);
+      final tile = find.byKey(const ValueKey('details-product-page'));
+      await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('nomadcoffee.es'), findsOneWidget);
+      await tester.tap(tile);
+      await _settle(tester);
+      expect(opened.single.toString(), 'https://www.nomadcoffee.es/kiambu?size=250');
+      expect(find.text('Could not open the page'), findsNothing);
+
+      works = false;
+      await tester.tap(tile);
+      await _settle(tester);
+      expect(find.text('Could not open the page'), findsOneWidget);
     });
 
     Finder fieldWith(String text) =>
