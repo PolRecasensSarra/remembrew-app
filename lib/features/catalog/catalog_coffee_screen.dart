@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/providers.dart';
+import '../../domain/catalog_coffee.dart';
+import '../common/widgets.dart';
+import '../detail/coffee_sheet_sections.dart';
+
+/// A coffee of the Coffee DB, read-only. One that is already in the library
+/// is replaced by its library sheet.
+class CatalogCoffeeScreen extends ConsumerWidget {
+  const CatalogCoffeeScreen({super.key, required this.catalogId});
+  final String catalogId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entry = ref.watch(catalogCoffeeProvider(catalogId));
+    return entry.when(
+      skipLoadingOnReload: true,
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, _) => Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text('$e')),
+      ),
+      data: (e) => e == null
+          ? Scaffold(
+              appBar: AppBar(),
+              body: const EmptyState(icon: Icons.coffee, title: 'Coffee not found'),
+            )
+          : _CatalogSheet(requestedId: catalogId, entry: e),
+    );
+  }
+}
+
+class _CatalogSheet extends ConsumerStatefulWidget {
+  const _CatalogSheet({required this.requestedId, required this.entry});
+
+  /// The id in the route; [entry] has another one when it was merged.
+  final String requestedId;
+  final CatalogEntry entry;
+
+  @override
+  ConsumerState<_CatalogSheet> createState() => _CatalogSheetState();
+}
+
+class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
+  /// Looked for in the library, and not there.
+  bool _new = false;
+  bool _adding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lookInLibrary();
+  }
+
+  Future<void> _lookInLibrary() async {
+    final repo = ref.read(repositoryProvider);
+    final id =
+        await repo.libraryCoffeeFor(widget.entry.id) ??
+        await repo.libraryCoffeeFor(widget.requestedId);
+    if (!mounted) return;
+    if (id != null) {
+      context.pushReplacement('/coffee/$id');
+    } else {
+      setState(() => _new = true);
+    }
+  }
+
+  Future<void> _add() async {
+    if (_adding) return;
+    _adding = true;
+    try {
+      final id = await ref.read(repositoryProvider).addFromCatalog(widget.entry);
+      if (mounted) context.pushReplacement('/coffee/$id?created=1');
+    } finally {
+      _adding = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_new) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final c = widget.entry.toCoffee();
+    return Scaffold(
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        child: FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: _add,
+          child: const Text('Add to library'),
+        ),
+      ),
+      body: CustomScrollView(
+        slivers: [
+          // Same readable buttons on any photo as the library sheet.
+          IconButtonTheme(
+            data: IconButtonThemeData(style: heroActionStyle(Theme.of(context).colorScheme)),
+            child: SliverAppBar(
+              pinned: true,
+              expandedHeight: 300,
+              actionsPadding: const EdgeInsets.only(right: 8),
+              actions: [_WishlistButton(entry: widget.entry)],
+              flexibleSpace: FlexibleSpaceBar(background: CoffeeHeroImage(coffee: c)),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            sliver: SliverList.list(
+              children: [
+                CoffeeSheetHeader(coffee: c, verified: widget.entry.coffee.verified),
+                CoffeeSheetBody(coffee: c, emptyOriginMessage: 'No origin details.'),
+                CoffeeDetailsSection(coffee: c),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Puts the coffee on the wishlist, or takes it off.
+class _WishlistButton extends ConsumerWidget {
+  const _WishlistButton({required this.entry});
+  final CatalogEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(isCatalogWishlistedProvider(entry.id)).value ?? false;
+    final repo = ref.read(repositoryProvider);
+    return IconButton(
+      tooltip: on ? 'Remove from Wishlist' : 'Add to Wishlist',
+      icon: Icon(on ? Icons.bookmark : Icons.bookmark_border),
+      onPressed: () async {
+        if (on) {
+          final addedAt = await repo.catalogWishlistAddedAt(entry.id);
+          await repo.removeCatalogFromWishlist(entry.id);
+          if (!context.mounted) return;
+          showAppMessage(
+            context,
+            'Removed from Wishlist',
+            icon: Icons.bookmark_remove_outlined,
+            actionLabel: 'Undo',
+            onAction: () => repo.addCatalogToWishlist(entry, addedAt: addedAt),
+          );
+        } else {
+          await repo.addCatalogToWishlist(entry);
+          if (!context.mounted) return;
+          final router = GoRouter.of(context);
+          showAppMessage(
+            context,
+            'Added to Wishlist',
+            icon: Icons.bookmark_added_outlined,
+            actionLabel: 'View',
+            onAction: () => router.go('/wishlist'),
+          );
+        }
+      },
+    );
+  }
+}

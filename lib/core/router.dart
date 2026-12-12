@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/remote/lookup_result.dart';
 import '../features/auth/account_screen.dart';
+import '../features/catalog/catalog_coffee_screen.dart';
 import '../features/compare/compare_screen.dart';
 import '../features/detail/coffee_detail_screen.dart';
 import '../domain/equipment.dart';
@@ -54,6 +55,10 @@ final appRouter = GoRouter(
         openPurchase: state.uri.queryParameters['purchase'] == '1',
         justCreated: state.uri.queryParameters['created'] == '1',
       ),
+    ),
+    GoRoute(
+      path: '/catalog/:id',
+      builder: (_, state) => CatalogCoffeeScreen(catalogId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/wishlist/coffee/:id',

@@ -3,13 +3,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../domain/catalog_coffee.dart';
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/flavor_wheel.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
+import 'catalog_photo.dart';
 
-/// Bag photo, or a roast-coloured placeholder.
+/// Bag photo: the user's own, else the Coffee DB's, else a roast-coloured
+/// placeholder.
 class CoffeeThumb extends StatelessWidget {
   const CoffeeThumb({super.key, required this.coffee, this.size = 64, this.radius = 12});
   final Coffee coffee;
@@ -23,6 +26,21 @@ class CoffeeThumb extends StatelessWidget {
     final color = coffee.roastLevel == null
         ? Theme.of(context).colorScheme.secondaryContainer
         : AppTheme.roastColor(coffee.roastLevel!);
+    final published = hasPhoto ? null : CatalogPhoto.ofSnapshot(coffee.catalogSnapshot);
+    final drawing = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [color.withValues(alpha: 0.75), color],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Icon(
+        coffee.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
+        color: Colors.white.withValues(alpha: 0.85),
+        size: size * 0.45,
+      ),
+    );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
@@ -30,20 +48,48 @@ class CoffeeThumb extends StatelessWidget {
         height: size,
         child: hasPhoto
             ? Image.file(File(path), fit: BoxFit.cover, cacheWidth: (size * 3).round())
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [color.withValues(alpha: 0.75), color],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: Icon(
-                  coffee.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
-                  color: Colors.white.withValues(alpha: 0.85),
-                  size: size * 0.45,
-                ),
+            : published == null
+            ? drawing
+            : CatalogPhotoImage(
+                path: published.thumb,
+                cacheWidth: (size * 3).round(),
+                fallback: drawing,
               ),
+      ),
+    );
+  }
+}
+
+/// The check of a coffee approved in the Coffee DB.
+class VerifiedIcon extends StatelessWidget {
+  const VerifiedIcon({super.key, required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Icons.verified,
+    size: size,
+    color: Theme.of(context).colorScheme.primary,
+    semanticLabel: 'Verified',
+  );
+}
+
+/// The grey tag of a coffee of the Coffee DB nobody has checked yet.
+class UnverifiedTag extends StatelessWidget {
+  const UnverifiedTag({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        'Unverified',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
       ),
     );
   }

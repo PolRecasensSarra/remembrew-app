@@ -18,6 +18,10 @@ class CatalogPhoto {
 
   final String front;
   final String thumb;
+
+  /// The photo in what the library keeps of a linked coffee, or null.
+  static CatalogPhoto? ofSnapshot(String? snapshot) =>
+      CatalogEntry.fromSnapshot(snapshot)?.coffee.photo;
 }
 
 /// A roaster of the published catalog.

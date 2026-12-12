@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, Platform;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +19,7 @@ import 'core/theme.dart';
 import 'data/api/account_api.dart';
 import 'data/api/api_client.dart';
 import 'data/api/content_client.dart';
+import 'data/catalog/catalog_photos.dart';
 import 'data/auth/firebase_auth_service.dart';
 import 'data/catalog/catalog_sync.dart';
 import 'data/coffee_repository.dart';
@@ -56,7 +57,15 @@ Future<void> main() async {
       ),
       prefs: prefs,
     )..start();
-    runApp(SessionGate(session: session, catalog: await _openCatalog(env)));
+    final catalog = await _openCatalog(env);
+    final photos = catalog == null
+        ? null
+        : CatalogPhotos(
+            content: catalog.content,
+            directory: Directory(p.join(
+                (await getApplicationDocumentsDirectory()).path, CatalogPhotos.folderName)),
+          );
+    runApp(SessionGate(session: session, catalog: catalog, photos: photos));
     return;
   }
 

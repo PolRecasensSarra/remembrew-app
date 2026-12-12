@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme.dart';
+import '../../domain/enums.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
@@ -125,7 +126,13 @@ class _DetailView extends ConsumerWidget {
             sliver: SliverList.list(
               children: [
                 // ---------------------------------------------------- header
-                CoffeeSheetHeader(coffee: c, personal: true),
+                CoffeeSheetHeader(
+                  coffee: c,
+                  personal: true,
+                  verified: c.catalogId != null && c.catalogStatus == CatalogStatus.verified
+                      ? true
+                      : null,
+                ),
 
                 _BagSection(detail: detail),
 
