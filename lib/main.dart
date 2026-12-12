@@ -18,6 +18,7 @@ import 'core/session.dart';
 import 'core/theme.dart';
 import 'data/api/account_api.dart';
 import 'data/api/api_client.dart';
+import 'data/api/barcode_api.dart';
 import 'data/api/content_client.dart';
 import 'data/catalog/catalog_photos.dart';
 import 'data/auth/firebase_auth_service.dart';
@@ -44,11 +45,11 @@ Future<void> main() async {
   await FreshnessNotifications.init();
 
   if (env.hasBackend) {
+    final api = ApiClient(Uri.parse(env.apiBase), http.Client(), FirebaseTokenSource());
     // Each account has its own library, opened once someone is signed in.
     final session = SessionController(
       auth: FirebaseAuthService(),
-      accountApi: AccountApi(
-          ApiClient(Uri.parse(env.apiBase), http.Client(), FirebaseTokenSource())),
+      accountApi: AccountApi(api),
       files: LibraryFiles(
         factory: databaseFactory,
         databasesDir: await getDatabasesPath(),
@@ -65,7 +66,8 @@ Future<void> main() async {
             directory: Directory(p.join(
                 (await getApplicationDocumentsDirectory()).path, CatalogPhotos.folderName)),
           );
-    runApp(SessionGate(session: session, catalog: catalog, photos: photos));
+    runApp(SessionGate(
+        session: session, catalog: catalog, photos: photos, barcodes: BarcodeApi(api)));
     return;
   }
 
