@@ -113,8 +113,8 @@ class ApiClient {
       idToken = await _tokens.idToken(forceRefresh: refresh);
     } on ApiException {
       rethrow;
-    } catch (_) {
-      throw const ApiUnavailable();
+    } catch (e) {
+      throw tokenErrorOf(e);
     }
     final request = http.Request(method, baseUri.resolve(path))
       // The tokens never follow a redirect to somewhere else.
@@ -136,6 +136,15 @@ class ApiClient {
       return null;
     }
   }
+}
+
+/// The typed error of a token that could not be got. Without a network the App
+/// Check SDK fails with errors of its own: only their text tells it apart.
+ApiException tokenErrorOf(Object error) {
+  final text = '$error'.toLowerCase();
+  return text.contains('network') || text.contains('unable to resolve host')
+      ? const ApiOffline()
+      : const ApiUnavailable();
 }
 
 /// The typed error of a response that is not a success. [json] is its decoded
