@@ -19,24 +19,33 @@ import 'freshness_bar.dart';
 /// Opens the bag form. Completes with true when a bag was saved.
 ///
 /// It is for a library coffee ([coffeeId]) or for one of the Coffee DB
-/// ([catalogEntry]), which is added to the library only when the bag is saved.
+/// ([catalogEntry]), which is added to the library only when the bag is saved;
+/// [onAdded] then gets its library id.
 Future<bool> showPurchaseSheet(BuildContext context,
-        {int? coffeeId, CatalogEntry? catalogEntry, Purchase? existing}) async =>
+        {int? coffeeId,
+        CatalogEntry? catalogEntry,
+        Purchase? existing,
+        ValueChanged<int>? onAdded}) async =>
     await pushFormPage<bool>(
         context,
         (_) => PurchaseForm(
-            coffeeId: coffeeId, catalogEntry: catalogEntry, existing: existing)) ??
+            coffeeId: coffeeId,
+            catalogEntry: catalogEntry,
+            existing: existing,
+            onAdded: onAdded)) ??
     false;
 
 /// Usual bag sizes, in grams.
 const _bagSizes = [100, 250, 340, 500, 1000];
 
 class PurchaseForm extends ConsumerStatefulWidget {
-  const PurchaseForm({super.key, this.coffeeId, this.catalogEntry, this.existing})
+  const PurchaseForm(
+      {super.key, this.coffeeId, this.catalogEntry, this.existing, this.onAdded})
       : assert((coffeeId == null) != (catalogEntry == null));
   final int? coffeeId;
   final CatalogEntry? catalogEntry;
   final Purchase? existing;
+  final ValueChanged<int>? onAdded;
 
   @override
   ConsumerState<PurchaseForm> createState() => _PurchaseFormState();
@@ -135,7 +144,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     final DateTime? wishlistedAt;
     if (entry != null) {
       wishlistedAt = await repo.catalogWishlistAddedAt(entry.id);
-      await repo.buyFromCatalog(entry, p);
+      final added = await repo.buyFromCatalog(entry, p);
+      widget.onAdded?.call(added);
     } else {
       wishlistedAt = p.id == null ? await repo.wishlistAddedAt(p.coffeeId) : null;
       await repo.savePurchase(p);

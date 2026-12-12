@@ -100,11 +100,6 @@ void main() {
       const WishlistScreen(),
       seed: (r) => r.addCatalogToWishlist(entry, addedAt: DateTime(2026, 3)),
     );
-    // It has no sheet yet: tapping it does nothing.
-    await tester.tap(find.text('Kiamabara'));
-    await settle(tester);
-    expect(tester.takeException(), isNull);
-
     await tester.drag(find.text('Kiamabara'), const Offset(-500, 0));
     await settle(tester);
     expect(find.text('Kiamabara'), findsNothing);

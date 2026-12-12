@@ -6,16 +6,28 @@ import '../../core/providers.dart';
 import '../../domain/catalog_coffee.dart';
 import '../common/widgets.dart';
 import '../detail/coffee_sheet_sections.dart';
+import '../detail/purchase_sheet.dart';
 
 /// A coffee of the Coffee DB, read-only. One that is already in the library
 /// is replaced by its library sheet.
 class CatalogCoffeeScreen extends ConsumerWidget {
-  const CatalogCoffeeScreen({super.key, required this.catalogId});
+  const CatalogCoffeeScreen({super.key, required this.catalogId, this.fromWishlist = false});
   final String catalogId;
+
+  /// Opened from the Wishlist: the button says it was bought, and a coffee
+  /// deleted from the Coffee DB is shown from the Wishlist's copy.
+  final bool fromWishlist;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final entry = ref.watch(catalogCoffeeProvider(catalogId));
+    var entry = ref.watch(catalogCoffeeProvider(catalogId));
+    var gone = false;
+    if (fromWishlist) {
+      final stored = ref.watch(wishlistEntryProvider(catalogId));
+      gone = ref.watch(catalogGoneProvider(catalogId)).value ?? false;
+      // Without the coffee in the catalog copy, what the Wishlist kept.
+      if (entry.hasValue && entry.value == null) entry = stored;
+    }
     return entry.when(
       skipLoadingOnReload: true,
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -28,17 +40,31 @@ class CatalogCoffeeScreen extends ConsumerWidget {
               appBar: AppBar(),
               body: const EmptyState(icon: Icons.coffee, title: 'Coffee not found'),
             )
-          : _CatalogSheet(requestedId: catalogId, entry: e),
+          : _CatalogSheet(
+              requestedId: catalogId,
+              entry: e,
+              fromWishlist: fromWishlist,
+              gone: gone,
+            ),
     );
   }
 }
 
 class _CatalogSheet extends ConsumerStatefulWidget {
-  const _CatalogSheet({required this.requestedId, required this.entry});
+  const _CatalogSheet({
+    required this.requestedId,
+    required this.entry,
+    required this.fromWishlist,
+    required this.gone,
+  });
 
   /// The id in the route; [entry] has another one when it was merged.
   final String requestedId;
   final CatalogEntry entry;
+  final bool fromWishlist;
+
+  /// Deleted from the Coffee DB.
+  final bool gone;
 
   @override
   ConsumerState<_CatalogSheet> createState() => _CatalogSheetState();
@@ -79,6 +105,14 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
     }
   }
 
+  /// Logs the bag; only saving it adds the coffee, whose library sheet then
+  /// takes this one's place.
+  Future<void> _bought() async {
+    int? added;
+    await showPurchaseSheet(context, catalogEntry: widget.entry, onAdded: (id) => added = id);
+    if (added != null && mounted) context.pushReplacement('/coffee/$added');
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_new) return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -86,11 +120,18 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
     return Scaffold(
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: _add,
-          child: const Text('Add to library'),
-        ),
+        child: widget.fromWishlist
+            ? FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: _bought,
+                icon: const Icon(Icons.shopping_bag_outlined),
+                label: const Text('I bought it'),
+              )
+            : FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: _add,
+                child: const Text('Add to library'),
+              ),
       ),
       body: CustomScrollView(
         slivers: [
@@ -109,7 +150,11 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             sliver: SliverList.list(
               children: [
-                CoffeeSheetHeader(coffee: c, verified: widget.entry.coffee.verified),
+                CoffeeSheetHeader(
+                  coffee: c,
+                  verified: widget.gone ? null : widget.entry.coffee.verified,
+                  note: widget.gone ? goneFromCatalog : null,
+                ),
                 CoffeeSheetBody(coffee: c, emptyOriginMessage: 'No origin details.'),
                 CoffeeDetailsSection(coffee: c),
               ],
