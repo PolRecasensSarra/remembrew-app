@@ -7,6 +7,7 @@ import '../data/api/account_api.dart';
 import '../data/api/content_client.dart';
 import '../data/auth/auth_service.dart';
 import '../data/backup_service.dart';
+import '../data/catalog/catalog_photos.dart';
 import '../data/catalog/catalog_sync.dart';
 import '../data/catalog/library_reconciler.dart';
 import '../data/coffee_catalog.dart';
@@ -14,6 +15,7 @@ import '../data/coffee_repository.dart';
 import '../data/db/catalog_database.dart';
 import '../data/remote/open_food_facts_client.dart';
 import '../domain/account.dart';
+import '../domain/catalog_coffee.dart';
 import '../domain/coffee_filter.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
@@ -178,6 +180,10 @@ final catalogDatabaseProvider =
 final contentClientProvider =
     Provider<ContentClient?>((ref) => ref.watch(catalogSyncProvider)?.content);
 
+/// The catalog photos kept on the phone (overridden by the session); null
+/// without a backend.
+final catalogPhotosProvider = Provider<CatalogPhotos?>((ref) => null);
+
 /// Where the copy stands. Its `revision` grows when the content changes.
 class CatalogStateNotifier extends Notifier<CatalogSyncState> {
   @override
@@ -212,6 +218,20 @@ final libraryReconcilerProvider = Provider<LibraryReconciler?>((ref) {
   )..follow(sync);
   ref.onDispose(reconciler.dispose);
   return reconciler;
+});
+
+/// A coffee of the catalog, following merges; null when it is not there.
+final catalogCoffeeProvider = FutureProvider.autoDispose.family<CatalogEntry?, String>((
+  ref,
+  id,
+) async {
+  final database = ref.watch(catalogDatabaseProvider);
+  ref.watch(catalogStateProvider.select((s) => s.revision));
+  if (database == null) return null;
+  final entry = await database.coffee(id);
+  if (entry != null) return entry;
+  final into = await database.mergedInto(id);
+  return into == null ? null : database.coffee(into);
 });
 
 // ------------------------------------------------------------------ library
@@ -294,6 +314,12 @@ final wishlistProvider =
 final isWishlistedProvider = FutureProvider.family<bool, int>((ref, coffeeId) {
   ref.watch(dataRevisionProvider);
   return ref.watch(repositoryProvider).isWishlisted(coffeeId);
+});
+
+/// Whether a Coffee DB coffee is on the wishlist.
+final isCatalogWishlistedProvider = FutureProvider.autoDispose.family<bool, String>((ref, id) {
+  ref.watch(dataRevisionProvider);
+  return ref.watch(repositoryProvider).isCatalogWishlisted(id);
 });
 
 /// The coffee catalog the Wishlist reads from (the library for now).

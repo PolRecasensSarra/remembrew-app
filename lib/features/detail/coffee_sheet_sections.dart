@@ -5,25 +5,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme.dart';
+import '../../domain/catalog_coffee.dart';
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
 import '../../domain/product_link.dart';
+import '../common/catalog_photo.dart';
 import '../common/moka_pot_icon.dart';
 import '../common/two_column_masonry.dart';
 import '../common/widgets.dart';
 import '../edit/tile_pickers.dart';
 
 // Read-only pieces of a coffee sheet, shared by the library sheet and the
-// wishlist sheet (and, later, coffees from the Coffee DB).
+// wishlist sheet and the sheet of a coffee of the Coffee DB.
 
 /// Style for the buttons drawn over the coffee's photo: a round, mostly opaque
 /// surface backing so the icon stays readable whatever the photo's colour.
 ButtonStyle heroActionStyle(ColorScheme scheme) =>
     IconButton.styleFrom(backgroundColor: scheme.surface.withValues(alpha: 0.8));
 
-/// The big picture at the top of a sheet: the photo, or a gradient in the
-/// colour of the roast.
+/// The big picture at the top of a sheet: the user's photo, else the Coffee
+/// DB's, else a gradient in the colour of the roast.
 class CoffeeHeroImage extends StatelessWidget {
   const CoffeeHeroImage({super.key, required this.coffee});
   final Coffee coffee;
@@ -35,7 +37,7 @@ class CoffeeHeroImage extends StatelessWidget {
     final hasPhoto = c.photoPath != null && File(c.photoPath!).existsSync();
     if (hasPhoto) return Image.file(File(c.photoPath!), fit: BoxFit.cover);
     final color = c.roastLevel == null ? scheme.primary : AppTheme.roastColor(c.roastLevel!);
-    return DecoratedBox(
+    final drawing = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [color.withValues(alpha: 0.55), color],
@@ -51,6 +53,9 @@ class CoffeeHeroImage extends StatelessWidget {
         ),
       ),
     );
+    final published = CatalogPhoto.ofSnapshot(c.catalogSnapshot);
+    if (published == null) return drawing;
+    return CatalogPhotoImage(path: published.front, fallback: drawing);
   }
 }
 
@@ -58,9 +63,13 @@ class CoffeeHeroImage extends StatelessWidget {
 /// coffee from another. With [personal], tags from the user's own tasting
 /// ("Would buy again") are shown too.
 class CoffeeSheetHeader extends StatelessWidget {
-  const CoffeeSheetHeader({super.key, required this.coffee, this.personal = false});
+  const CoffeeSheetHeader({super.key, required this.coffee, this.personal = false, this.verified});
   final Coffee coffee;
   final bool personal;
+
+  /// True adds the check to the name; false says it is waiting for review.
+  /// Null says nothing: the coffee is not from the Coffee DB.
+  final bool? verified;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +81,32 @@ class CoffeeSheetHeader extends StatelessWidget {
           style: t.labelMedium?.copyWith(
               letterSpacing: 2, color: scheme.outline, fontWeight: FontWeight.w600)),
       const SizedBox(height: 6),
-      Text(c.name, style: t.headlineMedium),
+      Text.rich(
+        TextSpan(children: [
+          TextSpan(text: c.name),
+          if (verified == true)
+            const WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: EdgeInsets.only(left: 8),
+                child: VerifiedIcon(size: 24),
+              ),
+            ),
+        ]),
+        style: t.headlineMedium,
+      ),
+      if (verified == false) ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const UnverifiedTag(),
+            Text('Waiting for review', style: t.bodySmall?.copyWith(color: scheme.outline)),
+          ],
+        ),
+      ],
       const SizedBox(height: 8),
       OriginFlags(origins: c.origins, style: t.bodyLarge),
       if (c.roasterNotes.isNotEmpty) ...[

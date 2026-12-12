@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/router.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
+import '../../data/catalog/catalog_photos.dart';
 import '../../data/catalog/catalog_sync.dart';
 import '../../main.dart';
 import 'welcome_screen.dart';
@@ -15,12 +16,15 @@ import 'welcome_screen.dart';
 /// Every account gets its own providers, so nothing read from one library can
 /// show up in another.
 class SessionGate extends StatefulWidget {
-  const SessionGate({super.key, required this.session, this.catalog});
+  const SessionGate({super.key, required this.session, this.catalog, this.photos});
 
   final SessionController session;
 
   /// The catalog shared by every account.
   final CatalogSync? catalog;
+
+  /// The catalog photos, shared by every account too.
+  final CatalogPhotos? photos;
 
   @override
   State<SessionGate> createState() => _SessionGateState();
@@ -57,6 +61,8 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
   void _changed() {
     final state = _session.state;
     final uid = state is SignedIn ? state.account.uid : null;
+    // The photos the open library shows are the last to be deleted.
+    widget.photos?.keep = state is SignedIn ? () => libraryCatalogPhotos(state.library.db) : null;
     // A new session starts on the first tab.
     if (uid != null && uid != _uid) {
       appRouter.go('/');
@@ -81,6 +87,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
           authServiceProvider.overrideWithValue(_session.auth),
           accountApiProvider.overrideWithValue(_session.accountApi),
           catalogSyncProvider.overrideWithValue(widget.catalog),
+          catalogPhotosProvider.overrideWithValue(widget.photos),
         ],
         child: const RemembrewApp(),
       );

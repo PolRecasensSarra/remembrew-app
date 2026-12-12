@@ -1,0 +1,285 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+import 'package:remembrew/core/providers.dart';
+import 'package:remembrew/core/router.dart';
+import 'package:remembrew/data/catalog/catalog_photos.dart';
+import 'package:remembrew/data/catalog/catalog_sync.dart';
+import 'package:remembrew/data/coffee_repository.dart';
+import 'package:remembrew/data/db/app_database.dart';
+import 'package:remembrew/data/db/catalog_database.dart';
+import 'package:remembrew/domain/catalog_coffee.dart';
+import 'package:remembrew/domain/coffee_filter.dart';
+import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/features/common/catalog_photo.dart';
+import 'package:remembrew/features/common/widgets.dart';
+import 'package:remembrew/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'catalog/catalog_photos_test.dart' show webp;
+import 'catalog/fake_content.dart';
+
+Map<String, Object?> _withPhoto(String id, {bool verified = true}) => coffeeJson(
+  id,
+  name: 'Kiamabara',
+  verified: verified,
+  extra: {
+    'photo': {'front': '/img/$id-1/front.webp', 'thumb': '/img/$id-1/thumb.webp'},
+  },
+);
+
+late FakeContent _content;
+late CoffeeRepository _repo;
+
+/// The whole app with a catalog of [coffees] already on the phone.
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  required String location,
+  List<Map<String, Object?>> coffees = const [],
+  bool backend = true,
+  Future<void> Function(CoffeeRepository)? seed,
+}) async {
+  await tester.binding.setSurfaceSize(const Size(500, 1400));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  sqfliteFfiInit();
+  final root = Directory.systemTemp.createTempSync('remembrew_sheet_');
+  addTearDown(() => root.deleteSync(recursive: true));
+  _content = FakeContent()..answer = (_) async => http.Response.bytes(webp, 200);
+  late CatalogDatabase catalog;
+  await tester.runAsync(() async {
+    _repo = CoffeeRepository(
+      await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath),
+    );
+    for (final c in await _repo.search(const CoffeeFilter())) {
+      await _repo.deleteCoffee(c.coffee.id!);
+    }
+    await seed?.call(_repo);
+    catalog = await CatalogDatabase.open(
+      databaseFactoryFfiNoIsolate,
+      p.join(root.path, CatalogDatabase.fileName),
+    );
+    await catalog.replaceAll(
+      version: 1,
+      coffees: [for (final c in coffees) CatalogCoffee.fromJson(c)!],
+      roasters: [CatalogRoaster.fromJson(roasterJson('r1', 'Nomad'))!],
+      checkedAt: DateTime.now(),
+    );
+  });
+  addTearDown(
+    () => tester.runAsync(() async {
+      await _repo.close();
+      await catalog.close();
+    }),
+  );
+
+  final sync = CatalogSync(database: catalog, content: _content.client);
+  appRouter.go(location);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        repositoryProvider.overrideWithValue(_repo),
+        sharedPrefsProvider.overrideWithValue(prefs),
+        if (backend) ...[
+          catalogSyncProvider.overrideWithValue(sync),
+          catalogPhotosProvider.overrideWithValue(
+            CatalogPhotos(content: _content.client, directory: Directory(p.join(root.path, 'ph'))),
+          ),
+        ],
+      ],
+      child: const RemembrewApp(),
+    ),
+  );
+  await _settle(tester);
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+void main() {
+  testWidgets('a verified coffee: the check by its name and its photo', (tester) async {
+    await _pumpApp(tester, location: '/catalog/a', coffees: [_withPhoto('a')]);
+    expect(find.textContaining('Kiamabara'), findsOneWidget);
+    expect(find.text('NOMAD'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Verified')), findsOneWidget);
+    expect(find.text('Unverified'), findsNothing);
+    expect(find.text('ORIGIN & PROCESS'), findsOneWidget);
+    expect(find.text('DETAILS'), findsOneWidget);
+    expect(_content.paths, ['/img/a-1/front.webp']);
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('an unverified coffee says it waits for review, without photo', (tester) async {
+    await _pumpApp(tester, location: '/catalog/a', coffees: [_withPhoto('a', verified: false)]);
+    expect(find.text('Unverified'), findsOneWidget);
+    expect(find.text('Waiting for review'), findsOneWidget);
+    expect(find.byType(VerifiedIcon), findsNothing);
+    expect(_content.requests, isEmpty);
+  });
+
+  testWidgets('Add to library adds it at once and opens its sheet', (tester) async {
+    await _pumpApp(tester, location: '/catalog/a', coffees: [_withPhoto('a')]);
+    await tester.tap(find.text('Add to library'));
+    await _settle(tester);
+    expect(find.text('Coffee added'), findsOneWidget);
+    expect(find.text('Log a bag'), findsWidgets);
+    expect(find.text('THIS BAG'), findsOneWidget);
+    expect(find.byType(VerifiedIcon), findsOneWidget);
+    final id = await tester.runAsync(() => _repo.libraryCoffeeFor('a'));
+    expect(id, isNotNull);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a coffee already in the library opens its library sheet', (tester) async {
+    await _pumpApp(
+      tester,
+      location: '/catalog/a',
+      coffees: [_withPhoto('a')],
+      seed: (r) => r.saveCoffee(Coffee(name: 'My Kiamabara', catalogId: 'a')),
+    );
+    expect(find.text('THIS BAG'), findsOneWidget);
+    expect(find.text('Add to library'), findsNothing);
+    expect(find.text('Coffee added'), findsNothing);
+  });
+
+  testWidgets('the bookmark puts it on the Wishlist, takes it off and undoes', (tester) async {
+    await _pumpApp(tester, location: '/catalog/a', coffees: [_withPhoto('a')]);
+    Future<bool?> wished() => tester.runAsync(() => _repo.isCatalogWishlisted('a'));
+    Future<void> slideIn() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+    }
+
+    await tester.tap(find.byTooltip('Add to Wishlist'));
+    await _settle(tester);
+    expect(find.text('Added to Wishlist'), findsOneWidget);
+    expect(await wished(), isTrue);
+
+    await tester.tap(find.byTooltip('Remove from Wishlist'));
+    await _settle(tester);
+    await slideIn();
+    expect(await wished(), isFalse);
+    await tester.tap(find.text('Undo'));
+    await _settle(tester);
+    expect(await wished(), isTrue);
+    expect(find.byTooltip('Remove from Wishlist'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove from Wishlist'));
+    await _settle(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add to Wishlist'));
+    await _settle(tester);
+    await slideIn();
+    await tester.tap(find.text('View'));
+    await _settle(tester);
+    expect(find.text('1 coffee'), findsOneWidget);
+    expect(find.text('Kiamabara'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a coffee the copy does not have is not found', (tester) async {
+    await _pumpApp(tester, location: '/catalog/gone', coffees: [_withPhoto('a')]);
+    expect(find.text('Coffee not found'), findsOneWidget);
+  });
+
+  testWidgets('without a backend there is no catalog, nor its photos', (tester) async {
+    final coffee = CatalogEntry(CatalogCoffee.fromJson(_withPhoto('a'))!).toCoffee();
+    late int id;
+    await _pumpApp(
+      tester,
+      location: '/catalog/a',
+      coffees: [_withPhoto('a')],
+      backend: false,
+      seed: (r) async => id = await r.saveCoffee(coffee),
+    );
+    expect(find.text('Coffee not found'), findsOneWidget);
+    appRouter.go('/coffee/$id');
+    await _settle(tester);
+    expect(find.byType(CatalogPhotoImage), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    expect(_content.requests, isEmpty);
+  });
+
+  testWidgets('the library sheet of a linked verified coffee has the check and the photo', (
+    tester,
+  ) async {
+    final coffee = CatalogEntry(CatalogCoffee.fromJson(_withPhoto('a'))!).toCoffee();
+    late int linked;
+    late int personal;
+    await _pumpApp(
+      tester,
+      location: '/',
+      seed: (r) async {
+        linked = await r.saveCoffee(coffee);
+        personal = await r.saveCoffee(Coffee(name: 'Mine'));
+      },
+    );
+    appRouter.go('/coffee/$linked');
+    await _settle(tester);
+    expect(find.byType(VerifiedIcon), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+    expect(_content.paths, contains('/img/a-1/front.webp'));
+
+    appRouter.go('/coffee/$personal');
+    await _settle(tester);
+    expect(find.byType(VerifiedIcon), findsNothing);
+    expect(find.byType(CatalogPhotoImage), findsNothing);
+  });
+
+  testWidgets('a thumbnail shows the photo of the Coffee DB only without an own one', (
+    tester,
+  ) async {
+    final published = CatalogEntry(CatalogCoffee.fromJson(_withPhoto('a'))!).toCoffee();
+    final own = published.copy();
+    final file = File(p.join(Directory.systemTemp.path, 'remembrew_own.webp'))
+      ..writeAsBytesSync(webp);
+    addTearDown(file.deleteSync);
+    await _pumpApp(tester, location: '/');
+
+    Future<void> show(Coffee c) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            catalogPhotosProvider.overrideWithValue(
+              CatalogPhotos(
+                content: _content.client,
+                directory: Directory(p.join(Directory.systemTemp.path, 'remembrew_no_photos')),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            home: Center(child: CoffeeThumb(coffee: c)),
+          ),
+        ),
+      );
+      await _settle(tester);
+    }
+
+    _content.requests.clear();
+    await show(own..photoPath = file.path);
+    expect(find.byType(CatalogPhotoImage), findsNothing);
+    expect(_content.requests, isEmpty);
+
+    // A failure leaves the drawing, and it is not asked for again.
+    _content.answer = (_) async => http.Response('', 404);
+    await show(published..catalogSnapshot = published.catalogSnapshot);
+    expect(find.byIcon(Icons.coffee), findsOneWidget);
+    await tester.pump();
+    expect(_content.paths, ['/img/a-1/thumb.webp']);
+  });
+}
