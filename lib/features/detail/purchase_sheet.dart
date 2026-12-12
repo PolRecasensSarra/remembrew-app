@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme.dart';
+import '../../domain/catalog_coffee.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/form_scaffold.dart';
@@ -16,18 +17,25 @@ import 'freshness_bar.dart';
 
 /// Add / edit a purchase of a coffee (full-screen form).
 /// Opens the bag form. Completes with true when a bag was saved.
+///
+/// It is for a library coffee ([coffeeId]) or for one of the Coffee DB
+/// ([catalogEntry]), which is added to the library only when the bag is saved.
 Future<bool> showPurchaseSheet(BuildContext context,
-        {required int coffeeId, Purchase? existing}) async =>
+        {int? coffeeId, CatalogEntry? catalogEntry, Purchase? existing}) async =>
     await pushFormPage<bool>(
-        context, (_) => PurchaseForm(coffeeId: coffeeId, existing: existing)) ??
+        context,
+        (_) => PurchaseForm(
+            coffeeId: coffeeId, catalogEntry: catalogEntry, existing: existing)) ??
     false;
 
 /// Usual bag sizes, in grams.
 const _bagSizes = [100, 250, 340, 500, 1000];
 
 class PurchaseForm extends ConsumerStatefulWidget {
-  const PurchaseForm({super.key, required this.coffeeId, this.existing});
-  final int coffeeId;
+  const PurchaseForm({super.key, this.coffeeId, this.catalogEntry, this.existing})
+      : assert((coffeeId == null) != (catalogEntry == null));
+  final int? coffeeId;
+  final CatalogEntry? catalogEntry;
   final Purchase? existing;
 
   @override
@@ -37,13 +45,16 @@ class PurchaseForm extends ConsumerStatefulWidget {
 class _PurchaseFormState extends ConsumerState<PurchaseForm> {
   // Work on a copy so cancelling never changes the original.
   late final Purchase p = widget.existing == null
-      ? Purchase(coffeeId: widget.coffeeId, currency: ref.read(settingsProvider).currency)
+      // Without a library coffee yet, saving sets its id.
+      ? Purchase(coffeeId: widget.coffeeId ?? 0, currency: ref.read(settingsProvider).currency)
       : Purchase.fromRow(widget.existing!.toRow());
   late final _price = TextEditingController(text: _priceText(p.price));
   late final _weight = TextEditingController(text: p.weightG?.toString() ?? '');
   late final _shop = TextEditingController(text: p.shop ?? '');
   late final _notes = TextEditingController(text: p.notes ?? '');
   late final String _initial;
+
+  late final _catalogCoffee = widget.catalogEntry?.toCoffee();
 
   /// Some values were copied from this coffee's previous bag.
   bool _prefilled = false;
@@ -90,7 +101,9 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
 
   /// A new bag of a coffee is usually the same as the last one.
   void _prefillFromLastBag() {
-    final last = ref.read(coffeeDetailProvider(widget.coffeeId)).value?.purchases.firstOrNull;
+    final id = widget.coffeeId;
+    if (id == null) return;
+    final last = ref.read(coffeeDetailProvider(id)).value?.purchases.firstOrNull;
     if (last == null) return;
     p.currency = last.currency;
     if (last.price != null) _price.text = _priceText(last.price);
@@ -118,8 +131,15 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     p.notes = _notes.text.trim().isEmpty ? null : _notes.text.trim();
     final repo = ref.read(repositoryProvider);
     // A new bag means the coffee was bought: it leaves the wishlist.
-    final wishlistedAt = p.id == null ? await repo.wishlistAddedAt(p.coffeeId) : null;
-    await repo.savePurchase(p);
+    final entry = widget.catalogEntry;
+    final DateTime? wishlistedAt;
+    if (entry != null) {
+      wishlistedAt = await repo.catalogWishlistAddedAt(entry.id);
+      await repo.buyFromCatalog(entry, p);
+    } else {
+      wishlistedAt = p.id == null ? await repo.wishlistAddedAt(p.coffeeId) : null;
+      await repo.savePurchase(p);
+    }
     if (!mounted) return;
     if (wishlistedAt != null) {
       final coffeeId = p.coffeeId;
@@ -157,7 +177,9 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final coffee = ref.watch(coffeeDetailProvider(widget.coffeeId)).value?.coffee;
+    final id = widget.coffeeId;
+    final coffee =
+        id == null ? _catalogCoffee : ref.watch(coffeeDetailProvider(id)).value?.coffee;
     final shops = ref.watch(shopsProvider).value ?? const <String>[];
     final weight = int.tryParse(_weight.text.trim());
     final freshness = coffee == null

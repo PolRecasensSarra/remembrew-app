@@ -173,6 +173,9 @@ void main() {
     await app.signIn('pol@example.com');
     expect(app.catalog!.state.hasCopy, isTrue);
     expect(app.content.paths.where((p) => p.endsWith('version.json')), hasLength(1));
+    // The library of the account was brought up to date with the copy.
+    final uid = (app.session.state as SignedIn).account.uid;
+    expect(app.prefs.getBool('$uid.catalogLinked'), isTrue);
 
     Future<void> resume() async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

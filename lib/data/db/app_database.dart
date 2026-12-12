@@ -17,7 +17,8 @@ class AppDatabase {
   /// v9: wishlist.
   /// v10: the shape of the shared catalog: uuids, formats in their own table,
   /// new coffee fields, varieties as a list, components without a country.
-  static const int schemaVersion = 10;
+  /// v11: a Wishlist entry of the catalog keeps a copy of it.
+  static const int schemaVersion = 11;
   static const String fileName = 'remembrew.db';
 
   /// [legacyGrindMax] is the grinder range the user had configured in v1;
@@ -58,6 +59,7 @@ class AppDatabase {
           }
           if (from < 9) await createWishlistTableV9(db);
           if (from < 10) await migrateToV10(db);
+          if (from < 11) await addColumnIfMissing(db, 'wishlist', 'catalog_snapshot', 'TEXT');
         },
       ),
     );

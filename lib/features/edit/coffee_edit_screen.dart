@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/providers.dart';
 import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
+import '../../data/catalog/library_reconciler.dart' show EditingCoffees;
 import '../../data/photo_storage.dart';
 import '../../data/remote/lookup_result.dart';
 import '../../domain/enums.dart';
@@ -65,12 +66,17 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
 
   bool get _isNew => widget.coffeeId == null;
 
+  /// Told which coffee is open, so catalog corrections wait until it closes.
+  EditingCoffees? _editing;
+
   @override
   void initState() {
     super.initState();
     if (_isNew) {
       _load(widget.prefill?.coffee.copy() ?? Coffee());
     } else {
+      _editing = ref.read(editingCoffeesProvider);
+      _editing!.add(widget.coffeeId!);
       ref.read(repositoryProvider).getCoffee(widget.coffeeId!).then((c) {
         if (mounted && c != null) setState(() => _load(c.copy()));
       });
@@ -139,6 +145,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
         PhotoStorage.delete(p);
       }
     }
+    _editing?.remove(widget.coffeeId!);
     super.dispose();
   }
 

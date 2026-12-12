@@ -37,6 +37,7 @@ class LibraryFiles {
     'freshness',
     'freshnessNotifications',
     'recentSearches',
+    'catalogLinked',
   ];
 
   final DatabaseFactory factory;

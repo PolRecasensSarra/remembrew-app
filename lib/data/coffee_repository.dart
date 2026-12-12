@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../domain/catalog_coffee.dart';
 import '../domain/coffee_filter.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
@@ -88,29 +89,64 @@ class CoffeeRepository {
 
   // --------------------------------------------------------------- wishlist
 
-  /// Library coffees on the wishlist, in [sort] order (the last added first
-  /// by default). The Wishlist has no filters: it is a short shopping list.
+  /// What is on the wishlist, in [sort] order (the last added first by
+  /// default): library coffees and coffees of the Coffee DB that are not in the
+  /// library (no `id`, only a `catalogId`). The Wishlist has no filters: it is
+  /// a short shopping list.
   Future<List<CoffeeListItem>> wishlist({WishlistSort sort = WishlistSort.added}) async {
     // The state only feeds the card's tag: a bag at home now ("At home"),
     // else one bought before ("Bought before").
-    final order = switch (sort) {
-      WishlistSort.added => 'w.added_at DESC, w.id DESC',
-      WishlistSort.roaster =>
-        "c.roaster IS NULL OR c.roaster = '', c.roaster COLLATE NOCASE, c.name COLLATE NOCASE",
-      WishlistSort.name => 'c.name COLLATE NOCASE, c.id',
-    };
     final rows = await db.rawQuery('''
-      SELECT c.*, $_listColumns,
+      SELECT c.*, $_listColumns, w.added_at AS wish_added, w.id AS wish_id,
         CASE WHEN EXISTS (SELECT 1 FROM purchases p
                           WHERE p.coffee_id = c.id AND ${atHomeBag('p')}) THEN 'unopened'
              WHEN EXISTS (SELECT 1 FROM purchases p WHERE p.coffee_id = c.id)
                THEN 'finished'
              ELSE 'none' END AS bag_state
       FROM wishlist w JOIN coffees c ON c.id = w.coffee_id
-      ORDER BY $order
     ''');
-    return _items(rows);
+    final entries = [
+      for (final (i, item) in (await _items(rows)).indexed)
+        (item: item, added: rows[i]['wish_added'] as int, id: rows[i]['wish_id'] as int),
+    ];
+    // The catalog is in another file: its entries are read from their copy.
+    for (final r in await db.query('wishlist', where: 'coffee_id IS NULL')) {
+      final entry = CatalogEntry.fromSnapshot(r['catalog_snapshot'] as String?);
+      if (entry == null) continue;
+      entries.add((
+        item: CoffeeListItem(entry.toCoffee(), null, 0),
+        added: r['added_at'] as int,
+        id: r['id'] as int,
+      ));
+    }
+    int byId(CoffeeListItem a, CoffeeListItem b) =>
+        (a.coffee.id ?? 0).compareTo(b.coffee.id ?? 0);
+    int byName(CoffeeListItem a, CoffeeListItem b) =>
+        _noCase(a.coffee.name).compareTo(_noCase(b.coffee.name));
+    int byRoaster(CoffeeListItem a, CoffeeListItem b) {
+      final x = a.coffee.roaster ?? '', y = b.coffee.roaster ?? '';
+      if (x.isEmpty != y.isEmpty) return x.isEmpty ? 1 : -1;
+      final order = _noCase(x).compareTo(_noCase(y));
+      return order != 0 ? order : byName(a, b);
+    }
+
+    entries.sort((a, b) {
+      final order = switch (sort) {
+        WishlistSort.added => b.added.compareTo(a.added),
+        WishlistSort.roaster => byRoaster(a.item, b.item),
+        WishlistSort.name => byName(a.item, b.item),
+      };
+      if (order != 0) return order;
+      if (sort == WishlistSort.added) return b.id.compareTo(a.id);
+      final ids = byId(a.item, b.item);
+      return ids != 0 ? ids : a.id.compareTo(b.id);
+    });
+    return [for (final e in entries) e.item];
   }
+
+  /// SQLite's NOCASE: only the letters A to Z have no case.
+  static String _noCase(String text) =>
+      text.replaceAllMapped(RegExp('[A-Z]'), (m) => m[0]!.toLowerCase());
 
   Future<List<CoffeeListItem>> _library(CoffeeFilter filter) async {
     final clause = buildFilterClause(filter);
@@ -194,14 +230,14 @@ class CoffeeRepository {
   static DateTime? _date(Object? v) =>
       v == null ? null : DateTime.fromMillisecondsSinceEpoch((v as num).toInt());
 
-  Future<Map<int, List<Origin>>> _originsFor(Iterable<int> ids) async {
+  Future<Map<int, List<Origin>>> _originsFor(Iterable<int> ids, [DatabaseExecutor? from]) async {
     final list = ids.toList();
     if (list.isEmpty) return {};
     final result = <int, List<Origin>>{};
     // SQLite has a limit on bound variables; chunk to be safe.
     for (var i = 0; i < list.length; i += 500) {
       final chunk = list.sublist(i, i + 500 > list.length ? list.length : i + 500);
-      final rows = await db.query(
+      final rows = await (from ?? db).query(
         'coffee_origins',
         where: 'coffee_id IN (${List.filled(chunk.length, '?').join(',')})',
         whereArgs: chunk,
@@ -215,12 +251,13 @@ class CoffeeRepository {
   }
 
   /// The formats of the coffees [ids], in order, by coffee id.
-  Future<Map<int, List<CoffeePackage>>> _packagesFor(Iterable<int> ids) async {
+  Future<Map<int, List<CoffeePackage>>> _packagesFor(Iterable<int> ids,
+      [DatabaseExecutor? from]) async {
     final list = ids.toList();
     final result = <int, List<CoffeePackage>>{};
     for (var i = 0; i < list.length; i += 500) {
       final chunk = list.sublist(i, i + 500 > list.length ? list.length : i + 500);
-      final rows = await db.query(
+      final rows = await (from ?? db).query(
         'coffee_packages',
         where: 'coffee_id IN (${List.filled(chunk.length, '?').join(',')})',
         whereArgs: chunk,
@@ -233,10 +270,15 @@ class CoffeeRepository {
     return result;
   }
 
-  Future<List<Coffee>> _coffees(List<Map<String, Object?>> rows) async {
+  /// The coffees matching [where], read with [from] (a transaction).
+  Future<List<Coffee>> coffeesWhere(DatabaseExecutor from, String where,
+          [List<Object?>? args]) async =>
+      _coffees(await from.query('coffees', where: where, whereArgs: args, orderBy: 'id'), from);
+
+  Future<List<Coffee>> _coffees(List<Map<String, Object?>> rows, [DatabaseExecutor? from]) async {
     final ids = rows.map((r) => r['id'] as int).toList();
-    final origins = await _originsFor(ids);
-    final packages = await _packagesFor(ids);
+    final origins = await _originsFor(ids, from);
+    final packages = await _packagesFor(ids, from);
     return [
       for (final r in rows)
         Coffee.fromRow(r, origins: origins[r['id']] ?? [], packages: packages[r['id']]),
@@ -339,30 +381,36 @@ class CoffeeRepository {
   /// Inserts or updates a coffee with its components and formats. Returns its id.
   Future<int> saveCoffee(Coffee coffee) async {
     coffee.updatedAt = DateTime.now();
-    final id = await db.transaction((txn) async {
-      int id;
-      if (coffee.id == null) {
-        id = await txn.insert('coffees', coffee.toRow());
-        coffee.id = id;
-      } else {
-        id = coffee.id!;
-        await txn.update('coffees', coffee.toRow(),
-            where: 'id = ?', whereArgs: [id]);
-        await txn.delete('coffee_origins',
-            where: 'coffee_id = ?', whereArgs: [id]);
-        await txn.delete('coffee_packages',
-            where: 'coffee_id = ?', whereArgs: [id]);
-      }
-      for (var i = 0; i < coffee.origins.length; i++) {
-        await txn.insert('coffee_origins', coffee.origins[i].toRow(id, i));
-      }
-      for (var i = 0; i < coffee.packages.length; i++) {
-        await txn.insert('coffee_packages', coffee.packages[i].toRow(id, i));
-      }
-      return id;
-    });
+    final id = await db.transaction((txn) => writeCoffee(txn, coffee));
     _notify();
     return id;
+  }
+
+  /// Writes [coffee] as it is, inside the transaction [txn].
+  Future<int> writeCoffee(DatabaseExecutor txn, Coffee coffee) async {
+    final int id;
+    if (coffee.id == null) {
+      id = await txn.insert('coffees', coffee.toRow());
+      coffee.id = id;
+    } else {
+      id = coffee.id!;
+      await txn.update('coffees', coffee.toRow(), where: 'id = ?', whereArgs: [id]);
+      await txn.delete('coffee_origins', where: 'coffee_id = ?', whereArgs: [id]);
+      await txn.delete('coffee_packages', where: 'coffee_id = ?', whereArgs: [id]);
+    }
+    for (var i = 0; i < coffee.origins.length; i++) {
+      await txn.insert('coffee_origins', coffee.origins[i].toRow(id, i));
+    }
+    for (var i = 0; i < coffee.packages.length; i++) {
+      await txn.insert('coffee_packages', coffee.packages[i].toRow(id, i));
+    }
+    return id;
+  }
+
+  /// Runs [action] in one transaction and tells the listeners only when it
+  /// says that something changed.
+  Future<void> update(Future<bool> Function(Transaction txn) action) async {
+    if (await db.transaction(action)) _notify();
   }
 
   Future<void> setFavorite(int id, bool value) async {
@@ -371,8 +419,26 @@ class CoffeeRepository {
     _notify();
   }
 
+  /// Deletes the coffee. One of the Coffee DB stays on the wishlist: as another
+  /// library coffee of the same entry, else as the entry itself.
   Future<void> deleteCoffee(int id) async {
-    await db.delete('coffees', where: 'id = ?', whereArgs: [id]);
+    await db.transaction((txn) async {
+      final wished = await txn.query('wishlist', where: 'coffee_id = ?', whereArgs: [id]);
+      if (wished.isNotEmpty) {
+        final coffee = (await txn.query('coffees',
+                columns: ['catalog_id', 'catalog_snapshot'], where: 'id = ?', whereArgs: [id]))
+            .single;
+        final catalogId = coffee['catalog_id'] as String?;
+        if (catalogId != null) {
+          final other = await libraryCoffeeFor(catalogId, from: txn, except: id);
+          await moveWishlistRow(txn, wished.single,
+              coffeeId: other,
+              catalogId: other == null ? catalogId : null,
+              snapshot: other == null ? coffee['catalog_snapshot'] as String? : null);
+        }
+      }
+      await txn.delete('coffees', where: 'id = ?', whereArgs: [id]);
+    });
     _notify();
   }
 
@@ -428,6 +494,117 @@ class CoffeeRepository {
   Future<void> removeFromWishlist(int coffeeId) async {
     await db.delete('wishlist', where: 'coffee_id = ?', whereArgs: [coffeeId]);
     _notify();
+  }
+
+  // ---------------------------------------------------------------- catalog
+
+  /// The library coffee linked to the catalog entry [catalogId], or null. Of
+  /// several, always the last added.
+  Future<int?> libraryCoffeeFor(String catalogId, {DatabaseExecutor? from, int? except}) async {
+    final rows = await (from ?? db).query('coffees',
+        columns: ['id'],
+        where: 'catalog_id = ? AND id IS NOT ?',
+        whereArgs: [catalogId, except],
+        orderBy: 'created_at DESC, id DESC',
+        limit: 1);
+    return rows.isEmpty ? null : rows.first['id'] as int;
+  }
+
+  /// Adds the coffee of [entry] to the library, linked to it, and returns its
+  /// id. One already linked is returned instead. Its Wishlist entry follows it.
+  Future<int> addFromCatalog(CatalogEntry entry) async {
+    final added = await db.transaction((txn) => _addFromCatalog(txn, entry));
+    if (added.created) _notify();
+    return added.id;
+  }
+
+  Future<({int id, bool created})> _addFromCatalog(Transaction txn, CatalogEntry entry) async {
+    final there = await libraryCoffeeFor(entry.id, from: txn);
+    if (there != null) return (id: there, created: false);
+    final id = await writeCoffee(txn, entry.toCoffee());
+    await txn.update(
+        'wishlist', {'coffee_id': id, 'catalog_id': null, 'catalog_snapshot': null},
+        where: 'catalog_id = ?', whereArgs: [entry.id]);
+    return (id: id, created: true);
+  }
+
+  /// [addFromCatalog] with its first bag: the coffee leaves the Wishlist. Fills
+  /// in the ids of [purchase] and returns the coffee's.
+  Future<int> buyFromCatalog(CatalogEntry entry, Purchase purchase) async {
+    final coffeeId = await db.transaction((txn) async {
+      final id = (await _addFromCatalog(txn, entry)).id;
+      purchase.coffeeId = id;
+      purchase.id = await txn.insert('purchases', purchase.toRow());
+      await txn.delete('wishlist', where: _wishedEntry, whereArgs: [entry.id, entry.id]);
+      return id;
+    });
+    _notify();
+    return coffeeId;
+  }
+
+  /// The Wishlist rows of a catalog entry: its own, or those of the library
+  /// coffees linked to it.
+  static const _wishedEntry =
+      'catalog_id = ? OR coffee_id IN (SELECT id FROM coffees WHERE catalog_id = ?)';
+
+  /// Puts the coffee of [entry] on the wishlist: the library one when there is
+  /// one. Does nothing if it is already there. [addedAt] restores the original
+  /// date when undoing a removal.
+  Future<void> addCatalogToWishlist(CatalogEntry entry, {DateTime? addedAt}) async {
+    await db.transaction((txn) async {
+      final coffeeId = await libraryCoffeeFor(entry.id, from: txn);
+      await txn.insert(
+        'wishlist',
+        {
+          'uuid': newUuidV7(),
+          if (coffeeId != null)
+            'coffee_id': coffeeId
+          else ...{'catalog_id': entry.id, 'catalog_snapshot': entry.snapshot},
+          'added_at': (addedAt ?? DateTime.now()).millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    });
+    _notify();
+  }
+
+  Future<bool> isCatalogWishlisted(String catalogId) async =>
+      await catalogWishlistAddedAt(catalogId) != null;
+
+  /// When the entry [catalogId] was put on the wishlist, or null.
+  Future<DateTime?> catalogWishlistAddedAt(String catalogId) async {
+    final rows = await db.query('wishlist',
+        columns: ['added_at'],
+        where: _wishedEntry,
+        whereArgs: [catalogId, catalogId],
+        orderBy: 'added_at',
+        limit: 1);
+    return rows.isEmpty ? null : _date(rows.first['added_at']);
+  }
+
+  Future<void> removeCatalogFromWishlist(String catalogId) async {
+    await db.delete('wishlist', where: _wishedEntry, whereArgs: [catalogId, catalogId]);
+    _notify();
+  }
+
+  /// Points the Wishlist row [row] to a library coffee or to a catalog entry.
+  /// If another row is already there, only one stays, with the oldest date.
+  Future<void> moveWishlistRow(DatabaseExecutor txn, Map<String, Object?> row,
+      {int? coffeeId, String? catalogId, String? snapshot}) async {
+    final there = await txn.query('wishlist',
+        where: '${coffeeId != null ? 'coffee_id' : 'catalog_id'} = ? AND id != ?',
+        whereArgs: [coffeeId ?? catalogId, row['id']]);
+    if (there.isEmpty) {
+      await txn.update('wishlist',
+          {'coffee_id': coffeeId, 'catalog_id': catalogId, 'catalog_snapshot': snapshot},
+          where: 'id = ?', whereArgs: [row['id']]);
+      return;
+    }
+    if ((row['added_at'] as int) < (there.single['added_at'] as int)) {
+      await txn.update('wishlist', {'added_at': row['added_at']},
+          where: 'id = ?', whereArgs: [there.single['id']]);
+    }
+    await txn.delete('wishlist', where: 'id = ?', whereArgs: [row['id']]);
   }
 
   // -------------------------------------------------------------- equipment
@@ -723,8 +900,8 @@ class CoffeeRepository {
           ..['uuid'] = uuidFor('purchases', row['uuid']));
       }
 
-      // Backups made before v4 have no wishlist. Entries of the future Coffee
-      // DB (catalog_id only) are kept as they are.
+      // Backups made before v4 have no wishlist. Entries of the Coffee DB
+      // (catalog_id only) are kept as they are.
       for (final row in data['wishlist'] ?? const <Map<String, Object?>>[]) {
         final oldCoffee = (row['coffee_id'] as num?)?.toInt();
         final coffeeId = oldCoffee == null ? null : idMap[oldCoffee];
@@ -735,6 +912,7 @@ class CoffeeRepository {
             'uuid': uuidFor('wishlist', row['uuid']),
             'coffee_id': coffeeId,
             'catalog_id': row['catalog_id'],
+            'catalog_snapshot': row['catalog_snapshot'],
             'added_at': row['added_at'],
           },
           conflictAlgorithm: ConflictAlgorithm.ignore,
