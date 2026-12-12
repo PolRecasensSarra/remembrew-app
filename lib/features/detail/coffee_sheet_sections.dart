@@ -336,6 +336,8 @@ class SpecGrid extends StatelessWidget {
       if (!perComponent) (Icons.water_drop_outlined, 'Process', c.processLabel),
       if (!perComponent) (Icons.eco_outlined, 'Variety', c.varietiesLabel),
       if (!perComponent) (Icons.agriculture_outlined, 'Producer', c.producerLabel),
+      if (!perComponent)
+        (Icons.warehouse_outlined, 'Washing station', c.washingStationLabel),
       if (!perComponent) (Icons.event_outlined, 'Harvest', c.harvestLabel),
     ].where((s) => s.$3 != null && s.$3!.isNotEmpty).toList();
 
@@ -425,6 +427,7 @@ class OriginComponentTile extends StatelessWidget {
     final details = <(IconData, String)>[
       if (o.process != null) (Icons.water_drop_outlined, o.process!.label),
       if ((o.producer ?? '').isNotEmpty) (Icons.agriculture_outlined, o.producer!),
+      if ((o.washingStation ?? '').isNotEmpty) (Icons.warehouse_outlined, o.washingStation!),
       if (o.altitudeLabel != null) (Icons.landscape_outlined, o.altitudeLabel!),
       if (o.varieties.isNotEmpty) (Icons.eco_outlined, o.varieties.join(', ')),
       if ((o.harvest ?? '').isNotEmpty) (Icons.event_outlined, o.harvest!),
