@@ -20,7 +20,7 @@ const generatedPath = 'lib/data/catalog/catalog_schema.g.dart';
 const vectorsDir = 'schema/test-vectors';
 
 /// Vector files of coffee-db's schema/test-vectors that the app runs.
-const vectorFiles = ['normalization.json'];
+const vectorFiles = ['normalization.json', 'gtin.json'];
 const _repoRaw = 'https://raw.githubusercontent.com/PolRecasensSarra/coffee-db';
 
 /// Dart names of the lists the app already has; new lists get PascalCase.
