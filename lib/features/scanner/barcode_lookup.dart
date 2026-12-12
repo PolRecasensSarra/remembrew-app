@@ -31,8 +31,13 @@ class BarcodeInCatalog extends BarcodeLookupResult {
   final CatalogEntry entry;
 }
 
+/// Nothing to open: all there is to do is scan again or enter it manually.
+sealed class BarcodeUnresolved extends BarcodeLookupResult {
+  const BarcodeUnresolved(super.code);
+}
+
 /// The Coffee DB has it, but it has not reached the copy yet.
-class BarcodeJustAdded extends BarcodeLookupResult {
+class BarcodeJustAdded extends BarcodeUnresolved {
   const BarcodeJustAdded(super.code, {required this.coffeeId, required this.status});
 
   final String coffeeId;
@@ -46,17 +51,17 @@ class BarcodeJustAdded extends BarcodeLookupResult {
 }
 
 /// No coffee of the Coffee DB has it.
-class BarcodeNotInCatalog extends BarcodeLookupResult {
+class BarcodeNotInCatalog extends BarcodeUnresolved {
   const BarcodeNotInCatalog(super.code);
 }
 
 /// Not in the library or the copy, and there is no connection to ask.
-class BarcodeOffline extends BarcodeLookupResult {
+class BarcodeOffline extends BarcodeUnresolved {
   const BarcodeOffline(super.code);
 }
 
 /// The check failed for a reason other than the connection.
-class BarcodeCheckFailed extends BarcodeLookupResult {
+class BarcodeCheckFailed extends BarcodeUnresolved {
   const BarcodeCheckFailed(super.code);
 }
 
