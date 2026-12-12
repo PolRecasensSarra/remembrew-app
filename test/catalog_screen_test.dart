@@ -240,6 +240,94 @@ void main() {
     expect(find.byType(CatalogPhotoImage), findsNothing);
   });
 
+  group('from the Wishlist', () {
+    final wished = CatalogEntry(
+      CatalogCoffee.fromJson(_withPhoto('a'))!,
+      roasterName: 'Nomad',
+    );
+    Future<void> seed(CoffeeRepository r) => r.addCatalogToWishlist(wished);
+    Future<int?> inLibrary(WidgetTester tester) async =>
+        await tester.runAsync<int?>(() => _repo.libraryCoffeeFor('a'));
+
+    Future<void> open(WidgetTester tester, List<Map<String, Object?>> coffees) async {
+      await _pumpApp(tester, location: '/wishlist', coffees: coffees, seed: seed);
+      await tester.tap(find.text('Kiamabara'));
+      await _settle(tester);
+    }
+
+    Future<void> saveBag(WidgetTester tester) async {
+      await tester.tap(find.text('I bought it'));
+      await _settle(tester);
+      await tester.tap(find.text('Save bag'));
+      await _settle(tester);
+    }
+
+    testWidgets('its sheet has I bought it, which adds it only with a saved bag', (tester) async {
+      await open(tester, [_withPhoto('a')]);
+      expect(find.text('I bought it'), findsOneWidget);
+      expect(find.text('Add to library'), findsNothing);
+      expect(find.byType(VerifiedIcon), findsOneWidget);
+      expect(find.text(goneFromCatalog), findsNothing);
+
+      await tester.tap(find.text('I bought it'));
+      await _settle(tester);
+      await tester.tap(find.byTooltip('Cancel'));
+      await _settle(tester);
+      expect(await inLibrary(tester), isNull);
+      expect(find.text('I bought it'), findsOneWidget);
+
+      await saveBag(tester);
+      expect(find.text('THIS BAG'), findsOneWidget);
+      final id = (await inLibrary(tester))!;
+      expect((await tester.runAsync(() => _repo.getDetail(id)))!.purchases, hasLength(1));
+      expect(await tester.runAsync(() => _repo.isWishlisted(id)), isFalse);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a deleted coffee stays, said so on its card and its sheet', (tester) async {
+      await _pumpApp(tester, location: '/wishlist', coffees: [_withPhoto('b')], seed: seed);
+      expect(find.text(goneFromCatalog), findsOneWidget);
+      await tester.tap(find.text('Kiamabara'));
+      await _settle(tester);
+      expect(find.text(goneFromCatalog), findsOneWidget);
+      expect(find.text('NOMAD'), findsOneWidget);
+      expect(find.byType(VerifiedIcon), findsNothing);
+      expect(find.text('Unverified'), findsNothing);
+
+      // Taking the bookmark off keeps the sheet, to put it back.
+      await tester.tap(find.byTooltip('Remove from Wishlist'));
+      await _settle(tester);
+      expect(find.text('NOMAD'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add to Wishlist'));
+      await _settle(tester);
+      expect(await tester.runAsync(() => _repo.isCatalogWishlisted('a')), isTrue);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // Bought, it is a coffee of the user's own.
+      await saveBag(tester);
+      expect(find.text('THIS BAG'), findsOneWidget);
+      expect(find.byType(VerifiedIcon), findsNothing);
+      final coffees = (await tester.runAsync(() => _repo.search(const CoffeeFilter())))!;
+      expect(coffees.single.coffee.name, 'Kiamabara');
+      expect(coffees.single.coffee.catalogId, isNull);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('an empty copy does not say that it was deleted', (tester) async {
+      await open(tester, const []);
+      expect(find.text('I bought it'), findsOneWidget);
+      expect(find.text(goneFromCatalog), findsNothing);
+    });
+
+    testWidgets('a coffee nobody kept is not found', (tester) async {
+      await _pumpApp(tester, location: '/wishlist/catalog/nothing', coffees: [_withPhoto('a')]);
+      expect(find.text('Coffee not found'), findsOneWidget);
+    });
+  });
+
   testWidgets('a thumbnail shows the photo of the Coffee DB only without an own one', (
     tester,
   ) async {

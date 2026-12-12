@@ -66,6 +66,11 @@ final appRouter = GoRouter(
           WishlistCoffeeScreen(coffeeId: int.parse(state.pathParameters['id']!)),
     ),
     GoRoute(
+      path: '/wishlist/catalog/:id',
+      builder: (_, state) =>
+          CatalogCoffeeScreen(catalogId: state.pathParameters['id']!, fromWishlist: true),
+    ),
+    GoRoute(
       path: '/coffee/:id/edit',
       builder: (_, state) =>
           CoffeeEditScreen(coffeeId: int.parse(state.pathParameters['id']!)),

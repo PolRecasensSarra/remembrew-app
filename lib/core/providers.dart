@@ -234,6 +234,16 @@ final catalogCoffeeProvider = FutureProvider.autoDispose.family<CatalogEntry?, S
   return into == null ? null : database.coffee(into);
 });
 
+/// Whether a coffee was deleted from the Coffee DB: there is a copy, and it
+/// has neither the coffee nor one it was merged into.
+final catalogGoneProvider = FutureProvider.autoDispose.family<bool, String>((ref, id) async {
+  final database = ref.watch(catalogDatabaseProvider);
+  if (database == null) return false;
+  if (await ref.watch(catalogCoffeeProvider(id).future) != null) return false;
+  // An empty copy says nothing.
+  return await database.coffeeCount() > 0;
+});
+
 // ------------------------------------------------------------------ library
 
 class FilterNotifier extends Notifier<CoffeeFilter> {
@@ -321,6 +331,12 @@ final isCatalogWishlistedProvider = FutureProvider.autoDispose.family<bool, Stri
   ref.watch(dataRevisionProvider);
   return ref.watch(repositoryProvider).isCatalogWishlisted(id);
 });
+
+/// The Wishlist's own copy of a Coffee DB coffee, as it was when its sheet was
+/// opened: it stays there if the bookmark is taken off.
+final wishlistEntryProvider = FutureProvider.autoDispose.family<CatalogEntry?, String>(
+  (ref, id) => ref.watch(repositoryProvider).wishlistEntry(id),
+);
 
 /// The coffee catalog the Wishlist reads from (the library for now).
 final coffeeCatalogProvider =

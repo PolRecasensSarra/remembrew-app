@@ -503,8 +503,8 @@ class CoffeeRepository {
   Future<int?> libraryCoffeeFor(String catalogId, {DatabaseExecutor? from, int? except}) async {
     final rows = await (from ?? db).query('coffees',
         columns: ['id'],
-        where: 'catalog_id = ? AND id IS NOT ?',
-        whereArgs: [catalogId, except],
+        where: except == null ? 'catalog_id = ?' : 'catalog_id = ? AND id != ?',
+        whereArgs: [catalogId, ?except],
         orderBy: 'created_at DESC, id DESC',
         limit: 1);
     return rows.isEmpty ? null : rows.first['id'] as int;
@@ -566,6 +566,14 @@ class CoffeeRepository {
       );
     });
     _notify();
+  }
+
+  /// What the Wishlist keeps of the entry [catalogId] while it is not in the
+  /// library, or null.
+  Future<CatalogEntry?> wishlistEntry(String catalogId) async {
+    final rows = await db.query('wishlist',
+        columns: ['catalog_snapshot'], where: 'catalog_id = ?', whereArgs: [catalogId]);
+    return CatalogEntry.fromSnapshot(rows.firstOrNull?['catalog_snapshot'] as String?);
   }
 
   Future<bool> isCatalogWishlisted(String catalogId) async =>
