@@ -74,14 +74,21 @@ void main() {
       }
     });
 
-    test('varieties are typed as text and saved as a list', () {
-      final f = controllers()..varieties.text = 'bourbon / Caturra y Castillo';
+    test('varieties: the chips plus the text still being typed are saved', () {
+      final f = controllers()
+        ..varieties.value = ['Typica']
+        ..varietyInput.text = 'bourbon / Caturra y typica';
       final o = Origin();
       f.writeTo(o);
-      expect(o.varieties, ['Bourbon', 'Caturra', 'Castillo']);
+      expect(o.varieties, ['Typica', 'Bourbon', 'Caturra']);
       final back = OriginControllers.fromOrigin(o);
       addTearDown(back.dispose);
-      expect(back.varieties.text, 'Bourbon, Caturra, Castillo');
+      expect(back.varieties.value, ['Typica', 'Bourbon', 'Caturra']);
+      expect(back.varietyInput.text, '');
+      final before = back.snapshot.join('|');
+      back.varieties.value = ['Typica'];
+      expect(back.snapshot.join('|'), isNot(before));
+      expect((controllers()..varieties.value = ['Typica']).hasContent, isTrue);
     });
 
     test('hasContent: anything but the share counts', () {

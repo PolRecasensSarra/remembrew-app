@@ -8,6 +8,7 @@ import '../../domain/models.dart';
 import '../../domain/varieties.dart';
 import 'form_widgets.dart';
 import 'tile_pickers.dart';
+import 'variety_field.dart';
 
 /// Fields of one origin component (or of a coffee without origins).
 class OriginControllers {
@@ -17,7 +18,7 @@ class OriginControllers {
       : hasWashingStation = (o.washingStation ?? '').isNotEmpty {
     region.text = o.region ?? '';
     washingStation.text = o.washingStation ?? '';
-    _fill(o.producer, o.altitudeMin, o.altitudeMax, o.varieties.join(', '), o.harvest,
+    _fill(o.producer, o.altitudeMin, o.altitudeMax, o.varieties, o.harvest,
         o.process);
     percent.text = o.percent?.toString() ?? '';
   }
@@ -31,28 +32,40 @@ class OriginControllers {
   final washingStation = TextEditingController();
   final altMin = TextEditingController();
   final altMax = TextEditingController();
-  final varieties = TextEditingController();
+  final varieties = ValueNotifier<List<String>>(const []);
+
+  /// A variety still being typed, not a chip yet. Saved like the others.
+  final varietyInput = TextEditingController();
   final harvest = TextEditingController();
   final percent = TextEditingController();
   final process = ValueNotifier<ProcessMethod?>(null);
 
   List<TextEditingController> get texts =>
-      [region, producer, washingStation, altMin, altMax, varieties, harvest, percent];
+      [region, producer, washingStation, altMin, altMax, varietyInput, harvest, percent];
 
   /// True when anything but the share is filled in.
   bool get hasContent =>
-      [region, producer, washingStation, altMin, altMax, varieties, harvest]
+      [region, producer, washingStation, altMin, altMax, varietyInput, harvest]
           .any((c) => c.text.trim().isNotEmpty) ||
+      varieties.value.isNotEmpty ||
       process.value != null;
 
   /// Everything the user can change here, to detect unsaved edits.
-  List<String?> get snapshot => [for (final t in texts) t.text, process.value?.name];
+  List<String?> get snapshot => [
+        for (final t in texts) t.text,
+        varieties.value.join(', '),
+        process.value?.name,
+      ];
 
-  void _fill(String? p, int? min, int? max, String? v, String? h, ProcessMethod? pr) {
+  /// The chips plus whatever is still being typed.
+  List<String> get allVarieties =>
+      mergeVarieties(varieties.value, splitVarieties(varietyInput.text));
+
+  void _fill(String? p, int? min, int? max, List<String> v, String? h, ProcessMethod? pr) {
     producer.text = p ?? '';
     altMin.text = min?.toString() ?? '';
     altMax.text = max?.toString() ?? '';
-    varieties.text = v ?? '';
+    varieties.value = [...v];
     harvest.text = h ?? '';
     process.value = pr;
   }
@@ -81,7 +94,7 @@ class OriginControllers {
       ..washingStation = _text(washingStation)
       ..altitudeMin = min
       ..altitudeMax = max
-      ..varieties = splitVarieties(varieties.text)
+      ..varieties = allVarieties
       ..harvest = _text(harvest)
       ..process = process.value
       ..percent = percentValue;
@@ -91,6 +104,7 @@ class OriginControllers {
     for (final c in texts) {
       c.dispose();
     }
+    varieties.dispose();
     process.dispose();
   }
 }
@@ -185,11 +199,7 @@ class OriginDetailFields extends StatelessWidget {
       ),
       Labeled(
         label: 'Variety',
-        child: TextField(
-          controller: f.varieties,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Bourbon, Caturra'),
-        ),
+        child: VarietyField(chosen: f.varieties, input: f.varietyInput),
       ),
       Labeled(
         label: 'Altitude (m)',
@@ -248,7 +258,7 @@ class OriginComponentRow extends StatelessWidget {
     final title = [countryLabel(origin.countryCode), ?text(f.region)].join(' · ');
     final details = [
       ?f.process.value?.label,
-      ?text(f.varieties),
+      if (f.allVarieties.isNotEmpty) f.allVarieties.join(', '),
       ?text(f.producer),
       ?formatAltitude(min ?? max, max ?? min),
     ].join(' · ');
