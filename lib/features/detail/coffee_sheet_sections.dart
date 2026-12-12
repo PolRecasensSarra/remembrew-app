@@ -96,7 +96,12 @@ class CoffeeSheetHeader extends StatelessWidget {
           // bag. Form and grade go to Details.
           if (c.scaScore != null) ScaBadge(score: c.scaScore!, large: true),
           if (c.speciesLabel != null) CoffeeTag(c.speciesLabel!),
-          if (c.isDecaf) const CoffeeTag('Decaf'),
+          if (c.isDecaf)
+            CoffeeTag(switch (c.decafMethod) {
+              // "Other" tells nothing about the coffee.
+              null || DecafMethod.other => 'Decaf',
+              final m => 'Decaf · ${m.label}',
+            }),
           if (c.composition == Composition.blend) const CoffeeTag('Blend'),
           if (personal && c.wouldBuyAgain == true)
             const CoffeeTag('Would buy again', highlight: true),
