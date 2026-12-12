@@ -722,6 +722,28 @@ void main() {
       expect(find.text('Mutanga', skipOffstage: false), findsOneWidget);
     });
 
+    testWidgets('varieties: chips, and text not yet a chip is saved too', (tester) async {
+      late int id;
+      final repo = await _pumpApp(tester, seed: (r) async {
+        id = await r.saveCoffee(Coffee(name: 'Huila', origins: [
+          Origin(countryCode: 'CO', varieties: ['Caturra', 'Castillo']),
+        ]));
+      });
+      appRouter.push('/coffee/$id/edit');
+      await _settle(tester);
+      final input = find.byKey(const ValueKey('variety-input'), skipOffstage: false);
+      await tester.scrollUntilVisible(find.text('Variety'), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(input);
+      await _settle(tester);
+      await tester.tap(find.byTooltip('Remove Caturra'));
+      await tester.enterText(input, 'Tabi');
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      final saved = (await tester.runAsync(() => repo.getCoffee(id)))!;
+      expect(saved.origins.single.varieties, ['Castillo', 'Tabi']);
+    });
+
     Finder fieldWith(String text) =>
         find.byWidgetPredicate((w) => w is TextField && w.controller?.text == text);
     Finder componentRow(String text) => find.descendant(
