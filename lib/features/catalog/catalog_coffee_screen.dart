@@ -7,6 +7,7 @@ import '../../domain/catalog_coffee.dart';
 import '../common/widgets.dart';
 import '../detail/coffee_sheet_sections.dart';
 import '../detail/purchase_sheet.dart';
+import '../detail/report_problem.dart';
 
 /// A coffee of the Coffee DB, read-only. One that is already in the library
 /// is replaced by its library sheet.
@@ -157,6 +158,7 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
                 ),
                 CoffeeSheetBody(coffee: c, emptyOriginMessage: 'No origin details.'),
                 CoffeeDetailsSection(coffee: c),
+                if (!widget.gone) ReportProblemLink(coffeeId: widget.entry.id),
               ],
             ),
           ),

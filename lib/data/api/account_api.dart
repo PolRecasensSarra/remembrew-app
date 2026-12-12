@@ -60,6 +60,9 @@ class AccountApi {
 
   final ApiClient _client;
 
+  /// The client of this backend, for its other endpoints.
+  ApiClient get client => _client;
+
   Future<Me> getMe() async => Me.fromJson((await _client.send('GET', _path)).body);
 
   Future<Me> setNotifyByEmail(bool value) async => Me.fromJson(
