@@ -657,6 +657,71 @@ void main() {
       }
     });
 
+    testWidgets('washing station: field only when the coffee has one', (tester) async {
+      late int withStation, without;
+      final repo = await _pumpApp(tester, seed: (r) async {
+        withStation = await r.saveCoffee(Coffee(name: 'Kayanza', origins: [
+          Origin(countryCode: 'BI', washingStation: 'Butegana'),
+        ]));
+        without = await r.saveCoffee(Coffee(name: 'Huila', origins: [
+          Origin(countryCode: 'CO', producer: 'El Paraíso'),
+        ]));
+      });
+      final field = find.byKey(const ValueKey('washing-station'), skipOffstage: false);
+      Future<void> open(int id) async {
+        appRouter.push('/coffee/$id/edit');
+        await _settle(tester);
+        await tester.scrollUntilVisible(find.text('Producer / farm'), 200,
+            scrollable: find.byType(Scrollable).first);
+        await _settle(tester);
+      }
+
+      await open(without);
+      expect(field, findsNothing);
+      await tester.tap(find.byIcon(Icons.close));
+      await _settle(tester);
+
+      await open(withStation);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, '');
+      await _settle(tester);
+      expect(field, findsOneWidget, reason: 'stays while editing');
+      await tester.enterText(field, ' Mutanga ');
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      final saved = (await tester.runAsync(() => repo.getCoffee(withStation)))!;
+      expect(saved.origins.single.washingStation, 'Mutanga');
+    });
+
+    testWidgets('the sheet shows the washing station only when there is one', (tester) async {
+      late int single, none, blend;
+      await _pumpApp(tester, seed: (r) async {
+        single = await r.saveCoffee(Coffee(name: 'Kayanza', origins: [
+          Origin(countryCode: 'BI', washingStation: 'Butegana'),
+        ]));
+        none = await r.saveCoffee(Coffee(name: 'Huila', origins: [Origin(countryCode: 'CO')]));
+        blend = await r.saveCoffee(Coffee(name: 'Mix', composition: Composition.blend, origins: [
+          Origin(countryCode: 'BI', washingStation: 'Mutanga'),
+          Origin(countryCode: 'CO'),
+        ]));
+      });
+      final card = find.byKey(const ValueKey('spec-Washing station'), skipOffstage: false);
+      Future<void> open(int id) async {
+        appRouter.go('/coffee/$id');
+        await _settle(tester);
+      }
+
+      await open(single);
+      expect(find.descendant(of: card, matching: find.text('Butegana', skipOffstage: false)),
+          findsOneWidget);
+      await open(none);
+      expect(find.byKey(const ValueKey('spec-Origin'), skipOffstage: false), findsOneWidget);
+      expect(card, findsNothing);
+      await open(blend);
+      expect(card, findsNothing);
+      expect(find.text('Mutanga', skipOffstage: false), findsOneWidget);
+    });
+
     Finder fieldWith(String text) =>
         find.byWidgetPredicate((w) => w is TextField && w.controller?.text == text);
     Finder componentRow(String text) => find.descendant(

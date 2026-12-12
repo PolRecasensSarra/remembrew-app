@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
@@ -10,17 +11,24 @@ import 'tile_pickers.dart';
 
 /// Fields of one origin component (or of a coffee without origins).
 class OriginControllers {
-  OriginControllers();
+  OriginControllers() : hasWashingStation = false;
 
-  OriginControllers.fromOrigin(Origin o) {
+  OriginControllers.fromOrigin(Origin o)
+      : hasWashingStation = (o.washingStation ?? '').isNotEmpty {
     region.text = o.region ?? '';
+    washingStation.text = o.washingStation ?? '';
     _fill(o.producer, o.altitudeMin, o.altitudeMax, o.varieties.join(', '), o.harvest,
         o.process);
     percent.text = o.percent?.toString() ?? '';
   }
 
+  /// Whether the origin came with a washing station. Few do, so only those
+  /// show the field; it stays while editing even if it is emptied.
+  final bool hasWashingStation;
+
   final region = TextEditingController();
   final producer = TextEditingController();
+  final washingStation = TextEditingController();
   final altMin = TextEditingController();
   final altMax = TextEditingController();
   final varieties = TextEditingController();
@@ -29,11 +37,12 @@ class OriginControllers {
   final process = ValueNotifier<ProcessMethod?>(null);
 
   List<TextEditingController> get texts =>
-      [region, producer, altMin, altMax, varieties, harvest, percent];
+      [region, producer, washingStation, altMin, altMax, varieties, harvest, percent];
 
   /// True when anything but the share is filled in.
   bool get hasContent =>
-      [region, producer, altMin, altMax, varieties, harvest].any((c) => c.text.trim().isNotEmpty) ||
+      [region, producer, washingStation, altMin, altMax, varieties, harvest]
+          .any((c) => c.text.trim().isNotEmpty) ||
       process.value != null;
 
   /// Everything the user can change here, to detect unsaved edits.
@@ -69,6 +78,7 @@ class OriginControllers {
     o
       ..region = _text(region)
       ..producer = _text(producer)
+      ..washingStation = _text(washingStation)
       ..altitudeMin = min
       ..altitudeMax = max
       ..varieties = splitVarieties(varieties.text)
@@ -153,6 +163,16 @@ class OriginDetailFields extends StatelessWidget {
           decoration: const InputDecoration(hintText: 'Finca El Paraíso'),
         ),
       ),
+      if (f.hasWashingStation)
+        Labeled(
+          label: 'Washing station',
+          child: TextField(
+            key: const ValueKey('washing-station'),
+            controller: f.washingStation,
+            textCapitalization: TextCapitalization.words,
+            inputFormatters: [LengthLimitingTextInputFormatter(CatalogLimits.washingStation)],
+          ),
+        ),
       Labeled(
         label: 'Process',
         child: ValueListenableBuilder(
