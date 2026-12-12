@@ -3,195 +3,278 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
+import '../../data/catalog/catalog_sync.dart';
+import '../../data/db/catalog_database.dart';
 import '../../data/remote/lookup_result.dart';
+import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
+import '../../domain/countries.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
 import '../library/coffee_card.dart';
 
-/// Search a coffee by name in the library and in public databases.
+/// Search a coffee by name in the library and in the Coffee DB, while typing.
+/// The Coffee DB is the copy on the phone, so it works without a connection.
 class LookupScreen extends ConsumerStatefulWidget {
   const LookupScreen({super.key, this.initialQuery});
   final String? initialQuery;
+
+  /// How long typing has to stop before searching.
+  static const typingPause = Duration(milliseconds: 250);
 
   @override
   ConsumerState<LookupScreen> createState() => _LookupScreenState();
 }
 
-class _SourceState {
-  bool loading = false;
-  String? error;
-  List<LookupResult> results = const [];
-}
-
 class _LookupScreenState extends ConsumerState<LookupScreen> {
   late final _query = TextEditingController(text: widget.initialQuery ?? '');
+  late String _typed;
+  Timer? _pause;
+
+  /// Grows with each search, so that the answer of an old one is dropped.
+  int _search = 0;
   List<CoffeeListItem> _local = const [];
-  final _off = _SourceState();
-  bool _searched = false;
+
+  /// Null until the Coffee DB has answered.
+  CatalogSearchResult? _catalog;
+  bool _unverified = false;
+
+  bool get _searching => _query.text.trim().length >= 2;
 
   @override
   void initState() {
     super.initState();
+    _typed = _query.text;
     unawaited(ref.read(catalogSyncProvider)?.syncIfStale());
-    if (_query.text.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _search();
-      });
-    }
+    _run();
   }
 
   @override
   void dispose() {
+    _pause?.cancel();
     _query.dispose();
     super.dispose();
   }
 
-  Future<void> _search() async {
-    final q = _query.text.trim();
-    if (q.length < 2) return;
-    FocusScope.of(context).unfocus();
-    setState(() => _searched = true);
-
-    ref.read(repositoryProvider).search(CoffeeFilter(query: q)).then((r) {
-      if (mounted) setState(() => _local = r);
+  /// The text also "changes" when only the cursor moves.
+  void _changed(String text) {
+    if (text == _typed) return;
+    _typed = text;
+    _pause?.cancel();
+    setState(() {
+      if (!_searching) _forget();
     });
+    if (_searching) _pause = Timer(LookupScreen.typingPause, _run);
+  }
 
-    Future<void> run(_SourceState s, Future<List<LookupResult>> Function() f) async {
-      setState(() {
-        s.loading = true;
-        s.error = null;
-      });
-      try {
-        final r = await f();
-        if (mounted) setState(() => s.results = r);
-      } on LookupException catch (e) {
-        if (mounted) setState(() => s.error = e.message);
-      } catch (e) {
-        if (mounted) setState(() => s.error = '$e');
-      } finally {
-        if (mounted) setState(() => s.loading = false);
-      }
-    }
+  void _forget() {
+    _search++;
+    _local = const [];
+    _catalog = null;
+  }
 
-    await run(_off, () => ref.read(openFoodFactsProvider).searchByName(q));
+  Future<void> _run() async {
+    if (!_searching) return;
+    final search = ++_search;
+    final q = _query.text.trim();
+    final repo = ref.read(repositoryProvider);
+    final database = ref.read(catalogDatabaseProvider);
+    final local = await repo.search(CoffeeFilter(query: q));
+    final catalog = database == null
+        ? null
+        : await database.search(q, excluding: await repo.libraryCatalogIds());
+    if (!mounted || search != _search) return;
+    setState(() {
+      _local = local;
+      _catalog = catalog;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Search by name')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          TextField(
-            controller: _query,
-            autofocus: widget.initialQuery == null,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _search(),
-            decoration: InputDecoration(
-              hintText: 'Coffee or roaster name',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: IconButton(
-                  tooltip: 'Search', icon: const Icon(Icons.arrow_forward), onPressed: _search),
-            ),
+    final sync = ref.watch(catalogSyncProvider);
+    // What was found can change under the screen.
+    ref.listen(catalogStateProvider.select((s) => (s.revision, s.hasCopy)), (_, _) => _run());
+    ref.listen(dataRevisionProvider, (_, _) => _run());
+
+    final list = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: [
+        TextField(
+          controller: _query,
+          autofocus: widget.initialQuery == null,
+          textInputAction: TextInputAction.search,
+          onChanged: _changed,
+          decoration: InputDecoration(
+            hintText: 'Coffee or roaster name',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _query.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear',
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _query.clear();
+                      _changed('');
+                    },
+                  ),
           ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => context.pushReplacement('/add',
-                  extra: LookupResult(
-                      coffee: Coffee(name: _query.text.trim()),
-                      source: LookupSource.manual)),
-              icon: const Icon(Icons.edit_note),
-              label: const Text('Not found? Enter it manually'),
+        ),
+        if (!_searching)
+          const Padding(
+            padding: EdgeInsets.only(top: 48),
+            child: EmptyState(
+              icon: Icons.travel_explore,
+              title: 'Find your coffee',
+              message: 'We search your library and the Coffee DB.',
             ),
-          ),
-          if (!_searched)
-            const Padding(
-              padding: EdgeInsets.only(top: 48),
-              child: EmptyState(
-                icon: Icons.travel_explore,
-                title: 'Find your coffee',
-                message: 'We search your library and Open Food Facts.',
+          )
+        else ...[
+          if (_local.isNotEmpty) ...[
+            const SectionLabel('Already in my library'),
+            for (final item in _local.take(5))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: CoffeeCard(item: item),
+              ),
+          ],
+          if (sync != null) ..._catalogSection(context, sync),
+        ],
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => context.pushReplacement(
+              '/add',
+              extra: LookupResult(
+                coffee: Coffee(name: _query.text.trim()),
+                source: LookupSource.manual,
               ),
             ),
-          if (_searched) ...[
-            if (_local.isNotEmpty) ...[
-              const SectionLabel('Already in my library'),
-              for (final item in _local.take(5))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: CoffeeCard(item: item),
-                ),
-            ],
-            _SourceSection(title: 'Open Food Facts', state: _off),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _SourceSection extends StatelessWidget {
-  const _SourceSection({required this.title, required this.state});
-  final String title;
-  final _SourceState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionLabel(title,
-            trailing: state.loading
-                ? const SizedBox(
-                    width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                : null),
-        if (state.error != null)
-          Text(state.error!, style: TextStyle(color: Theme.of(context).colorScheme.error))
-        else if (!state.loading && state.results.isEmpty)
-          const Text('No results.')
-        else
-          for (final r in state.results) _ResultTile(result: r),
+            icon: const Icon(Icons.edit_note),
+            label: const Text('Not found? Enter it manually'),
+          ),
+        ),
       ],
     );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Search by name')),
+      body: sync == null ? list : RefreshIndicator(onRefresh: sync.sync, child: list),
+    );
+  }
+
+  List<Widget> _catalogSection(BuildContext context, CatalogSync sync) {
+    final state = ref.watch(catalogStateProvider);
+    return [
+      const SectionLabel('Remembrew Coffee DB'),
+      if (state.hasCopy)
+        ..._results(context, state)
+      else if (state.phase == CatalogSyncPhase.failed) ...[
+        Text(
+          state.failure == CatalogSyncFailure.offline
+              ? 'Connect to the internet once to get the coffees. After that, search works '
+                    'offline too.'
+              : "Couldn't get the coffees.",
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(onPressed: sync.sync, child: const Text('Try again')),
+        ),
+      ] else
+        const Row(
+          children: [
+            SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            SizedBox(width: 12),
+            Expanded(child: Text('Getting the coffees for the first time…')),
+          ],
+        ),
+    ];
+  }
+
+  List<Widget> _results(BuildContext context, CatalogSyncState state) {
+    final theme = Theme.of(context);
+    final found = _catalog;
+    final checked = state.checkedAt;
+    return [
+      if (state.failure != null && checked != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            '${state.failure == CatalogSyncFailure.offline ? 'Offline' : "Couldn't update"}'
+            ' · updated ${DateFormat('MMM d').format(checked)}',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
+          ),
+        ),
+      if (found == null)
+        const SizedBox.shrink()
+      else if (found.verifiedCount == 0 && found.unverifiedCount == 0)
+        const Text('No results.')
+      else if (found.verifiedCount == 0) ...[
+        const Padding(
+          padding: EdgeInsets.only(bottom: 8),
+          child: Text('No verified coffees match. These are waiting for review.'),
+        ),
+        for (final entry in found.unverified) _CatalogTile(entry: entry),
+      ] else ...[
+        if (found.unverifiedCount > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                label: Text('Include unverified · ${found.unverifiedCount}'),
+                selected: _unverified,
+                onSelected: (on) => setState(() => _unverified = on),
+              ),
+            ),
+          ),
+        for (final entry in found.verified) _CatalogTile(entry: entry),
+        if (_unverified)
+          for (final entry in found.unverified) _CatalogTile(entry: entry),
+      ],
+    ];
   }
 }
 
-class _ResultTile extends StatelessWidget {
-  const _ResultTile({required this.result});
-  final LookupResult result;
+class _CatalogTile extends StatelessWidget {
+  const _CatalogTile({required this.entry});
+  final CatalogEntry entry;
 
   @override
   Widget build(BuildContext context) {
-    final c = result.coffee;
-    final subtitle = [
-      c.displayRoaster,
-      if (c.origins.isNotEmpty) c.origins.map((o) => o.countryCode).whereType<String>().join('/'),
-      ?c.processLabel,
-      if (c.roasterNotes.isNotEmpty) c.roasterNotes.take(3).join(', '),
-    ].join(' · ');
+    final c = entry.toCoffee();
+    final verified = entry.coffee.verified;
+    final countries = {for (final o in c.origins) ?o.countryCode}.map(countryName).join('/');
+    final subtitle = Text(
+      [c.displayRoaster, if (countries.isNotEmpty) countries, ?c.processLabel].join(' · '),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
     return Card(
+      key: ValueKey(entry.id),
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: result.imageUrl == null
-              ? CoffeeThumb(coffee: c, size: 48, radius: 8)
-              : Image.network(result.imageUrl!,
-                  width: 48,
-                  height: 48,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => CoffeeThumb(coffee: c, size: 48, radius: 8)),
+        leading: CoffeeThumb(coffee: c, size: 48, radius: 8),
+        title: Row(
+          children: [
+            Flexible(child: Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis)),
+            if (verified) ...const [SizedBox(width: 6), VerifiedIcon(size: 18)],
+          ],
         ),
-        title: Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: c.scaScore != null ? ScaBadge(score: c.scaScore!) : const Icon(Icons.chevron_right),
-        onTap: () => context.pushReplacement('/add', extra: result),
+        subtitle: verified
+            ? subtitle
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [subtitle, const SizedBox(height: 4), const UnverifiedTag()],
+              ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push('/catalog/${entry.id}'),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/api/account_api.dart';
+import '../data/api/barcode_api.dart';
 import '../data/api/content_client.dart';
 import '../data/auth/auth_service.dart';
 import '../data/backup_service.dart';
@@ -166,6 +167,10 @@ final backupServiceProvider =
     Provider((ref) => BackupService(ref.watch(repositoryProvider)));
 
 // ------------------------------------------------------------------ catalog
+
+/// Asks the Coffee DB about a barcode (overridden by the session); null without
+/// a backend.
+final barcodeApiProvider = Provider<BarcodeApi?>((ref) => null);
 
 /// The copy of the Coffee DB catalog and what keeps it up to date, shared by
 /// every account (overridden by the session). Null in builds without a

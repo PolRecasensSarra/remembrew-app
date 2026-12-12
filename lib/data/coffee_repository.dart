@@ -510,6 +510,13 @@ class CoffeeRepository {
     return rows.isEmpty ? null : rows.first['id'] as int;
   }
 
+  /// The catalog entries the library has a coffee of.
+  Future<Set<String>> libraryCatalogIds() async {
+    final rows = await db.query('coffees',
+        columns: ['catalog_id'], where: 'catalog_id IS NOT NULL');
+    return {for (final row in rows) row['catalog_id'] as String};
+  }
+
   /// Adds the coffee of [entry] to the library, linked to it, and returns its
   /// id. One already linked is returned instead. Its Wishlist entry follows it.
   Future<int> addFromCatalog(CatalogEntry entry) async {

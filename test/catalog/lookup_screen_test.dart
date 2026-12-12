@@ -1,0 +1,336 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+import 'package:remembrew/core/providers.dart';
+import 'package:remembrew/core/router.dart';
+import 'package:remembrew/data/catalog/catalog_sync.dart';
+import 'package:remembrew/data/coffee_repository.dart';
+import 'package:remembrew/data/db/app_database.dart';
+import 'package:remembrew/data/db/catalog_database.dart';
+import 'package:remembrew/domain/catalog_coffee.dart';
+import 'package:remembrew/domain/coffee_filter.dart';
+import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/features/common/widgets.dart';
+import 'package:remembrew/features/library/coffee_card.dart';
+import 'package:remembrew/features/library/library_screen.dart';
+import 'package:remembrew/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'fake_content.dart';
+
+late FakeContent _content;
+late CoffeeRepository _repo;
+
+Map<String, Object?> _coffee(String id, String name, {bool verified = true}) =>
+    coffeeJson(
+      id,
+      name: name,
+      verified: verified,
+      extra: {
+        'origins': [
+          {'countryCode': 'KE', 'process': 'washed', 'varieties': <String>[]},
+        ],
+      },
+    );
+
+/// The app on the search screen. With no [coffees] there is no copy of the
+/// Coffee DB yet; with them, one checked at [checkedAt].
+Future<void> _pumpSearch(
+  WidgetTester tester, {
+  List<Map<String, Object?>> coffees = const [],
+  DateTime? checkedAt,
+  bool backend = true,
+  Future<void> Function(CoffeeRepository)? seed,
+  void Function(FakeContent)? server,
+}) async {
+  await tester.binding.setSurfaceSize(const Size(500, 1400));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  sqfliteFfiInit();
+  final root = Directory.systemTemp.createTempSync('remembrew_search_');
+  addTearDown(() => root.deleteSync(recursive: true));
+  _content = FakeContent();
+  server?.call(_content);
+  late CatalogDatabase catalog;
+  await tester.runAsync(() async {
+    _repo = CoffeeRepository(
+      await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath),
+    );
+    for (final c in await _repo.search(const CoffeeFilter())) {
+      await _repo.deleteCoffee(c.coffee.id!);
+    }
+    await seed?.call(_repo);
+    catalog = await CatalogDatabase.open(
+      databaseFactoryFfiNoIsolate,
+      p.join(root.path, CatalogDatabase.fileName),
+    );
+    if (coffees.isNotEmpty) {
+      await catalog.replaceAll(
+        version: 1,
+        coffees: [for (final c in coffees) CatalogCoffee.fromJson(c)!],
+        roasters: [CatalogRoaster.fromJson(roasterJson('r1', 'Nomad'))!],
+        checkedAt: checkedAt ?? DateTime.now(),
+      );
+    }
+  });
+  addTearDown(
+    () => tester.runAsync(() async {
+      await _repo.close();
+      await catalog.close();
+    }),
+  );
+  final sync = CatalogSync(database: catalog, content: _content.client);
+  appRouter.go('/lookup');
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        repositoryProvider.overrideWithValue(_repo),
+        sharedPrefsProvider.overrideWithValue(prefs),
+        if (backend) catalogSyncProvider.overrideWithValue(sync),
+      ],
+      child: const RemembrewApp(),
+    ),
+  );
+  await _settle(tester);
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> _type(WidgetTester tester, String text) async {
+  await tester.enterText(find.byType(TextField), text);
+  await _settle(tester);
+}
+
+/// The names of the Coffee DB results, in order.
+List<String> _results(WidgetTester tester) => [
+  for (final tile in tester.widgetList<ListTile>(find.byType(ListTile)))
+    if (tile.title case final Row row)
+      ((row.children.first as Flexible).child as Text).data!,
+];
+
+final _coffees = [
+  _coffee('a', 'Kiamabara'),
+  _coffee('b', 'Kii AA'),
+  _coffee('c', 'Kiambu', verified: false),
+];
+
+void main() {
+  testWidgets('searches on its own while typing, from two letters', (
+    tester,
+  ) async {
+    await _pumpSearch(tester, coffees: _coffees);
+    expect(
+      find.text('We search your library and the Coffee DB.'),
+      findsOneWidget,
+    );
+    expect(find.text('Not found? Enter it manually'), findsOneWidget);
+    expect(find.byTooltip('Clear'), findsNothing);
+
+    await _type(tester, 'k');
+    expect(find.text('Find your coffee'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'ki');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('REMEMBREW COFFEE DB'), findsOneWidget);
+    expect(_results(tester), isEmpty);
+    await _settle(tester);
+    expect(_results(tester), ['Kiamabara', 'Kii AA']);
+    expect(find.text('Nomad · Kenya · Washed'), findsNWidgets(2));
+    expect(find.byType(VerifiedIcon), findsNWidgets(2));
+    expect(find.byType(UnverifiedTag), findsNothing);
+    // Everything is in the copy on the phone.
+    expect(_content.requests, isEmpty);
+
+    await tester.tap(find.byTooltip('Clear'));
+    await _settle(tester);
+    expect(find.text('Find your coffee'), findsOneWidget);
+    expect(_results(tester), isEmpty);
+  });
+
+  testWidgets('a coffee in the library is only in the first section', (
+    tester,
+  ) async {
+    await _pumpSearch(
+      tester,
+      coffees: _coffees,
+      seed: (r) async {
+        await r.saveCoffee(
+          Coffee(name: 'Kiamabara', roaster: 'Nomad', catalogId: 'a'),
+        );
+      },
+    );
+    await _type(tester, 'kia');
+    expect(find.text('ALREADY IN MY LIBRARY'), findsOneWidget);
+    expect(find.byType(CoffeeCard), findsOneWidget);
+    // The verified match is owned: only the unverified one is left to offer.
+    expect(_results(tester), ['Kiambu']);
+    expect(find.byType(FilterChip), findsNothing);
+  });
+
+  testWidgets('unverified coffees come last, once asked for', (tester) async {
+    await _pumpSearch(tester, coffees: _coffees);
+    await _type(tester, 'ki');
+    final chip = find.widgetWithText(FilterChip, 'Include unverified · 1');
+    expect(tester.widget<FilterChip>(chip).selected, isFalse);
+    await tester.tap(chip);
+    await _settle(tester);
+    expect(_results(tester), ['Kiamabara', 'Kii AA', 'Kiambu']);
+    expect(find.byType(UnverifiedTag), findsOneWidget);
+    expect(find.byType(VerifiedIcon), findsNWidgets(2));
+  });
+
+  testWidgets('with only unverified coffees they are shown at once', (
+    tester,
+  ) async {
+    await _pumpSearch(tester, coffees: _coffees);
+    await _type(tester, 'kiambu');
+    expect(
+      find.text('No verified coffees match. These are waiting for review.'),
+      findsOneWidget,
+    );
+    expect(find.byType(FilterChip), findsNothing);
+    expect(_results(tester), ['Kiambu']);
+
+    await _type(tester, 'zzz');
+    expect(find.text('No results.'), findsOneWidget);
+    expect(find.text('Not found? Enter it manually'), findsOneWidget);
+  });
+
+  testWidgets('a result opens its sheet, and what was added moves up', (
+    tester,
+  ) async {
+    await _pumpSearch(tester, coffees: _coffees);
+    await _type(tester, 'kii');
+    await tester.tap(find.text('Kii AA'));
+    await _settle(tester);
+    expect(find.text('Add to library'), findsOneWidget);
+
+    await tester.runAsync(
+      () => _repo.saveCoffee(Coffee(name: 'Kii AA', catalogId: 'b')),
+    );
+    appRouter.pop();
+    await _settle(tester);
+    expect(find.byType(CoffeeCard), findsOneWidget);
+    expect(_results(tester), isEmpty);
+    expect(find.text('No results.'), findsOneWidget);
+  });
+
+  testWidgets('the first download says so', (tester) async {
+    final answer = Completer<http.Response?>();
+    await _pumpSearch(tester, server: (s) => s.answer = (_) => answer.future);
+    await tester.enterText(find.byType(TextField), 'ki');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.text('Getting the coffees for the first time…'),
+      findsOneWidget,
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    answer.complete(http.Response('', 500));
+    await _settle(tester);
+    expect(find.text("Couldn't get the coffees."), findsOneWidget);
+  });
+
+  testWidgets('without a copy and offline, Try again gets it', (tester) async {
+    await _pumpSearch(
+      tester,
+      server: (s) =>
+          s.answer = (_) async => throw http.ClientException('offline'),
+    );
+    await _type(tester, 'ki');
+    expect(
+      find.text(
+        'Connect to the internet once to get the coffees. After that, search works offline too.',
+      ),
+      findsOneWidget,
+    );
+
+    _content
+      ..answer = null
+      ..publish(1, _coffees);
+    await tester.tap(find.text('Try again'));
+    await _settle(tester);
+    expect(_results(tester), ['Kiamabara', 'Kii AA']);
+    expect(find.textContaining('updated'), findsNothing);
+  });
+
+  testWidgets(
+    'with a copy, a failed check says how old it is; pulling retries',
+    (tester) async {
+      await _pumpSearch(
+        tester,
+        coffees: _coffees,
+        checkedAt: DateTime(2025, 12, 10, 12),
+        server: (s) =>
+            s.answer = (_) async => throw http.ClientException('offline'),
+      );
+      await _type(tester, 'ki');
+      expect(find.text('Offline · updated Dec 10'), findsOneWidget);
+      expect(_results(tester), ['Kiamabara', 'Kii AA']);
+
+      Future<void> pull() async {
+        await tester.fling(find.byType(TextField), const Offset(0, 400), 1000);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await _settle(tester);
+      }
+
+      _content.answer = (_) async => http.Response('', 500);
+      await pull();
+      expect(find.text("Couldn't update · updated Dec 10"), findsOneWidget);
+
+      _content
+        ..answer = null
+        ..publish(2, [..._coffees, _coffee('d', 'Kirinyaga')]);
+      await pull();
+      expect(find.textContaining('updated'), findsNothing);
+      expect(_results(tester), ['Kiamabara', 'Kii AA', 'Kirinyaga']);
+    },
+  );
+
+  testWidgets('without a backend only the library is searched', (tester) async {
+    await _pumpSearch(
+      tester,
+      backend: false,
+      seed: (r) async {
+        await r.saveCoffee(Coffee(name: 'Kiamabara'));
+      },
+    );
+    await _type(tester, 'ki');
+    expect(find.byType(CoffeeCard), findsOneWidget);
+    expect(find.text('REMEMBREW COFFEE DB'), findsNothing);
+    expect(find.byType(RefreshIndicator), findsNothing);
+  });
+
+  testWidgets('Add coffee offers the Coffee DB', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showAddCoffeeSheet(context),
+              child: const Text('Add'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('Look it up in the Coffee DB'), findsOneWidget);
+    expect(find.text('Your library and the Coffee DB'), findsOneWidget);
+  });
+}

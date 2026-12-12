@@ -691,7 +691,7 @@ void showAddCoffeeSheet(BuildContext context) {
           ListTile(
             leading: const Icon(Icons.qr_code_scanner),
             title: const Text('Scan barcode'),
-            subtitle: const Text('Look it up in Open Food Facts'),
+            subtitle: const Text('Look it up in the Coffee DB'),
             onTap: () {
               Navigator.pop(sheet);
               context.push('/scan');
@@ -700,7 +700,7 @@ void showAddCoffeeSheet(BuildContext context) {
           ListTile(
             leading: const Icon(Icons.travel_explore),
             title: const Text('Search by name'),
-            subtitle: const Text('Your library and Open Food Facts'),
+            subtitle: const Text('Your library and the Coffee DB'),
             onTap: () {
               Navigator.pop(sheet);
               context.push('/lookup');

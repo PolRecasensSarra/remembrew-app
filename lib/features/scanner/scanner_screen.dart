@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,8 +9,10 @@ import '../../core/providers.dart';
 import '../../data/remote/lookup_result.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
+import 'barcode_dialog.dart';
+import 'barcode_lookup.dart';
 
-/// Scans a bag barcode, checks the library, then Open Food Facts.
+/// Scans a bag barcode and looks it up (see [BarcodeLookup]).
 class ScannerScreen extends ConsumerStatefulWidget {
   const ScannerScreen({super.key});
 
@@ -28,6 +32,21 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   );
   bool _busy = false;
   String? _status;
+
+  /// A sheet is open over the scanner.
+  bool _away = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Back from that sheet: scan again. The future of the push cannot say when,
+    // as a sheet that replaces itself never completes it.
+    final onTop = ModalRoute.isCurrentOf(context) ?? false;
+    if (onTop && _away) {
+      _away = false;
+      _resume();
+    }
+  }
 
   @override
   void dispose() {
@@ -51,49 +70,34 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     });
     await _controller.stop();
 
-    final existing = await ref.read(repositoryProvider).findByBarcode(code);
-    if (!mounted) return;
-    if (existing.isNotEmpty) {
-      await _alreadyOwned(existing.first);
-      return;
-    }
-
-    LookupResult? result;
-    String? error;
-    try {
-      result = await ref.read(openFoodFactsProvider).byBarcode(code);
-    } on LookupException catch (e) {
-      error = e.message;
-    } catch (_) {
-      // Anything unexpected (e.g. a Wi-Fi login page instead of JSON) must
-      // not leave the scanner stuck on "Looking up…".
-      error = 'Open Food Facts sent an unexpected answer. Check your connection and try again.';
-    }
+    final repo = ref.read(repositoryProvider);
+    final result = await BarcodeLookup(
+      libraryByBarcode: repo.findByBarcode,
+      libraryByCatalogId: (id) async {
+        final coffeeId = await repo.libraryCoffeeFor(id);
+        return coffeeId == null ? null : repo.getCoffee(coffeeId);
+      },
+      catalog: ref.read(catalogSyncProvider),
+      api: ref.read(barcodeApiProvider),
+    ).lookUp(code);
     if (!mounted) return;
 
-    if (result == null) {
-      final manual = await showDialog<bool>(
-        context: context,
-        builder: (d) => AlertDialog(
-          title: Text(error == null ? 'Not found' : 'Lookup failed'),
-          content: Text(error ??
-              'Barcode $code is not in Open Food Facts. You can enter the coffee manually (the barcode will be saved).'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Scan again')),
-            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Enter manually')),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      if (manual == true) {
-        context.pushReplacement('/add',
-            extra: LookupResult(coffee: Coffee(packages: [CoffeePackage(barcode: code)]), source: LookupSource.manual));
-      } else {
-        _resume();
-      }
-      return;
+    switch (result) {
+      case BarcodeInLibrary(:final coffee):
+        await _alreadyOwned(coffee);
+      case BarcodeInCatalog(:final entry):
+        _away = true;
+        unawaited(context.push('/catalog/${entry.id}'));
+      case BarcodeUnresolved():
+        final manual = await showBarcodeDialog(context, result);
+        if (!mounted) return;
+        if (manual) {
+          context.pushReplacement('/add',
+              extra: LookupResult(coffee: result.manualCoffee, source: LookupSource.manual));
+        } else {
+          _resume();
+        }
     }
-    context.pushReplacement('/add', extra: result);
   }
 
   Future<void> _alreadyOwned(Coffee c) async {

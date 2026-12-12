@@ -96,12 +96,7 @@ class ContentClient {
     } on ApiException {
       rethrow;
     } catch (e) {
-      // Without a network the App Check SDK fails too, with errors of its own:
-      // only their text tells it apart.
-      final text = '$e'.toLowerCase();
-      throw text.contains('network') || text.contains('unable to resolve host')
-          ? const ApiOffline()
-          : const ApiUnavailable();
+      throw tokenErrorOf(e);
     }
     final request = http.AbortableRequest('GET', baseUri.resolve(path), abortTrigger: abort)
       // The token never follows a redirect to somewhere else.
