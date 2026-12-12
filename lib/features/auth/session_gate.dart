@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/router.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
+import '../../data/api/report_api.dart';
 import '../../data/catalog/catalog_photos.dart';
 import '../../data/catalog/catalog_sync.dart';
 import '../../main.dart';
@@ -88,6 +89,8 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
           accountApiProvider.overrideWithValue(_session.accountApi),
           catalogSyncProvider.overrideWithValue(widget.catalog),
           catalogPhotosProvider.overrideWithValue(widget.photos),
+          reportApiProvider
+              .overrideWithValue(ReportApi(_session.accountApi.client)),
         ],
         child: const RemembrewApp(),
       );
