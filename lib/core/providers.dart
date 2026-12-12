@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/api/account_api.dart';
 import '../data/api/barcode_api.dart';
 import '../data/api/content_client.dart';
+import '../data/api/report_api.dart';
 import '../data/auth/auth_service.dart';
 import '../data/backup_service.dart';
 import '../data/catalog/catalog_photos.dart';
@@ -145,7 +146,7 @@ String accountSettingsPrefix(Account account) => switch (account) {
       SignedInAccount(:final uid) => '$uid.',
     };
 
-// The next three only exist while signed in; the session overrides them.
+// The next four only exist while signed in; the session overrides them.
 
 final sessionProvider = Provider<SessionController>(
   (ref) => throw UnimplementedError('sessionProvider not overridden'),
@@ -157,6 +158,10 @@ final authServiceProvider = Provider<AuthService>(
 
 final accountApiProvider = Provider<AccountApi>(
   (ref) => throw UnimplementedError('accountApiProvider not overridden'),
+);
+
+final reportApiProvider = Provider<ReportApi>(
+  (ref) => throw UnimplementedError('reportApiProvider not overridden'),
 );
 
 // -------------------------------------------------------------- remote APIs

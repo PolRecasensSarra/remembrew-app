@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:remembrew/core/providers.dart';
 import 'package:remembrew/core/router.dart';
+import 'package:remembrew/data/api/api_client.dart';
+import 'package:remembrew/data/api/report_api.dart';
 import 'package:remembrew/data/catalog/catalog_photos.dart';
 import 'package:remembrew/data/catalog/catalog_sync.dart';
 import 'package:remembrew/data/coffee_repository.dart';
@@ -21,6 +24,7 @@ import 'package:remembrew/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'api/fake_tokens.dart';
 import 'catalog/catalog_photos_test.dart' show webp;
 import 'catalog/fake_content.dart';
 
@@ -42,6 +46,7 @@ Future<void> _pumpApp(
   required String location,
   List<Map<String, Object?>> coffees = const [],
   bool backend = true,
+  ReportApi? reports,
   Future<void> Function(CoffeeRepository)? seed,
 }) async {
   await tester.binding.setSurfaceSize(const Size(500, 1400));
@@ -86,6 +91,7 @@ Future<void> _pumpApp(
       overrides: [
         repositoryProvider.overrideWithValue(_repo),
         sharedPrefsProvider.overrideWithValue(prefs),
+        if (reports != null) reportApiProvider.overrideWithValue(reports),
         if (backend) ...[
           catalogSyncProvider.overrideWithValue(sync),
           catalogPhotosProvider.overrideWithValue(
@@ -194,6 +200,36 @@ void main() {
   testWidgets('a coffee the copy does not have is not found', (tester) async {
     await _pumpApp(tester, location: '/catalog/gone', coffees: [_withPhoto('a')]);
     expect(find.text('Coffee not found'), findsOneWidget);
+    // Nor can what was deleted from the Coffee DB be reported.
+    expect(find.text('Report a problem'), findsNothing);
+  });
+
+  testWidgets('the sheet ends with a link that reports this coffee', (tester) async {
+    final sent = <String>[];
+    final reports = ReportApi(
+      ApiClient(
+        Uri.parse('https://api.example'),
+        MockClient((request) async {
+          sent.add(request.body);
+          return http.Response('{"id":"r1"}', 201);
+        }),
+        FakeTokens(),
+      ),
+    );
+    await _pumpApp(tester, location: '/catalog/a', coffees: [_withPhoto('a')], reports: reports);
+    expect(
+      tester.getTopLeft(find.text('Report a problem')).dy,
+      greaterThan(tester.getTopLeft(find.text('DETAILS')).dy),
+    );
+    await tester.tap(find.text('Report a problem'));
+    await _settle(tester);
+    await tester.tap(find.text('Spam'));
+    await tester.pump();
+    await tester.tap(find.text('Send'));
+    await _settle(tester);
+    expect(sent, ['{"coffeeId":"a","reason":"spam"}']);
+    expect(find.text("Thanks. We'll take a look."), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('without a backend there is no catalog, nor its photos', (tester) async {
