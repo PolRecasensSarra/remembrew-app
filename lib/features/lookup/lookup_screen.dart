@@ -245,13 +245,10 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
         const SizedBox.shrink()
       else if (found.verifiedCount == 0 && found.unverifiedCount == 0)
         const Text('No results.')
-      else if (found.verifiedCount == 0) ...[
-        const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: Text('No verified coffees match. These are waiting for review.'),
-        ),
-        for (final entry in found.unverified) _CatalogTile(entry: entry),
-      ] else ...[
+      else if (found.verifiedCount == 0)
+        for (final entry in found.unverified)
+          _CatalogTile(entry: entry)
+      else ...[
         if (found.unverifiedCount > 0)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
