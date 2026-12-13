@@ -244,9 +244,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         children: [
-                          _FiltersChip(
+                          FiltersChip(
                             count: filter.activeCount,
-                            onPressed: () => showFilterSheet(context),
+                            onPressed: () => showFilterSheet(
+                              context,
+                              initial: filter,
+                              onApply: notifier.update,
+                            ),
                           ),
                           _QuickChip(
                             label: 'Specialty',
@@ -639,30 +643,6 @@ class _SortSheet extends ConsumerWidget {
 }
 
 /// Opens the filter sheet. Tinted, with the count, while filters are on.
-class _FiltersChip extends StatelessWidget {
-  const _FiltersChip({required this.count, required this.onPressed});
-  final int count;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final active = count > 0;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ActionChip(
-        tooltip: 'Filters',
-        avatar: Icon(Icons.tune, size: 18,
-            color: active ? scheme.onSecondaryContainer : scheme.onSurfaceVariant),
-        label: Text(active ? 'Filters · $count' : 'Filters'),
-        backgroundColor: active ? scheme.secondaryContainer : null,
-        side: active ? BorderSide.none : null,
-        onPressed: onPressed,
-      ),
-    );
-  }
-}
-
 class _QuickChip extends StatelessWidget {
   const _QuickChip({required this.label, required this.selected, required this.onTap});
   final String label;

@@ -15,8 +15,10 @@ import '../../domain/countries.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
 import '../library/coffee_card.dart';
+import '../library/filter_sheet.dart';
 
-/// Search a coffee by name in the library and in the Coffee DB, while typing.
+/// Search a coffee by name in the library and in the Coffee DB, while typing
+/// or by filters.
 /// The Coffee DB is the copy on the phone, so it works without a connection.
 class LookupScreen extends ConsumerStatefulWidget {
   const LookupScreen({super.key, this.initialQuery});
@@ -42,7 +44,16 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
   CatalogSearchResult? _catalog;
   bool _unverified = false;
 
-  bool get _searching => _query.text.trim().length >= 2;
+  /// Its own filters, not the library's; gone with the screen.
+  CoffeeFilter _filter = const CoffeeFilter();
+
+  /// What is searched for: one letter is not enough.
+  String get _text {
+    final text = _query.text.trim();
+    return text.length >= 2 ? text : '';
+  }
+
+  bool get _searching => _text.isNotEmpty || _filter.activeCount > 0;
 
   @override
   void initState() {
@@ -70,6 +81,27 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     if (_searching) _pause = Timer(LookupScreen.typingPause, _run);
   }
 
+  void _filtered(CoffeeFilter filter) {
+    if (!mounted) return;
+    _pause?.cancel();
+    setState(() {
+      _filter = filter;
+      if (!_searching) _forget();
+    });
+    _run();
+  }
+
+  void _openFilters() {
+    // Closing the sheet would bring the keyboard back otherwise.
+    FocusManager.instance.primaryFocus?.unfocus();
+    showFilterSheet(
+      context,
+      kind: FilterSheetKind.catalog,
+      initial: _filter,
+      onApply: _filtered,
+    );
+  }
+
   void _forget() {
     _search++;
     _local = const [];
@@ -79,13 +111,14 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
   Future<void> _run() async {
     if (!_searching) return;
     final search = ++_search;
-    final q = _query.text.trim();
+    final q = _text;
+    final filter = _filter;
     final repo = ref.read(repositoryProvider);
     final database = ref.read(catalogDatabaseProvider);
-    final local = await repo.search(CoffeeFilter(query: q));
+    final local = await repo.search(filter.copyWith(query: q, shelf: ShelfView.library));
     final catalog = database == null
         ? null
-        : await database.search(q, excluding: await repo.libraryCatalogIds());
+        : await database.search(q, filter: filter, excluding: await repo.libraryCatalogIds());
     if (!mounted || search != _search) return;
     setState(() {
       _local = local;
@@ -122,6 +155,13 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
                       _changed('');
                     },
                   ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FiltersChip(count: _filter.activeCount, onPressed: _openFilters),
           ),
         ),
         if (!_searching)

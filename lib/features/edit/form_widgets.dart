@@ -170,31 +170,69 @@ class _TagPickerSheetState extends State<_TagPickerSheet> {
 }
 
 /// Searchable country picker dialog.
-Future<String?> pickCountry(BuildContext context) {
-  return showModalBottomSheet<String>(
+Future<String?> pickCountry(BuildContext context) async {
+  final countries = [...coffeeCountries]..sort((a, b) => a.name.compareTo(b.name));
+  final picked = await pickFromList(
+    context,
+    hint: 'Search country',
+    items: countries,
+    label: (c) => c.name,
+    leading: (c) => Text(c.flag, style: const TextStyle(fontSize: 24)),
+    subtitle: (c) => c.continent,
+  );
+  return picked?.code;
+}
+
+/// A bottom sheet with a search field over [items]; the one tapped, or null.
+Future<T?> pickFromList<T>(
+  BuildContext context, {
+  required String hint,
+  required List<T> items,
+  required String Function(T) label,
+  Widget Function(T)? leading,
+  String Function(T)? subtitle,
+}) {
+  return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => const _CountryPicker(),
+    builder: (_) => _ListPicker<T>(
+      hint: hint,
+      items: items,
+      label: label,
+      leading: leading,
+      subtitle: subtitle,
+    ),
   );
 }
 
-class _CountryPicker extends StatefulWidget {
-  const _CountryPicker();
+class _ListPicker<T> extends StatefulWidget {
+  const _ListPicker({
+    required this.hint,
+    required this.items,
+    required this.label,
+    this.leading,
+    this.subtitle,
+  });
+  final String hint;
+  final List<T> items;
+  final String Function(T) label;
+  final Widget Function(T)? leading;
+  final String Function(T)? subtitle;
+
   @override
-  State<_CountryPicker> createState() => _CountryPickerState();
+  State<_ListPicker<T>> createState() => _ListPickerState<T>();
 }
 
-class _CountryPickerState extends State<_CountryPicker> {
+class _ListPickerState<T> extends State<_ListPicker<T>> {
   String q = '';
 
   @override
   Widget build(BuildContext context) {
-    final list = coffeeCountries
-        .where((c) => c.name.toLowerCase().contains(q.toLowerCase()))
-        .toList()
-      ..sort((a, b) => a.name.compareTo(b.name));
+    final list = widget.items
+        .where((item) => widget.label(item).toLowerCase().contains(q.toLowerCase()))
+        .toList();
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.8,
@@ -206,8 +244,8 @@ class _CountryPickerState extends State<_CountryPicker> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: TextField(
-                decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search), hintText: 'Search country'),
+                decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search), hintText: widget.hint),
                 onChanged: (v) => setState(() => q = v),
               ),
             ),
@@ -216,10 +254,10 @@ class _CountryPickerState extends State<_CountryPicker> {
                 controller: scroll,
                 itemCount: list.length,
                 itemBuilder: (_, i) => ListTile(
-                  leading: Text(list[i].flag, style: const TextStyle(fontSize: 24)),
-                  title: Text(list[i].name),
-                  subtitle: Text(list[i].continent),
-                  onTap: () => Navigator.pop(context, list[i].code),
+                  leading: widget.leading?.call(list[i]),
+                  title: Text(widget.label(list[i])),
+                  subtitle: widget.subtitle == null ? null : Text(widget.subtitle!(list[i])),
+                  onTap: () => Navigator.pop(context, list[i]),
                 ),
               ),
             ),

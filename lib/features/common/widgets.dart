@@ -521,3 +521,28 @@ void showAppMessage(
         : SnackBarAction(label: actionLabel, onPressed: onAction),
   ));
 }
+
+/// The chip that opens a filter sheet; tinted and counting while filtering.
+class FiltersChip extends StatelessWidget {
+  const FiltersChip({super.key, required this.count, required this.onPressed});
+  final int count;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final active = count > 0;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        tooltip: 'Filters',
+        avatar: Icon(Icons.tune, size: 18,
+            color: active ? scheme.onSecondaryContainer : scheme.onSurfaceVariant),
+        label: Text(active ? 'Filters · $count' : 'Filters'),
+        backgroundColor: active ? scheme.secondaryContainer : null,
+        side: active ? BorderSide.none : null,
+        onPressed: onPressed,
+      ),
+    );
+  }
+}
