@@ -363,6 +363,7 @@ void main() {
         'PROCESS',
         'VARIETY',
         'BEST FOR',
+        'ALTITUDE & SCORE',
         'SCA score',
       ]) {
         await tester.scrollUntilVisible(
