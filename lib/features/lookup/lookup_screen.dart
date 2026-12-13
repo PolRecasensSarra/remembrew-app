@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
 import '../../data/catalog/catalog_sync.dart';
@@ -133,6 +132,10 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     ref.listen(catalogStateProvider.select((s) => (s.revision, s.hasCopy)), (_, _) => _run());
     ref.listen(dataRevisionProvider, (_, _) => _run());
 
+    final offline =
+        sync != null &&
+        ref.watch(catalogStateProvider.select((s) => s.failure == CatalogSyncFailure.offline));
+
     final list = ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -204,7 +207,14 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Search by name')),
-      body: sync == null ? list : RefreshIndicator(onRefresh: sync.sync, child: list),
+      body: Column(
+        children: [
+          if (offline) const OfflineBanner(),
+          Expanded(
+            child: sync == null ? list : RefreshIndicator(onRefresh: sync.sync, child: list),
+          ),
+        ],
+      ),
     );
   }
 
@@ -213,7 +223,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     return [
       const SectionLabel('Remembrew Coffee DB'),
       if (state.hasCopy)
-        ..._results(context, state)
+        ..._results(context)
       else if (state.phase == CatalogSyncPhase.failed) ...[
         Text(
           state.failure == CatalogSyncFailure.offline
@@ -237,20 +247,9 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     ];
   }
 
-  List<Widget> _results(BuildContext context, CatalogSyncState state) {
-    final theme = Theme.of(context);
+  List<Widget> _results(BuildContext context) {
     final found = _catalog;
-    final checked = state.checkedAt;
     return [
-      if (state.failure != null && checked != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            '${state.failure == CatalogSyncFailure.offline ? 'Offline' : "Couldn't update"}'
-            ' · updated ${DateFormat('MMM d').format(checked)}',
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
-          ),
-        ),
       if (found == null)
         const SizedBox.shrink()
       else if (found.verifiedCount == 0 && found.unverifiedCount == 0)

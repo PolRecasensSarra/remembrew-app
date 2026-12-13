@@ -110,6 +110,19 @@ class CatalogSync extends ChangeNotifier {
     _running = null;
   });
 
+  /// The phone lost or got back its network. Losing it needs no request to be
+  /// known; getting it back repeats a check that failed.
+  Future<void> networkChanged({required bool online}) async {
+    if (!online) {
+      _failedAt = _now();
+      _set(failure: CatalogSyncFailure.offline);
+      return;
+    }
+    // A check still running may fail for the network that was missing.
+    await _running;
+    if (_state.failure != null) await sync();
+  }
+
   /// Whether [at] is less than [span] ago. A time in the future (the clock was
   /// changed) does not count.
   bool _recent(DateTime? at, Duration span) {

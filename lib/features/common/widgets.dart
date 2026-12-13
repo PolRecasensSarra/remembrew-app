@@ -95,6 +95,31 @@ class UnverifiedTag extends StatelessWidget {
   }
 }
 
+/// Said over a screen while there is no connection.
+class OfflineBanner extends StatelessWidget {
+  const OfflineBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      color: scheme.surfaceContainerHighest,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off, size: 18, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Text(
+            'No connection',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Five segment roast scale (light → dark) highlighting the current level.
 class RoastBar extends StatelessWidget {
   const RoastBar({super.key, required this.level, this.height = 8, this.showLabels = false});

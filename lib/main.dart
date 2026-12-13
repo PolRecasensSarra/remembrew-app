@@ -1,5 +1,6 @@
 import 'dart:io' show Directory, Platform;
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show appFlavor;
@@ -67,7 +68,13 @@ Future<void> main() async {
                 (await getApplicationDocumentsDirectory()).path, CatalogPhotos.folderName)),
           );
     runApp(SessionGate(
-        session: session, catalog: catalog, photos: photos, barcodes: BarcodeApi(api)));
+        session: session,
+        catalog: catalog,
+        photos: photos,
+        barcodes: BarcodeApi(api),
+        network: Connectivity()
+            .onConnectivityChanged
+            .map((r) => r.any((x) => x != ConnectivityResult.none))));
     return;
   }
 
