@@ -300,6 +300,10 @@ void main() {
 
       _content.answer = (_) async => http.Response('', 500);
       await pull();
+      // The server answered, so the network is there: the pill says so and goes.
+      await tester.pump(OfflineBanner.backFor);
+      await tester.pumpAndSettle();
+      expect(find.text('Back online'), findsNothing);
       expect(find.text('No connection'), findsNothing);
       expect(find.textContaining('updated'), findsNothing);
       expect(_results(tester), ['Kiamabara', 'Kii AA']);
