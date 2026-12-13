@@ -191,7 +191,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
                 child: CoffeeCard(item: item),
               ),
           ],
-          if (sync != null) ..._catalogSection(context, sync),
+          if (sync != null) ..._catalogSection(context),
         ],
         const SizedBox(height: 8),
         Align(
@@ -227,24 +227,15 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     );
   }
 
-  List<Widget> _catalogSection(BuildContext context, CatalogSync sync) {
+  /// Nothing at all, not even the title, when there is no copy and it could not
+  /// be got.
+  List<Widget> _catalogSection(BuildContext context) {
     final state = ref.watch(catalogStateProvider);
+    if (!state.hasCopy && state.phase == CatalogSyncPhase.failed) return const [];
     return [
       const SectionLabel('Remembrew Coffee DB'),
-      if (state.hasCopy)
-        ..._results(context)
-      else if (state.phase == CatalogSyncPhase.failed) ...[
-        Text(
-          state.failure == CatalogSyncFailure.offline
-              ? 'Connect to the internet once to get the coffees. After that, search works '
-                    'offline too.'
-              : "Couldn't get the coffees.",
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton(onPressed: sync.sync, child: const Text('Try again')),
-        ),
+      if (state.hasCopy) ...[
+        ..._results(context),
       ] else
         const Row(
           children: [

@@ -241,30 +241,40 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     answer.complete(http.Response('', 500));
     await _settle(tester);
-    expect(find.text("Couldn't get the coffees."), findsOneWidget);
+    expect(find.text('REMEMBREW COFFEE DB'), findsNothing);
+    expect(find.text("Couldn't get the coffees."), findsNothing);
+    expect(find.text('No connection'), findsNothing);
+    expect(find.text('Not found? Enter it manually'), findsOneWidget);
   });
 
-  testWidgets('without a copy and offline, Try again gets it', (tester) async {
+  testWidgets('without a copy and offline, the Coffee DB is not shown', (
+    tester,
+  ) async {
     await _pumpSearch(
       tester,
       server: (s) =>
           s.answer = (_) async => throw http.ClientException('offline'),
     );
     await _type(tester, 'ki');
-    expect(
-      find.text(
-        'Connect to the internet once to get the coffees. After that, search works offline too.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('No connection'), findsOneWidget);
+    expect(find.text('REMEMBREW COFFEE DB'), findsNothing);
+    expect(find.text('Try again'), findsNothing);
+    expect(find.textContaining('Connect to the internet'), findsNothing);
+    expect(find.text('Not found? Enter it manually'), findsOneWidget);
 
     _content
       ..answer = null
       ..publish(1, _coffees);
-    await tester.tap(find.text('Try again'));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TextField)),
+    );
+    await tester.runAsync(
+      () => container.read(catalogSyncProvider)!.networkChanged(online: true),
+    );
     await _settle(tester);
+    expect(find.text('No connection'), findsNothing);
+    expect(find.text('REMEMBREW COFFEE DB'), findsOneWidget);
     expect(_results(tester), ['Kiamabara', 'Kii AA']);
-    expect(find.textContaining('updated'), findsNothing);
   });
 
   testWidgets(
