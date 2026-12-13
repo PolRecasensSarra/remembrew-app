@@ -268,7 +268,7 @@ void main() {
   });
 
   testWidgets(
-    'with a copy, a failed check says how old it is; pulling retries',
+    'with a copy, only being offline is said; pulling retries',
     (tester) async {
       await _pumpSearch(
         tester,
@@ -278,7 +278,9 @@ void main() {
             s.answer = (_) async => throw http.ClientException('offline'),
       );
       await _type(tester, 'ki');
-      expect(find.text('Offline · updated Dec 10'), findsOneWidget);
+      expect(find.text('No connection'), findsOneWidget);
+      expect(find.byIcon(Icons.cloud_off), findsOneWidget);
+      expect(find.textContaining('updated'), findsNothing);
       expect(_results(tester), ['Kiamabara', 'Kii AA']);
 
       Future<void> pull() async {
@@ -290,13 +292,19 @@ void main() {
 
       _content.answer = (_) async => http.Response('', 500);
       await pull();
-      expect(find.text("Couldn't update · updated Dec 10"), findsOneWidget);
+      // The server answered, so the network is there: the pill says so and goes.
+      await tester.pump(OfflineBanner.backFor);
+      await tester.pumpAndSettle();
+      expect(find.text('Back online'), findsNothing);
+      expect(find.text('No connection'), findsNothing);
+      expect(find.textContaining('updated'), findsNothing);
+      expect(_results(tester), ['Kiamabara', 'Kii AA']);
 
       _content
         ..answer = null
         ..publish(2, [..._coffees, _coffee('d', 'Kirinyaga')]);
       await pull();
-      expect(find.textContaining('updated'), findsNothing);
+      expect(find.text('No connection'), findsNothing);
       expect(_results(tester), ['Kiamabara', 'Kii AA', 'Kirinyaga']);
     },
   );

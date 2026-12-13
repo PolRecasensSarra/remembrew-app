@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -126,7 +127,11 @@ class _App {
   }
 }
 
-Future<_App> _start(WidgetTester tester, {bool withCatalog = false}) async {
+Future<_App> _start(
+  WidgetTester tester, {
+  bool withCatalog = false,
+  Stream<bool>? network,
+}) async {
   await tester.binding.setSurfaceSize(const Size(500, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({});
@@ -157,12 +162,43 @@ Future<_App> _start(WidgetTester tester, {bool withCatalog = false}) async {
     });
   }
   app.session.start();
-  await tester.pumpWidget(SessionGate(session: app.session, catalog: app.catalog));
+  await tester.pumpWidget(
+      SessionGate(session: app.session, catalog: app.catalog, network: network));
   await app.settle();
   return app;
 }
 
 void main() {
+  testWidgets('losing and getting back the network reaches the catalog', (tester) async {
+    final network = StreamController<bool>();
+    addTearDown(network.close);
+    final app = await _start(tester, withCatalog: true, network: network.stream);
+    Future<void> say(bool online) async {
+      network.add(online);
+      await app.settle();
+    }
+
+    // Heard while signed out: nothing is asked for, and it counts on sign in.
+    await say(false);
+    app.auth.addUser('pol@example.com', _password);
+    await app.signIn('pol@example.com');
+    expect(app.content.requests, isEmpty);
+    expect(app.catalog!.state.failure, CatalogSyncFailure.offline);
+
+    await say(true);
+    expect(app.catalog!.state.failure, isNull);
+    expect(app.catalog!.state.hasCopy, isTrue);
+
+    app.content.requests.clear();
+    await say(false);
+    expect(app.catalog!.state.failure, CatalogSyncFailure.offline);
+    expect(app.content.requests, isEmpty);
+    await say(true);
+    expect(app.content.paths, ['/data/version.json']);
+    expect(app.catalog!.state.failure, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the catalog is checked on opening a library, coming back and searching',
       (tester) async {
     final app = await _start(tester, withCatalog: true);

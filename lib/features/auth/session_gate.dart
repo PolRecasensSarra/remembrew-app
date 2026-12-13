@@ -18,7 +18,14 @@ import 'welcome_screen.dart';
 /// Every account gets its own providers, so nothing read from one library can
 /// show up in another.
 class SessionGate extends StatefulWidget {
-  const SessionGate({super.key, required this.session, this.catalog, this.photos, this.barcodes});
+  const SessionGate({
+    super.key,
+    required this.session,
+    this.catalog,
+    this.photos,
+    this.barcodes,
+    this.network,
+  });
 
   final SessionController session;
 
@@ -30,6 +37,9 @@ class SessionGate extends StatefulWidget {
 
   final BarcodeApi? barcodes;
 
+  /// Whether the phone has a network, now and on each change.
+  final Stream<bool>? network;
+
   @override
   State<SessionGate> createState() => _SessionGateState();
 }
@@ -40,16 +50,29 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
   /// Whose app is on screen.
   String? _uid;
 
+  StreamSubscription<bool>? _network;
+
+  /// Null until [SessionGate.network] has said.
+  bool? _online;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _session.addListener(_changed);
     _changed();
+    _network = widget.network?.distinct().listen(_networkChanged);
+  }
+
+  void _networkChanged(bool online) {
+    _online = online;
+    // The check after getting it back needs someone signed in.
+    if (_session.state is SignedIn) unawaited(widget.catalog?.networkChanged(online: online));
   }
 
   @override
   void dispose() {
+    unawaited(_network?.cancel());
     _session.removeListener(_changed);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -70,6 +93,8 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     // A new session starts on the first tab.
     if (uid != null && uid != _uid) {
       appRouter.go('/');
+      // What was heard about the network while nobody was signed in.
+      if (_online case final online?) unawaited(widget.catalog?.networkChanged(online: online));
       // A library was opened: look for a newer catalog, without waiting.
       unawaited(widget.catalog?.syncIfStale());
     }

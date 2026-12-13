@@ -255,6 +255,46 @@ void main() {
     expect(server.requests, hasLength(3));
   });
 
+  test('losing the network is known without asking for anything', () async {
+    await first();
+    await sync.networkChanged(online: false);
+    expect(sync.state.failure, CatalogSyncFailure.offline);
+    expect(server.requests, isEmpty);
+    // Opening the search does not try right after.
+    now = now.add(const Duration(hours: 7));
+    await sync.networkChanged(online: false);
+    await sync.syncIfStale();
+    expect(server.requests, isEmpty);
+
+    await sync.networkChanged(online: true);
+    expect(server.paths, ['/data/version.json']);
+    expect(sync.state.failure, isNull);
+  });
+
+  test('a network with nothing failed asks for nothing', () async {
+    await first();
+    await sync.networkChanged(online: true);
+    expect(server.requests, isEmpty);
+  });
+
+  test('the network back while a check is failing checks again', () async {
+    await first();
+    final gate = Completer<void>();
+    server.answer = (_) async {
+      await gate.future;
+      throw const SocketException('down');
+    };
+    final running = sync.sync();
+    final back = sync.networkChanged(online: true);
+    server.answer = (_) async {
+      await gate.future;
+      return null;
+    };
+    gate.complete();
+    await Future.wait([running, back]);
+    expect(sync.state.failure, isNull);
+  });
+
   test('only one check runs at a time', () async {
     server.publish(1, [coffeeJson('a')]);
     final gate = Completer<void>();

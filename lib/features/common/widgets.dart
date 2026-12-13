@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -91,6 +92,104 @@ class UnverifiedTag extends StatelessWidget {
         'Unverified',
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
       ),
+    );
+  }
+}
+
+/// A pill that slides up from the bottom while there is no connection, says for
+/// a moment that it is back, and leaves. Put it over the content of a screen.
+class OfflineBanner extends StatefulWidget {
+  const OfflineBanner({super.key, required this.offline});
+  final bool offline;
+
+  /// How long "Back online" stays.
+  static const backFor = Duration(seconds: 2);
+
+  /// The room a list leaves at its end so the pill covers nothing.
+  static const room = 64.0;
+
+  static const _green = Color(0xFF2E7D32);
+
+  @override
+  State<OfflineBanner> createState() => _OfflineBannerState();
+}
+
+class _OfflineBannerState extends State<OfflineBanner> with SingleTickerProviderStateMixin {
+  late final _slide = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+  );
+  Timer? _leave;
+
+  /// What the pill says, also while it leaves.
+  bool _back = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.offline) _slide.forward();
+  }
+
+  @override
+  void didUpdateWidget(OfflineBanner old) {
+    super.didUpdateWidget(old);
+    if (widget.offline == old.offline) return;
+    _leave?.cancel();
+    _back = !widget.offline;
+    _slide.forward();
+    if (_back) _leave = Timer(OfflineBanner.backFor, _slide.reverse);
+  }
+
+  @override
+  void dispose() {
+    _leave?.cancel();
+    _slide.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = _back ? Colors.white : scheme.onInverseSurface;
+    final curve = CurvedAnimation(parent: _slide, curve: Curves.easeOut);
+    final pill = SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Semantics(
+          liveRegion: true,
+          child: Material(
+            color: _back ? OfflineBanner._green : scheme.inverseSurface,
+            elevation: 3,
+            shape: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_back ? Icons.check : Icons.cloud_off, size: 18, color: color),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      _back ? 'Back online' : 'No connection',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return AnimatedBuilder(
+      animation: _slide,
+      builder: (context, _) => _slide.isDismissed
+          ? const SizedBox.shrink()
+          : SlideTransition(
+              position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(curve),
+              child: FadeTransition(opacity: curve, child: pill),
+            ),
     );
   }
 }
