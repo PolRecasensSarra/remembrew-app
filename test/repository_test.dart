@@ -385,6 +385,18 @@ void main() {
     expect(stats.byProcess[ProcessMethod.anaerobic], 1);
   });
 
+  test('variety: any component, whatever the case, never part of a name', () async {
+    await repo.saveCoffee(Coffee(name: 'Duo', composition: Composition.blend, origins: [
+      Origin(countryCode: 'BR', varieties: ['Caturra']),
+      Origin(countryCode: 'PA', varieties: ['Geisha', 'Pink Bourbon']),
+    ]));
+    Future<List<String>> found(Set<String> varieties) async =>
+        _names(await repo.search(CoffeeFilter(varieties: varieties)));
+    expect(await found({'geisha'}), ['Duo']);
+    expect(await found({'Pink Bourbon', 'SL99'}), ['Duo']);
+    expect(await found({'Bourbon'}), isNot(contains('Duo')));
+  });
+
   test('a blend counts once per process, however many components share it', () async {
     final before = (await repo.stats()).byProcess[ProcessMethod.honey] ?? 0;
     await repo.saveCoffee(Coffee(name: 'Honey trio', composition: Composition.blend, origins: [

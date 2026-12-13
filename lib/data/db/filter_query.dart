@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../domain/coffee_filter.dart';
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
@@ -78,6 +80,12 @@ SqlClause buildFilterClause(CoffeeFilter f) {
     conds.add('EXISTS (SELECT 1 FROM coffee_origins o '
         'WHERE o.coffee_id = c.id AND o.process IN (${_placeholders(names.length)}))');
     args.addAll(names);
+  }
+  if (f.varieties.isNotEmpty) {
+    // Any component with that variety. The column is a JSON list.
+    conds.add('EXISTS (SELECT 1 FROM coffee_origins o WHERE o.coffee_id = c.id AND '
+        '(${f.varieties.map((_) => "instr(LOWER(IFNULL(o.varieties, '')), ?) > 0").join(' OR ')}))');
+    args.addAll(f.varieties.map((v) => jsonEncode(v).toLowerCase()));
   }
   if (f.forms.isNotEmpty) {
     conds.add('EXISTS (SELECT 1 FROM coffee_packages k WHERE k.coffee_id = c.id '

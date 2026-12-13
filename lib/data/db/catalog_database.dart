@@ -1,12 +1,16 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/catalog_coffee.dart';
 import '../../domain/catalog_files.dart';
+import '../../domain/coffee_filter.dart';
 import '../../domain/countries.dart';
 import '../../domain/duplicate_keys.dart';
+import '../../domain/enums.dart';
 import '../../domain/gtin.dart';
+import '../../domain/varieties.dart';
 
 /// Version of the copy and when it was last checked against the server. A
 /// null `version` means there is no copy yet.
@@ -35,7 +39,7 @@ class CatalogDatabase {
   CatalogDatabase._(this._factory, this.path, this._db);
 
   static const fileName = 'catalog.db';
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   final DatabaseFactory _factory;
   final String path;
@@ -56,7 +60,12 @@ class CatalogDatabase {
   static const _tables = {
     'catalog_coffees':
         'id TEXT PRIMARY KEY, roaster_id TEXT, name TEXT, verified INTEGER, '
-        'name_key TEXT, roaster_key TEXT, search_text TEXT, data TEXT',
+        'name_key TEXT, roaster_key TEXT, search_text TEXT, data TEXT, '
+        // What the filters look at, so that searching does not decode `data`.
+        // Lists are written as ",a,b," (notes as "|a|b|").
+        'countries TEXT, processes TEXT, varieties TEXT, variety_names TEXT, '
+        'best_for TEXT, notes TEXT, is_specialty INTEGER, is_decaf INTEGER, '
+        'composition TEXT, sca_score REAL, altitude INTEGER',
     'catalog_barcodes': 'barcode TEXT, coffee_id TEXT, PRIMARY KEY (barcode, coffee_id)',
     'catalog_roasters': 'id TEXT PRIMARY KEY, name TEXT, data TEXT',
     'catalog_merges': 'id TEXT PRIMARY KEY, into_id TEXT',
@@ -243,11 +252,37 @@ class CatalogDatabase {
       'roaster_key': roasterNameKey(roaster ?? ''),
       'search_text': _searchText(c, roaster),
       'data': jsonEncode(c.json),
+      ..._filterColumns(c),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
     await db.delete('catalog_barcodes', where: 'coffee_id = ?', whereArgs: [c.id]);
     for (final barcode in c.barcodes) {
       await db.insert('catalog_barcodes', {'barcode': barcode, 'coffee_id': c.id});
     }
+  }
+
+  static Map<String, Object?> _filterColumns(CatalogCoffee c) {
+    String list(Iterable<String> values, [String mark = ',']) => '$mark${values.join(mark)}$mark';
+    final varieties = <String, String>{};
+    for (final o in c.origins) {
+      for (final v in o.varieties) {
+        final name = canonicalVariety(v.trim());
+        if (name.isNotEmpty) varieties.putIfAbsent(name.toLowerCase(), () => name);
+      }
+    }
+    final altitudes = [for (final o in c.origins) ?(o.altitudeMax ?? o.altitudeMin)];
+    return {
+      'countries': list({for (final o in c.origins) ?o.countryCode}),
+      'processes': list({for (final o in c.origins) ?o.process?.name}),
+      'varieties': list(varieties.keys),
+      'variety_names': jsonEncode([...varieties.values]),
+      'best_for': list(c.bestFor.map((b) => b.name)),
+      'notes': list(c.roasterNotes.map((n) => n.toLowerCase()), '|'),
+      'is_specialty': c.isSpecialty ? 1 : 0,
+      'is_decaf': c.isDecaf ? 1 : 0,
+      'composition': c.composition.name,
+      'sca_score': c.scaScore,
+      'altitude': altitudes.isEmpty ? null : altitudes.reduce(max),
+    };
   }
 
   static Future<void> _deleteCoffee(DatabaseExecutor db, String id) async {
@@ -354,23 +389,32 @@ class CatalogDatabase {
     return _inOrder([for (final r in rows) r['id'] as String]);
   }
 
-  /// The coffees that have every word of [text], except those [excluding].
-  /// Names that start with it go first, then by name; at most [limit] of each
+  /// The coffees that have every word of [text] and pass [filter], except
+  /// those [excluding]. With neither text nor filters there are none. Names
+  /// that start with the text go first, then by name; at most [limit] of each
   /// group.
+  ///
+  /// Of [filter], only what the catalog knows counts: not the text query, the
+  /// roast level, the roaster, the package forms or anything personal.
   Future<CatalogSearchResult> search(
     String text, {
+    CoffeeFilter filter = const CoffeeFilter(),
     Set<String> excluding = const {},
     int limit = 100,
   }) async {
     final query = normalizeText(text);
-    if (query.isEmpty) return const CatalogSearchResult();
-    final words = query.split(' ');
-    final where = List.filled(words.length, 'instr(search_text, ?) > 0').join(' AND ');
+    final (conditions, args) = _filterConditions(filter);
+    if (query.isEmpty && conditions.isEmpty) return const CatalogSearchResult();
+    final words = query.isEmpty ? const <String>[] : query.split(' ');
+    final where = [
+      ...List.filled(words.length, 'instr(search_text, ?) > 0'),
+      ...conditions,
+    ].join(' AND ');
     final rows = await _run(
       (db) => db.rawQuery(
         'SELECT id, verified FROM catalog_coffees WHERE $where '
-        'ORDER BY instr(search_text, ?) = 1 DESC, search_text, id',
-        [...words, query],
+        'ORDER BY ${query.isEmpty ? '' : 'instr(search_text, ?) = 1 DESC, '}search_text, id',
+        [...words, ...args, if (query.isNotEmpty) query],
       ),
     );
     final verified = <String>[];
@@ -386,6 +430,94 @@ class CatalogDatabase {
       verifiedCount: verified.length,
       unverifiedCount: unverified.length,
     );
+  }
+
+  /// The SQL conditions of [f], with their arguments: values of one filter are
+  /// alternatives, different filters add up. Same rules as the library's
+  /// (`filter_query.dart`), without `json_extract` (old Android versions).
+  static (List<String>, List<Object?>) _filterConditions(CoffeeFilter f) {
+    final conditions = <String>[];
+    final args = <Object?>[];
+
+    void anyOf(String column, Iterable<String> values, [String mark = ',']) {
+      if (values.isEmpty) return;
+      conditions.add('(${values.map((_) => 'instr($column, ?) > 0').join(' OR ')})');
+      args.addAll(values.map((v) => '$mark$v$mark'));
+    }
+
+    void equals(String condition, Object? value) {
+      if (value == null) return;
+      conditions.add(condition);
+      args.add(value);
+    }
+
+    anyOf('countries', f.countries);
+    anyOf('processes', f.processes.map((p) => p.name));
+    anyOf('varieties', f.varieties.map((v) => v.toLowerCase()));
+    // An "omni" roast is suitable for every method.
+    if (f.bestFor.isNotEmpty) {
+      anyOf('best_for', {...f.bestFor.map((b) => b.name), BrewTarget.omni.name});
+    }
+    anyOf('notes', [
+      for (final c in f.flavorCategories)
+        for (final d in c.descriptors) d.toLowerCase(),
+    ], '|');
+    equals('is_specialty = ?', f.specialty == null ? null : (f.specialty! ? 1 : 0));
+    equals('is_decaf = ?', f.decaf == null ? null : (f.decaf! ? 1 : 0));
+    equals('composition = ?', f.composition?.name);
+    equals('sca_score >= ?', f.minSca);
+    equals('altitude >= ?', f.minAltitude);
+    return (conditions, args);
+  }
+
+  /// The [n] countries with the most coffees in the copy, then by name.
+  Future<List<String>> topCountries(int n) async {
+    final rows = await _run((db) => db.query('catalog_coffees', columns: ['countries']));
+    final counts = <String, int>{};
+    for (final row in rows) {
+      for (final code in (row['countries'] as String? ?? '').split(',')) {
+        if (code.isNotEmpty) counts[code] = (counts[code] ?? 0) + 1;
+      }
+    }
+    return _top(counts, n, countryName);
+  }
+
+  /// The [n] varieties with the most coffees in the copy, then by name.
+  Future<List<String>> topVarieties(int n) async {
+    final (counts, names) = await _varietyCounts();
+    return [for (final key in _top(counts, n, (k) => k)) names[key]!];
+  }
+
+  /// Every variety of the copy, by name.
+  Future<List<String>> varieties() async {
+    final (_, names) = await _varietyCounts();
+    return [for (final key in names.keys.toList()..sort()) names[key]!];
+  }
+
+  /// Coffees per variety and how each is written, both by its lower case.
+  Future<(Map<String, int>, Map<String, String>)> _varietyCounts() async {
+    final rows = await _run((db) => db.query('catalog_coffees', columns: ['variety_names']));
+    final counts = <String, int>{};
+    final names = <String, String>{};
+    for (final row in rows) {
+      final list = _json(row['variety_names']);
+      if (list is! List) continue;
+      for (final name in list.whereType<String>()) {
+        final key = name.toLowerCase();
+        counts[key] = (counts[key] ?? 0) + 1;
+        names.putIfAbsent(key, () => name);
+      }
+    }
+    return (counts, names);
+  }
+
+  static List<String> _top(Map<String, int> counts, int n, String Function(String) name) {
+    final keys = counts.keys.toList()
+      ..sort((a, b) {
+        final more = counts[b]!.compareTo(counts[a]!);
+        return more != 0 ? more : name(a).compareTo(name(b));
+      });
+    return keys.take(n).toList();
   }
 
   Future<List<CatalogEntry>> _inOrder(List<String> ids) async {
