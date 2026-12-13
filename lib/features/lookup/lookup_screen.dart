@@ -138,7 +138,13 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
 
     final list = ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      // At its end, room for the offline pill.
+      padding: EdgeInsets.fromLTRB(
+        16,
+        8,
+        16,
+        32 + OfflineBanner.room + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         TextField(
           controller: _query,
@@ -207,12 +213,15 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Search by name')),
-      body: Column(
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          if (offline) const OfflineBanner(),
-          Expanded(
-            child: sync == null ? list : RefreshIndicator(onRefresh: sync.sync, child: list),
-          ),
+          sync == null ? list : RefreshIndicator(onRefresh: sync.sync, child: list),
+          if (sync != null)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: OfflineBanner(offline: offline),
+            ),
         ],
       ),
     );
