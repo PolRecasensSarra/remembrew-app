@@ -198,10 +198,8 @@ void main() {
   ) async {
     await _pumpSearch(tester, coffees: _coffees);
     await _type(tester, 'kiambu');
-    expect(
-      find.text('No verified coffees match. These are waiting for review.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('waiting for review'), findsNothing);
+    expect(find.byType(UnverifiedTag), findsOneWidget);
     expect(find.byType(FilterChip), findsNothing);
     expect(_results(tester), ['Kiambu']);
 
