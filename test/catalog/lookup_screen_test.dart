@@ -315,6 +315,160 @@ void main() {
     expect(find.byType(RefreshIndicator), findsNothing);
   });
 
+  group('filters', () {
+    Map<String, Object?> from(String id, String name, String country, String variety) =>
+        coffeeJson(
+          id,
+          name: name,
+          extra: {
+            'origins': [
+              {
+                'countryCode': country,
+                'varieties': [variety],
+              },
+            ],
+          },
+        );
+
+    final coffees = [
+      from('a', 'Kiamabara', 'KE', 'SL28'),
+      from('b', 'Guji', 'ET', 'Gesha'),
+      from('c', 'Huila', 'CO', 'Caturra'),
+    ];
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(find.byType(FiltersChip));
+      await _settle(tester);
+    }
+
+    Future<void> chip(WidgetTester tester, String label) async {
+      final found = find.widgetWithText(FilterChip, label);
+      await tester.scrollUntilVisible(found, 200, scrollable: find.byType(Scrollable).last);
+      await tester.tap(found);
+      await tester.pump();
+    }
+
+    Future<void> apply(WidgetTester tester, int count) async {
+      await tester.tap(find.textContaining('Apply $count filter'));
+      await _settle(tester);
+    }
+
+    testWidgets('the sheet has the sections of the Coffee DB only', (tester) async {
+      await _pumpSearch(tester, coffees: coffees);
+      await open(tester);
+      for (final label in [
+        'TYPE',
+        'ORIGIN COUNTRY',
+        'FLAVOUR FAMILY',
+        'PROCESS',
+        'VARIETY',
+        'BEST FOR',
+        'SCA score',
+      ]) {
+        await tester.scrollUntilVisible(
+          find.text(label),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+      }
+      for (final label in [
+        'ROAST LEVEL',
+        'MY TASTING PROFILE',
+        'My rating',
+        'ROASTER / BRAND',
+        'PERSONAL',
+        'Whole bean',
+      ]) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+    });
+
+    testWidgets('filters alone find coffees, in the library too', (tester) async {
+      await _pumpSearch(
+        tester,
+        coffees: coffees,
+        seed: (r) async {
+          await r.saveCoffee(Coffee(name: 'Mine', origins: [Origin(countryCode: 'KE')]));
+          await r.saveCoffee(Coffee(name: 'Other', origins: [Origin(countryCode: 'PE')]));
+        },
+      );
+      await open(tester);
+      await chip(tester, '🇰🇪 Kenya');
+      await apply(tester, 1);
+      expect(find.text('Filters · 1'), findsOneWidget);
+      expect(find.byType(CoffeeCard), findsOneWidget);
+      expect(find.text('Mine'), findsOneWidget);
+      expect(_results(tester), ['Kiamabara']);
+      expect(_content.requests, isEmpty);
+
+      // Text narrows it; one letter does not count yet.
+      await _type(tester, 'z');
+      expect(_results(tester), ['Kiamabara']);
+      await _type(tester, 'zz');
+      expect(_results(tester), isEmpty);
+      expect(find.text('No results.'), findsOneWidget);
+      await _type(tester, '');
+      expect(_results(tester), ['Kiamabara']);
+
+      // Reset goes back to the start.
+      await open(tester);
+      await tester.tap(find.text('Reset'));
+      await tester.pump();
+      await tester.tap(find.text('Show all'));
+      await _settle(tester);
+      expect(find.text('Find your coffee'), findsOneWidget);
+    });
+
+    testWidgets('any country and any variety can be picked', (tester) async {
+      await _pumpSearch(tester, coffees: coffees);
+      Future<void> pick(String all, String hint, String text, String tile) async {
+        final button = find.widgetWithText(ActionChip, all);
+        await tester.scrollUntilVisible(button, 200, scrollable: find.byType(Scrollable).last);
+        await tester.tap(button);
+        await _settle(tester);
+        await tester.enterText(find.widgetWithText(TextField, hint), text);
+        await tester.pump();
+        await tester.tap(find.widgetWithText(ListTile, tile));
+        await _settle(tester);
+      }
+
+      await open(tester);
+      await pick('All countries…', 'Search country', 'burun', 'Burundi');
+      final burundi = find.widgetWithText(FilterChip, '🇧🇮 Burundi');
+      expect(tester.widget<FilterChip>(burundi).selected, isTrue);
+      await apply(tester, 1);
+      expect(find.text('No results.'), findsOneWidget);
+
+      await open(tester);
+      await tester.tap(find.widgetWithText(FilterChip, '🇧🇮 Burundi'));
+      await tester.pump();
+      // Already a chip: it is marked, not added twice.
+      await pick('All varieties…', 'Search variety', 'gesh', 'Gesha');
+      expect(find.widgetWithText(FilterChip, 'Gesha'), findsOneWidget);
+      // One that no coffee has yet.
+      await pick('All varieties…', 'Search variety', 'batian', 'Batian');
+      expect(find.widgetWithText(FilterChip, 'Batian'), findsOneWidget);
+      await apply(tester, 1);
+      expect(_results(tester), ['Guji']);
+    });
+
+    testWidgets('they are not the library filters', (tester) async {
+      await _pumpSearch(tester, coffees: coffees);
+      await open(tester);
+      await chip(tester, '🇰🇪 Kenya');
+      await apply(tester, 1);
+      final container = ProviderScope.containerOf(tester.element(find.byType(FiltersChip)));
+      expect(container.read(filterProvider).activeCount, 0);
+
+      // Gone with the screen.
+      appRouter.go('/library');
+      await _settle(tester);
+      appRouter.go('/lookup');
+      await _settle(tester);
+      expect(find.text('Filters · 1'), findsNothing);
+    });
+  });
+
   testWidgets('Add coffee offers the Coffee DB', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
