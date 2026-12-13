@@ -319,7 +319,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
           onAll: _allVarieties,
         ),
         ..._bestForSection(),
-        const SectionLabel('Scores'),
+        const SizedBox(height: 16),
         _altitudeSlider(),
         _scaSlider(),
       ];

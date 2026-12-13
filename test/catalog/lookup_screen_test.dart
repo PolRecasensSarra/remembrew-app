@@ -374,6 +374,7 @@ void main() {
       for (final label in [
         'ROAST LEVEL',
         'MY TASTING PROFILE',
+        'SCORES',
         'My rating',
         'ROASTER / BRAND',
         'PERSONAL',
