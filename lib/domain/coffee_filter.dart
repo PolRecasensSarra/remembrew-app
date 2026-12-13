@@ -36,6 +36,7 @@ class CoffeeFilter {
     this.acidity = const NumRange<int>(),
     this.body = const NumRange<int>(),
     this.processes = const {},
+    this.varieties = const {},
     this.forms = const {},
     this.bestFor = const {},
     this.minSca,
@@ -60,6 +61,7 @@ class CoffeeFilter {
   final NumRange<int> acidity;
   final NumRange<int> body;
   final Set<ProcessMethod> processes;
+  final Set<String> varieties;
   final Set<CoffeeForm> forms;
   final Set<BrewTarget> bestFor;
   final double? minSca;
@@ -90,6 +92,7 @@ class CoffeeFilter {
         !acidity.isOpen,
         !body.isOpen,
         processes.isNotEmpty,
+        varieties.isNotEmpty,
         forms.isNotEmpty,
         bestFor.isNotEmpty,
         minSca != null,
@@ -121,6 +124,7 @@ class CoffeeFilter {
     NumRange<int>? acidity,
     NumRange<int>? body,
     Set<ProcessMethod>? processes,
+    Set<String>? varieties,
     Set<CoffeeForm>? forms,
     Set<BrewTarget>? bestFor,
     Object? minSca = _keep,
@@ -146,6 +150,7 @@ class CoffeeFilter {
         acidity: acidity ?? this.acidity,
         body: body ?? this.body,
         processes: processes ?? this.processes,
+        varieties: varieties ?? this.varieties,
         forms: forms ?? this.forms,
         bestFor: bestFor ?? this.bestFor,
         minSca: identical(minSca, _keep) ? this.minSca : minSca as double?,

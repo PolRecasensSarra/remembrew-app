@@ -13,6 +13,7 @@ const _everything = CoffeeFilter(
   acidity: NumRange<int>(3),
   body: NumRange<int>(null, 4),
   processes: {ProcessMethod.washed},
+  varieties: {'Geisha'},
   forms: {CoffeeForm.wholeBean},
   bestFor: {BrewTarget.filter},
   minSca: 85,
@@ -55,7 +56,7 @@ void main() {
     });
 
     test('activeCount counts every criterion but not query, sort or shelf', () {
-      expect(_everything.activeCount, 18);
+      expect(_everything.activeCount, 19);
       expect(const CoffeeFilter(query: 'x', sort: SortOption.name, shelf: ShelfView.atHome)
           .activeCount, 0);
       expect(const CoffeeFilter(specialty: false, decaf: false).activeCount, 2);
@@ -72,7 +73,8 @@ void main() {
 
     test('copyWith without arguments keeps everything', () {
       final c = _everything.copyWith();
-      expect(c.activeCount, 18);
+      expect(c.activeCount, 19);
+      expect(c.varieties, {'Geisha'});
       expect(c.specialty, isTrue);
       expect(c.minSca, 85);
       expect(c.minAltitude, 1500);
@@ -97,7 +99,7 @@ void main() {
       expect(c.minRating, isNull);
       expect(c.decaf, isNull);
       expect(c.composition, isNull);
-      expect(c.activeCount, 12);
+      expect(c.activeCount, 13);
     });
 
     test('copyWith replaces values', () {

@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/data/db/catalog_database.dart';
 import 'package:remembrew/domain/catalog_coffee.dart';
 import 'package:remembrew/domain/catalog_files.dart';
+import 'package:remembrew/domain/coffee_filter.dart';
+import 'package:remembrew/domain/enums.dart';
+import 'package:remembrew/domain/flavor_wheel.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../helpers.dart';
@@ -153,6 +156,159 @@ void main() {
     });
   });
 
+  group('search with filters', () {
+    late CatalogDatabase db;
+
+    Map<String, Object?> origin(
+      String? country, {
+      String? process,
+      List<String> varieties = const [],
+      int? min,
+      int? max,
+    }) => {
+      'countryCode': ?country,
+      'process': ?process,
+      'varieties': varieties,
+      'altitudeMin': ?min,
+      'altitudeMax': ?max,
+    };
+
+    setUp(() async {
+      db = await _open();
+      await _fill(db, [
+        coffeeJson(
+          'ke',
+          name: 'Kiamabara',
+          extra: {
+            'bestFor': ['filter'],
+            'roasterNotes': ['CHERRY'],
+            'scaScore': 88,
+            'origins': [
+              origin('KE', process: 'washed', varieties: ['SL28'], min: 1700, max: 1900),
+            ],
+          },
+        ),
+        coffeeJson(
+          'et',
+          name: 'Ethiopia Guji',
+          extra: {
+            'bestFor': ['omni'],
+            'isSpecialty': false,
+            'roasterNotes': ['Chocolate'],
+            'origins': [
+              origin('ET', process: 'natural', varieties: ['Geisha', '74110'], min: 2100),
+            ],
+          },
+        ),
+        coffeeJson(
+          'blend',
+          name: 'House',
+          verified: false,
+          extra: {
+            'composition': 'blend',
+            'isDecaf': true,
+            'bestFor': ['espresso'],
+            'origins': [
+              origin('BR', varieties: ['Bourbon']),
+              origin('KE', varieties: ['SL28', 'Mystery Kind']),
+              origin(null),
+            ],
+          },
+        ),
+      ]);
+    });
+
+    Future<List<String>> found(CoffeeFilter filter, {String text = ''}) async {
+      final result = await db.search(text, filter: filter);
+      return [..._ids(result.verified), ..._ids(result.unverified)]..sort();
+    }
+
+    test('nothing to look for finds nothing', () async {
+      expect(await found(const CoffeeFilter()), isEmpty);
+      // What the catalog does not know is not a filter.
+      expect(await found(const CoffeeFilter(favoritesOnly: true, roasters: {'x'})), isEmpty);
+    });
+
+    test('each filter on its own', () async {
+      final cases = <CoffeeFilter, List<String>>{
+        const CoffeeFilter(countries: {'KE'}): ['blend', 'ke'],
+        const CoffeeFilter(countries: {'BI'}): [],
+        const CoffeeFilter(processes: {ProcessMethod.natural}): ['et'],
+        const CoffeeFilter(varieties: {'geisha'}): ['et'],
+        const CoffeeFilter(varieties: {'mystery kind'}): ['blend'],
+        const CoffeeFilter(bestFor: {BrewTarget.espresso}): ['blend', 'et'],
+        const CoffeeFilter(flavorCategories: {FlavorCategory.fruity}): ['ke'],
+        const CoffeeFilter(specialty: false): ['et'],
+        const CoffeeFilter(specialty: true): ['blend', 'ke'],
+        const CoffeeFilter(decaf: true): ['blend'],
+        const CoffeeFilter(decaf: false): ['et', 'ke'],
+        const CoffeeFilter(composition: Composition.blend): ['blend'],
+        const CoffeeFilter(composition: Composition.singleOrigin): ['et', 'ke'],
+        const CoffeeFilter(minAltitude: 1800): ['et', 'ke'],
+        const CoffeeFilter(minAltitude: 2000): ['et'],
+        const CoffeeFilter(minSca: 87): ['ke'],
+        const CoffeeFilter(minSca: 89): [],
+      };
+      for (final MapEntry(key: filter, value: ids) in cases.entries) {
+        expect(await found(filter), ids, reason: '${cases.keys.toList().indexOf(filter)}');
+      }
+    });
+
+    test('values of one filter add coffees, filters together narrow', () async {
+      expect(await found(const CoffeeFilter(countries: {'KE', 'ET'})), ['blend', 'et', 'ke']);
+      expect(
+        await found(const CoffeeFilter(countries: {'KE'}, composition: Composition.blend)),
+        ['blend'],
+      );
+    });
+
+    test('text and filters together', () async {
+      const natural = CoffeeFilter(processes: {ProcessMethod.natural});
+      expect(await found(natural, text: 'ethi'), ['et']);
+      expect(await found(natural, text: 'kiama'), isEmpty);
+    });
+
+    test('groups and exclusions', () async {
+      const kenya = CoffeeFilter(countries: {'KE'});
+      final all = await db.search('', filter: kenya);
+      expect([_ids(all.verified), _ids(all.unverified)], [
+        ['ke'],
+        ['blend'],
+      ]);
+      expect((await db.search('', filter: kenya, excluding: {'ke'})).verifiedCount, 0);
+    });
+
+    test('the most common countries and varieties, ties by name', () async {
+      expect(await db.topCountries(10), ['KE', 'BR', 'ET']);
+      expect(await db.topCountries(1), ['KE']);
+      expect(await db.topVarieties(3), ['SL28', '74110', 'Bourbon']);
+      expect(await db.varieties(), ['74110', 'Bourbon', 'Geisha', 'Mystery Kind', 'SL28']);
+    });
+
+    test('patches keep what the filters look at', () async {
+      await db.applyPatches([
+        CatalogPatch.fromJson(
+          patchJson(
+            1,
+            2,
+            upserts: [
+              coffeeJson(
+                'new',
+                extra: {
+                  'origins': [origin('RW')],
+                },
+              ),
+            ],
+            // Writes the coffees of the roaster again.
+            roasterUpserts: [roasterJson('r1', 'Renamed')],
+          ),
+        )!,
+      ], checkedAt: _now);
+      expect(await found(const CoffeeFilter(countries: {'RW'})), ['new']);
+      expect(await found(const CoffeeFilter(varieties: {'SL28'})), ['blend', 'ke']);
+    });
+  });
+
   group('patches', () {
     late CatalogDatabase db;
 
@@ -241,6 +397,20 @@ void main() {
     final path = tempDbPath('catalog');
     File(path).writeAsStringSync('this is not a database ' * 100);
     final db = await _open(path);
+    expect(await db.coffeeCount(), 0);
+  });
+
+  test('a version 1 copy ends up empty, to be downloaded again', () async {
+    final path = tempDbPath('catalog');
+    sqfliteFfiInit();
+    final old = await databaseFactoryFfi.openDatabase(path);
+    await old.execute('CREATE TABLE catalog_coffees (id TEXT)');
+    await old.execute('CREATE TABLE catalog_meta (key TEXT PRIMARY KEY, value TEXT)');
+    await old.insert('catalog_meta', {'key': 'version', 'value': '7'});
+    await old.setVersion(1);
+    await old.close();
+    final db = await _open(path);
+    expect((await db.meta()).version, isNull);
     expect(await db.coffeeCount(), 0);
   });
 
