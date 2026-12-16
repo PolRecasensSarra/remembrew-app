@@ -14,12 +14,15 @@ import '../../data/catalog/library_reconciler.dart' show EditingCoffees;
 import '../../data/catalog/upload_queue.dart' show UploadTrigger;
 import '../../data/photo_storage.dart';
 import '../../data/remote/lookup_result.dart';
+import '../../domain/catalog_merge.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
 import '../../domain/product_link.dart';
 import '../../domain/uuid_v7.dart';
 import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
+import 'duplicate_check.dart';
+import 'duplicate_dialogs.dart';
 import 'form_widgets.dart';
 import 'format_fields.dart';
 import 'origin_fields.dart';
@@ -228,6 +231,33 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     }
   }
 
+  /// Asks about [c] when the Coffee DB may have it already. Returns what to
+  /// save (linked to the one picked), or null to go back to the form.
+  Future<Coffee?> _checkDuplicate(Coffee c) async {
+    final found = await checkDuplicate(ref.read(catalogDatabaseProvider), c);
+    if (!mounted) return null;
+    if (found is NoDuplicate) return c;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final choice = await switch (found) {
+      ExactDuplicate(:final entry) => showExistsDialog(context, entry),
+      SimilarCoffees(:final entries) => showSimilarSheet(context, entries),
+      NoDuplicate() => Future<DuplicateChoice?>.value(),
+    };
+    if (!mounted) return null;
+    switch (choice) {
+      case null:
+        return null;
+      case UseThisOne(:final entry):
+        // What was typed stays; the empty fields are filled from theirs.
+        return mergeFromCatalog(c, entry);
+      case DifferentCoffee():
+        if (found case SimilarCoffees(:final entries)) {
+          await ref.read(uploadQueueProvider)?.dismiss(c.uuid, [for (final e in entries) e.id]);
+        }
+        return c;
+    }
+  }
+
   Future<void> _save() async {
     // The required fields are at the top: go back to them when one is empty,
     // also because the list drops fields far off screen and the form would
@@ -246,7 +276,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       showAppMessage(context, 'Product link: $linkError');
       return;
     }
-    final c = _c!;
+    var c = _c!;
     setState(() => _saving = true);
     final repo = ref.read(repositoryProvider);
 
@@ -294,6 +324,23 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     if (c.origins.length > 1) c.composition = Composition.blend;
     // 80+ SCA points is specialty by definition.
     if (c.scaScore != null && c.scaScore! >= 80) c.isSpecialty = true;
+
+    if (_isNew && c.catalogId == null) {
+      Coffee? checked;
+      try {
+        checked = await _checkDuplicate(c);
+      } catch (e) {
+        // The copy cannot be read: the server checks it again.
+        debugPrint('Duplicates not checked: $e');
+        checked = c;
+      }
+      if (!mounted) return;
+      if (checked == null) {
+        setState(() => _saving = false);
+        return;
+      }
+      c = checked;
+    }
 
     // Download the public photo once, when the user did not pick one.
     final remote = widget.prefill?.imageUrl;
@@ -485,7 +532,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     }
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final roasters = ref.watch(roastersProvider).value ?? const [];
+    final roasters = ref.watch(roasterSuggestionsProvider).value ?? const [];
     final sca = _double(_sca);
     final scoredSpecialty = sca != null && sca >= 80;
 

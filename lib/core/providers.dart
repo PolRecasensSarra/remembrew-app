@@ -20,6 +20,7 @@ import '../data/remote/open_food_facts_client.dart';
 import '../domain/account.dart';
 import '../domain/catalog_coffee.dart';
 import '../domain/coffee_filter.dart';
+import '../domain/duplicate_keys.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
 import '../domain/models.dart';
@@ -372,6 +373,24 @@ final coffeeDetailProvider =
 final roastersProvider = FutureProvider<List<String>>((ref) {
   ref.watch(dataRevisionProvider);
   return ref.watch(repositoryProvider).roasters();
+});
+
+/// What the form suggests for the roaster: those of the library and those of
+/// the Coffee DB, one per roaster (the catalog's way of writing it).
+final roasterSuggestionsProvider = FutureProvider.autoDispose<List<String>>((ref) async {
+  final mine = await ref.watch(roastersProvider.future);
+  final catalog = ref.watch(catalogDatabaseProvider);
+  ref.watch(catalogStateProvider.select((s) => s.revision));
+  final names = <String, String>{};
+  for (final name in [
+    if (catalog != null)
+      for (final r in await catalog.roasters()) r.name,
+    ...mine,
+  ]) {
+    final key = roasterNameKey(name);
+    names.putIfAbsent(key.isEmpty ? name : key, () => name);
+  }
+  return names.values.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 });
 
 final usedCountriesProvider = FutureProvider<List<String>>((ref) {

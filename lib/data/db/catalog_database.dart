@@ -389,6 +389,20 @@ class CatalogDatabase {
     return _inOrder([for (final r in rows) r['id'] as String]);
   }
 
+  /// Every coffee whose roaster has this key, by id.
+  Future<List<CatalogEntry>> coffeesByRoasterKey(String roasterKey) async {
+    final rows = await _run(
+      (db) => db.query(
+        'catalog_coffees',
+        columns: ['id'],
+        where: 'roaster_key = ?',
+        whereArgs: [roasterKey],
+        orderBy: 'id',
+      ),
+    );
+    return _inOrder([for (final r in rows) r['id'] as String]);
+  }
+
   /// The coffees that have every word of [text] and pass [filter], except
   /// those [excluding]. With neither text nor filters there are none. Names
   /// that start with the text go first, then by name; at most [limit] of each
