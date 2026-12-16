@@ -10,8 +10,8 @@ import '../../data/db/catalog_database.dart';
 import '../../data/remote/lookup_result.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
-import '../../domain/countries.dart';
 import '../../domain/models.dart';
+import '../common/catalog_tile.dart';
 import '../common/widgets.dart';
 import '../library/coffee_card.dart';
 import '../library/filter_sheet.dart';
@@ -247,6 +247,9 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     ];
   }
 
+  Widget _tile(BuildContext context, CatalogEntry entry) =>
+      CatalogCoffeeTile(entry: entry, onTap: () => context.push('/catalog/${entry.id}'));
+
   List<Widget> _results(BuildContext context) {
     final found = _catalog;
     return [
@@ -256,7 +259,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
         const Text('No results.')
       else if (found.verifiedCount == 0)
         for (final entry in found.unverified)
-          _CatalogTile(entry: entry)
+          _tile(context, entry)
       else ...[
         if (found.unverifiedCount > 0)
           Padding(
@@ -270,48 +273,10 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
               ),
             ),
           ),
-        for (final entry in found.verified) _CatalogTile(entry: entry),
+        for (final entry in found.verified) _tile(context, entry),
         if (_unverified)
-          for (final entry in found.unverified) _CatalogTile(entry: entry),
+          for (final entry in found.unverified) _tile(context, entry),
       ],
     ];
-  }
-}
-
-class _CatalogTile extends StatelessWidget {
-  const _CatalogTile({required this.entry});
-  final CatalogEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = entry.toCoffee();
-    final verified = entry.coffee.verified;
-    final countries = {for (final o in c.origins) ?o.countryCode}.map(countryName).join('/');
-    final subtitle = Text(
-      [c.displayRoaster, if (countries.isNotEmpty) countries, ?c.processLabel].join(' · '),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-    );
-    return Card(
-      key: ValueKey(entry.id),
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: CoffeeThumb(coffee: c, size: 48, radius: 8),
-        title: Row(
-          children: [
-            Flexible(child: Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis)),
-            if (verified) ...const [SizedBox(width: 6), VerifiedIcon(size: 18)],
-          ],
-        ),
-        subtitle: verified
-            ? subtitle
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [subtitle, const SizedBox(height: 4), const UnverifiedTag()],
-              ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.push('/catalog/${entry.id}'),
-      ),
-    );
   }
 }

@@ -318,6 +318,40 @@ void main() {
     expect(mine.catalogId, isNull);
   });
 
+  test('the one the user said it is replaces what was typed, not what is theirs', () {
+    final mine = Coffee(
+      name: 'mine',
+      roaster: 'nomad',
+      edition: 'Kept',
+      roastLevel: RoastLevel.dark,
+      rating: 4,
+      personalNotes: 'Good',
+      isFavorite: true,
+      photoPath: 'photo.jpg',
+      packages: [CoffeePackage(form: CoffeeForm.ground, weightG: 500)],
+    );
+    final entry = entryOf({
+      'roastLevel': 'light',
+      'packages': [
+        {'form': 'wholeBean', 'weightG': 250},
+      ],
+    });
+    final used = useCatalogEntry(mine, entry);
+    final theirs = entry.toCoffee();
+    expect((used.name, used.roaster), (theirs.name, 'Nomad'));
+    expect(used.roastLevel, RoastLevel.light);
+    expect(used.packages.single.weightG, 250);
+    expect(used.origins.single.countryCode, theirs.origins.single.countryCode);
+    // Where the catalog says nothing, what was typed stays.
+    expect(used.edition, 'Kept');
+    expect(
+      (used.rating, used.personalNotes, used.isFavorite, used.photoPath, used.uuid),
+      (4, 'Good', true, 'photo.jpg', mine.uuid),
+    );
+    expect((used.catalogId, used.catalogSnapshot), ('a', entry.snapshot));
+    expect(mine.name, 'mine');
+  });
+
   test('what the edit form tidies up does not count as touched', () {
     final before = entryOf({
       'origins': [

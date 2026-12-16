@@ -41,6 +41,22 @@ Coffee mergeFromCatalog(Coffee mine, CatalogEntry entry) {
     ..catalogUpdatedAt = entry.coffee.updatedAt;
 }
 
+/// [mine], a coffee being added, as [entry], which the user said it is: what
+/// the catalog says replaces what was typed, and only where it says nothing
+/// does that stay. Photo, rating, tasting, notes and favourite are the user's.
+Coffee useCatalogEntry(Coffee mine, CatalogEntry entry) {
+  final theirs = entry.toCoffee();
+  final used = mine.copy();
+  for (final unit in _units) {
+    if (!unit.absent(entry)) unit.take(theirs, used);
+  }
+  return used
+    ..catalogId = entry.id
+    ..catalogStatus = theirs.catalogStatus
+    ..catalogSnapshot = entry.snapshot
+    ..catalogUpdatedAt = entry.coffee.updatedAt;
+}
+
 /// A group of fields that is taken or kept as a whole.
 class _Unit {
   const _Unit({

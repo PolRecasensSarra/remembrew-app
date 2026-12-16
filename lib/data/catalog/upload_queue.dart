@@ -84,6 +84,9 @@ class UploadQueue {
   /// Coffees given a new id in this session, after theirs was taken.
   final _renamed = <String>{};
 
+  /// The similar coffees the user said [uuid] is not: they go with it.
+  Future<void> dismiss(String uuid, List<String> ids) => _put(dismissedSetting, uuid, ids);
+
   void _edited() => unawaited(request(UploadTrigger.edited));
 
   void dispose() {
