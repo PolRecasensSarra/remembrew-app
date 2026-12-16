@@ -12,8 +12,17 @@ import '../detail/report_problem.dart';
 /// A coffee of the Coffee DB, read-only. One that is already in the library
 /// is replaced by its library sheet.
 class CatalogCoffeeScreen extends ConsumerWidget {
-  const CatalogCoffeeScreen({super.key, required this.catalogId, this.fromWishlist = false});
+  const CatalogCoffeeScreen({
+    super.key,
+    required this.catalogId,
+    this.fromWishlist = false,
+    this.onUse,
+  });
   final String catalogId;
+
+  /// Looked at while adding a coffee, to say "it is this one": the button does
+  /// that, whether or not it is in the library already.
+  final VoidCallback? onUse;
 
   /// Opened from the Wishlist: the button says it was bought, and a coffee
   /// deleted from the Coffee DB is shown from the Wishlist's copy.
@@ -46,6 +55,7 @@ class CatalogCoffeeScreen extends ConsumerWidget {
               entry: e,
               fromWishlist: fromWishlist,
               gone: gone,
+              onUse: onUse,
             ),
     );
   }
@@ -57,7 +67,9 @@ class _CatalogSheet extends ConsumerStatefulWidget {
     required this.entry,
     required this.fromWishlist,
     required this.gone,
+    required this.onUse,
   });
+  final VoidCallback? onUse;
 
   /// The id in the route; [entry] has another one when it was merged.
   final String requestedId;
@@ -79,7 +91,11 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
   @override
   void initState() {
     super.initState();
-    _lookInLibrary();
+    if (widget.onUse == null) {
+      _lookInLibrary();
+    } else {
+      _new = true;
+    }
   }
 
   Future<void> _lookInLibrary() async {
@@ -121,7 +137,13 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
     return Scaffold(
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: widget.fromWishlist
+        child: widget.onUse != null
+            ? FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: widget.onUse,
+                child: const Text('Use this one'),
+              )
+            : widget.fromWishlist
             ? FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _bought,
@@ -143,7 +165,8 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
               pinned: true,
               expandedHeight: 300,
               actionsPadding: const EdgeInsets.only(right: 8),
-              actions: [_WishlistButton(entry: widget.entry)],
+              // Its "View" would leave the form being filled in.
+              actions: [if (widget.onUse == null) _WishlistButton(entry: widget.entry)],
               flexibleSpace: FlexibleSpaceBar(background: CoffeeHeroImage(coffee: c)),
             ),
           ),

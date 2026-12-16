@@ -115,7 +115,9 @@ void main() {
     await _pumpForm(tester);
     await _save(tester, 'Kiamabara');
     expect(find.text('This coffee already exists'), findsOneWidget);
-    await tester.tap(find.text('Back'));
+    // A question, not a save in progress.
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.text('Keep editing'));
     await _settle(tester);
     expect(await _saved(tester), isEmpty);
     expect(find.text('New coffee'), findsOneWidget);
@@ -126,8 +128,8 @@ void main() {
     await _settle(tester);
     final coffee = (await _saved(tester)).single;
     expect((coffee.catalogId, coffee.catalogStatus), ('a', CatalogStatus.verified));
-    // What was typed stays, the rest comes from the catalog.
-    expect(coffee.roaster, 'nomad');
+    // The catalog's, not what was typed.
+    expect(coffee.roaster, 'Nomad Coffee');
     expect(coffee.origins.single.countryCode, 'KE');
     await _finish(tester);
   });
@@ -136,7 +138,19 @@ void main() {
     await _pumpForm(tester);
     await _save(tester, 'Huila Reserv');
     expect(find.text('Is it one of these?'), findsOneWidget);
+    // Its sheet first, and back to the question.
     await tester.tap(find.text('Huila Reserve'));
+    await _settle(tester);
+    expect(find.widgetWithText(FilledButton, 'Use this one'), findsOneWidget);
+    expect(find.byTooltip('Add to Wishlist'), findsNothing);
+    expect(await _saved(tester), isEmpty);
+    await tester.pageBack();
+    await _settle(tester);
+    expect(find.text('Is it one of these?'), findsOneWidget);
+
+    await tester.tap(find.text('Huila Reserve'));
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Use this one'));
     await _settle(tester);
     final coffee = (await _saved(tester)).single;
     expect((coffee.catalogId, coffee.catalogStatus), ('b', CatalogStatus.unverified));

@@ -238,18 +238,20 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     if (!mounted) return null;
     if (found is NoDuplicate) return c;
     FocusManager.instance.primaryFocus?.unfocus();
+    // Waiting for an answer, not saving.
+    setState(() => _saving = false);
     final choice = await switch (found) {
-      ExactDuplicate(:final entry) => showExistsDialog(context, entry),
+      ExactDuplicate(:final entry) => showExistsSheet(context, entry),
       SimilarCoffees(:final entries) => showSimilarSheet(context, entries),
       NoDuplicate() => Future<DuplicateChoice?>.value(),
     };
     if (!mounted) return null;
+    if (choice != null) setState(() => _saving = true);
     switch (choice) {
       case null:
         return null;
       case UseThisOne(:final entry):
-        // What was typed stays; the empty fields are filled from theirs.
-        return mergeFromCatalog(c, entry);
+        return useCatalogEntry(c, entry);
       case DifferentCoffee():
         if (found case SimilarCoffees(:final entries)) {
           await ref.read(uploadQueueProvider)?.dismiss(c.uuid, [for (final e in entries) e.id]);
@@ -335,10 +337,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
         checked = c;
       }
       if (!mounted) return;
-      if (checked == null) {
-        setState(() => _saving = false);
-        return;
-      }
+      if (checked == null) return;
       c = checked;
     }
 

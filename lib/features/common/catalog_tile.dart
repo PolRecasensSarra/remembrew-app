@@ -7,10 +7,9 @@ import 'widgets.dart';
 /// A coffee of the catalog in a list: thumbnail, name with its check, and
 /// "roaster · country · process".
 class CatalogCoffeeTile extends StatelessWidget {
-  const CatalogCoffeeTile({super.key, required this.entry, this.onTap, this.chevron = true});
+  const CatalogCoffeeTile({super.key, required this.entry, this.onTap});
   final CatalogEntry entry;
   final VoidCallback? onTap;
-  final bool chevron;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +38,7 @@ class CatalogCoffeeTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [subtitle, const SizedBox(height: 4), const UnverifiedTag()],
               ),
-        trailing: chevron ? const Icon(Icons.chevron_right) : null,
+        trailing: const Icon(Icons.chevron_right),
         onTap: onTap,
       ),
     );
