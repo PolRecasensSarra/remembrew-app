@@ -148,6 +148,13 @@ void main() {
     expect(server.requests, isEmpty);
   });
 
+  test('what the queue writes is noted for the cloud', () async {
+    final id = await waiting();
+    await repo.db.delete('sync_outbox');
+    await send();
+    expect((await repo.db.query('sync_outbox')).single['uuid'], (await coffee(id)).uuid);
+  });
+
   test('a new coffee is sent with its photo and waits for review', () async {
     final id = await waiting(photo: 'photo.jpg');
     await send();

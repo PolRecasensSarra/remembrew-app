@@ -130,6 +130,15 @@ void main() {
       expect((await coffee(id)).updatedAt, before.updatedAt);
     });
 
+    test('what the reconciler writes is noted for the cloud', () async {
+      await publish([published('a')]);
+      final id = await repo.addFromCatalog(await entry('a'));
+      await patch(upserts: [published('a', name: 'Fixed')]);
+      await repo.db.delete('sync_outbox');
+      await reconciler.run();
+      expect((await repo.db.query('sync_outbox')).single['uuid'], (await coffee(id)).uuid);
+    });
+
     test('a renamed roaster reaches the coffee', () async {
       await publish([published('a')]);
       final id = await repo.addFromCatalog(await entry('a'));

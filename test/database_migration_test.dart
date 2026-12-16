@@ -596,11 +596,66 @@ void main() {
     await v10.close();
 
     final repo = await _upgrade(path);
-    expect(await repo.db.getVersion(), 11);
+    expect(await repo.db.getVersion(), AppDatabase.schemaVersion);
     final row = (await repo.db.query('wishlist')).single;
     expect(row['catalog_id'], 'cat-1');
     expect(row.containsKey('catalog_snapshot'), isTrue);
     expect(row['catalog_snapshot'], isNull);
+  });
+
+  test('v11 databases upgrade: the whole library waits to be uploaded', () async {
+    final path = tempDbPath('v11full');
+    final v11 = await databaseFactoryFfi.openDatabase(path,
+        options: OpenDatabaseOptions(
+          version: 11,
+          onCreate: (db, _) async {
+            await createCoreTables(db);
+            await createEquipmentTables(db);
+            await createWishlistTable(db);
+            for (final id in [1, 2]) {
+              await db.insert('coffees', {
+                'id': id, 'uuid': 'c$id', 'name': 'C$id', 'composition': 'singleOrigin',
+                'created_at': 0, 'updated_at': 0,
+              });
+              await db.insert('coffee_origins', {'coffee_id': id, 'country_code': 'KE'});
+              await db.insert('coffee_packages', {'coffee_id': id, 'form': 'wholeBean'});
+            }
+            await db.insert('purchases', {'coffee_id': 1, 'uuid': 'p1', 'date': 0});
+            // The column allows no uuid: the upgrade gives it one.
+            await db.insert('purchases', {'coffee_id': 2, 'date': 0});
+            await db.insert('equipment', magnificaStartPreset().toRow()
+              ..['id'] = 1
+              ..['uuid'] = 'e1');
+            await db.insert('recipes', {
+              'coffee_id': 1, 'equipment_id': 1, 'uuid': 'r1', 'drink': 'Espresso',
+              'values_json': '{}', 'updated_at': 0,
+            });
+            await db.insert('wishlist', {'uuid': 'w1', 'coffee_id': 2, 'added_at': 0});
+            await db.insert('wishlist', {'uuid': 'w2', 'catalog_id': 'cat-1', 'added_at': 1});
+          },
+        ));
+    await v11.close();
+
+    final repo = await _upgrade(path);
+    expect(await repo.db.getVersion(), AppDatabase.schemaVersion);
+    final added = (await repo.db.query('purchases', where: "uuid != 'p1'")).single['uuid'];
+    expect(isUuidV7(added as String), isTrue);
+    final outbox = await repo.db.query('sync_outbox');
+    expect(outbox.map((r) => r['deleted']), everyElement(0));
+    expect(
+      [for (final r in outbox) '${r['kind']} ${r['uuid']}']..sort(),
+      [
+        'coffee c1', 'coffee c2', 'equipment e1', 'purchase $added', 'purchase p1',
+        'recipe r1', 'settings account', 'wishlist w1', 'wishlist w2',
+      ]..sort(),
+    );
+    expect((await repo.db.query('sync_meta')).map((r) => (r['key'], r['value'])),
+        [('applying', '0')]);
+    // The triggers work after the upgrade too.
+    await repo.db.delete('sync_outbox');
+    await repo.deleteCoffee(1);
+    expect((await repo.db.query('sync_outbox')).map((r) => r['deleted']), everyElement(1));
+    expect(await repo.db.query('sync_outbox'), hasLength(3));
   });
 
   group('wishlist table', () {
