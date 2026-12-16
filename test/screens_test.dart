@@ -295,6 +295,7 @@ void main() {
       ));
       await _settle(tester);
       await tester.enterText(find.byType(TextFormField).first, 'Kenya Nyeri');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Nomad');
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await _settle(tester);
       await tester.pumpAndSettle();
@@ -305,13 +306,29 @@ void main() {
           isNotNull);
     });
 
+    testWidgets('the roaster is required, also when it is far off screen', (tester) async {
+      final repo = await _pumpApp(tester, location: '/add');
+      await tester.binding.setSurfaceSize(const Size(500, 600));
+      await tester.enterText(find.byType(TextFormField).first, 'Ethiopia Guji');
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('product-link')), 300,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Roaster / brand *'), findsOneWidget);
+      expect(find.text('Required'), findsOneWidget);
+      expect(await tester.runAsync(() => repo.search(const CoffeeFilter())), isEmpty);
+    });
+
     testWidgets('name is required, then a new coffee is saved and opened', (tester) async {
       final repo = await _pumpApp(tester, location: '/add');
       await tester.tap(find.text('Save'));
       await _settle(tester);
-      expect(find.text('Required'), findsOneWidget);
+      // The name and the roaster.
+      expect(find.text('Required'), findsNWidgets(2));
 
       await tester.enterText(find.byType(TextFormField).first, '  Ethiopia Guji ');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Nomad');
       await tester.tap(find.text('Save'));
       await _settle(tester);
 
@@ -328,6 +345,7 @@ void main() {
       expect(find.text('Log this purchase'), findsNothing);
 
       await tester.enterText(find.byType(TextFormField).first, 'Colombia Huila');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Nomad');
       await tester.tap(find.text('Save'));
       await _settle(tester);
 
@@ -346,6 +364,7 @@ void main() {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
         id = await r.saveCoffee(Coffee(
+          roaster: 'Nomad',
           name: 'Kiambu',
           packages: [CoffeePackage(barcode: '8412345678901')],
         ));
@@ -408,7 +427,7 @@ void main() {
     testWidgets('the sheet shows one line per format in Details', (tester) async {
       late int id;
       await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Two bags', packages: [
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Two bags', packages: [
           CoffeePackage(weightG: 250, barcode: '8412345678901'),
           CoffeePackage(form: CoffeeForm.ground, weightG: 1000),
         ]));
@@ -428,7 +447,7 @@ void main() {
         (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Kiambu'));
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Kiambu'));
       });
       appRouter.push('/coffee/$id/edit');
       await _settle(tester);
@@ -453,9 +472,9 @@ void main() {
       late int plain;
       late int both;
       await _pumpApp(tester, seed: (r) async {
-        plain = await r.saveCoffee(Coffee(name: 'Plain'));
+        plain = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Plain'));
         both = await r.saveCoffee(
-            Coffee(name: 'Both', limitedEdition: true, discontinued: true));
+            Coffee(roaster: 'Nomad', name: 'Both', limitedEdition: true, discontinued: true));
       });
       final scroll = find.byType(Scrollable).first;
       appRouter.go('/coffee/$plain');
@@ -480,7 +499,7 @@ void main() {
       final repo = await _pumpApp(
         tester,
         seed: (r) async {
-          id = await r.saveCoffee(Coffee(name: 'Kiambu'));
+          id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Kiambu'));
         },
       );
       appRouter.push('/coffee/$id/edit');
@@ -501,9 +520,10 @@ void main() {
       await _pumpApp(
         tester,
         seed: (r) async {
-          plain = await r.saveCoffee(Coffee(name: 'Plain'));
+          plain = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Plain'));
           long = await r.saveCoffee(
             Coffee(
+              roaster: 'Nomad',
               name: 'Long',
               roastLevel: RoastLevel.medium,
               description: List.filled(40, 'Sweet blackcurrant and grapefruit.').join(' '),
@@ -533,7 +553,7 @@ void main() {
     testWidgets('product link: only https, also when the field is off screen', (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Kiambu'));
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Kiambu'));
       });
       appRouter.push('/coffee/$id/edit');
       await _settle(tester);
@@ -570,9 +590,9 @@ void main() {
         opened.add(link);
         return works;
       }, seed: (r) async {
-        plain = await r.saveCoffee(Coffee(name: 'Plain'));
+        plain = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Plain'));
         linked = await r.saveCoffee(
-            Coffee(name: 'Linked', productUrl: 'https://www.nomadcoffee.es/kiambu?size=250'));
+            Coffee(roaster: 'Nomad', name: 'Linked', productUrl: 'https://www.nomadcoffee.es/kiambu?size=250'));
       });
       appRouter.go('/coffee/$plain');
       await _settle(tester);
@@ -599,7 +619,7 @@ void main() {
     testWidgets('decaf method: only with Decaf on, optional, dropped when off', (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Colombia'));
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Colombia'));
       });
       Future<Coffee> save() async {
         await tester.tap(find.text('Save'));
@@ -647,7 +667,7 @@ void main() {
           ('Decaf · Swiss Water', DecafMethod.swissWater),
         ]) {
           ids[tag] = await r.saveCoffee(
-              Coffee(name: 'Colombia', isDecaf: true, decafMethod: method));
+              Coffee(roaster: 'Nomad', name: 'Colombia', isDecaf: true, decafMethod: method));
         }
       });
       for (final MapEntry(key: tag, value: id) in ids.entries) {
@@ -660,10 +680,10 @@ void main() {
     testWidgets('washing station: field only when the coffee has one', (tester) async {
       late int withStation, without;
       final repo = await _pumpApp(tester, seed: (r) async {
-        withStation = await r.saveCoffee(Coffee(name: 'Kayanza', origins: [
+        withStation = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Kayanza', origins: [
           Origin(countryCode: 'BI', washingStation: 'Butegana'),
         ]));
-        without = await r.saveCoffee(Coffee(name: 'Huila', origins: [
+        without = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Huila', origins: [
           Origin(countryCode: 'CO', producer: 'El Paraíso'),
         ]));
       });
@@ -696,11 +716,11 @@ void main() {
     testWidgets('the sheet shows the washing station only when there is one', (tester) async {
       late int single, none, blend;
       await _pumpApp(tester, seed: (r) async {
-        single = await r.saveCoffee(Coffee(name: 'Kayanza', origins: [
+        single = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Kayanza', origins: [
           Origin(countryCode: 'BI', washingStation: 'Butegana'),
         ]));
-        none = await r.saveCoffee(Coffee(name: 'Huila', origins: [Origin(countryCode: 'CO')]));
-        blend = await r.saveCoffee(Coffee(name: 'Mix', composition: Composition.blend, origins: [
+        none = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Huila', origins: [Origin(countryCode: 'CO')]));
+        blend = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Mix', composition: Composition.blend, origins: [
           Origin(countryCode: 'BI', washingStation: 'Mutanga'),
           Origin(countryCode: 'CO'),
         ]));
@@ -725,7 +745,7 @@ void main() {
     testWidgets('varieties: chips, and text not yet a chip is saved too', (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Huila', origins: [
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Huila', origins: [
           Origin(countryCode: 'CO', varieties: ['Caturra', 'Castillo']),
         ]));
       });
@@ -752,7 +772,7 @@ void main() {
     testWidgets('a single origin shows its farm fields directly', (tester) async {
       late int id;
       await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Solo', origins: [
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Solo', origins: [
           Origin(countryCode: 'CO', region: 'Huila', producer: 'El Paraíso'),
         ]));
       });
@@ -782,7 +802,7 @@ void main() {
         (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Duo', composition: Composition.blend, origins: [
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Duo', composition: Composition.blend, origins: [
           Origin(countryCode: 'BR', region: 'Cerrado', producer: 'Veloso',
               process: ProcessMethod.natural, percent: 60),
           Origin(countryCode: 'CO', region: 'Huila', producer: 'El Paraíso', percent: 40),
@@ -824,7 +844,7 @@ void main() {
     testWidgets('removing a component from its sheet takes it off the blend', (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Trio', composition: Composition.blend, origins: [
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Trio', composition: Composition.blend, origins: [
           Origin(countryCode: 'BR'),
           Origin(countryCode: 'CO'),
         ]));
@@ -847,7 +867,7 @@ void main() {
     testWidgets('the Roast section saves what it is for and the level', (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Chelchele'));
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Chelchele'));
       });
       appRouter.push('/coffee/$id/edit');
       await _settle(tester);
@@ -892,6 +912,7 @@ void main() {
         (tester) async {
       final repo = await _pumpApp(tester, location: '/add');
       await tester.enterText(find.byType(TextFormField).first, 'Huila lot');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Nomad');
       await tester.enterText(find.widgetWithText(TextField, 'Finca El Paraíso'), 'La Palma');
       await tapVisible(tester, find.text('Natural'));
       await tapVisible(tester, find.text('Choose a country'));
@@ -913,7 +934,7 @@ void main() {
         (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Solo', origins: [
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Solo', origins: [
           Origin(countryCode: 'CO', producer: 'El Paraíso', process: ProcessMethod.washed),
         ]));
       });
@@ -939,7 +960,7 @@ void main() {
     testWidgets('changing only the process asks before leaving', (tester) async {
       late int id;
       await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Solo', origins: [Origin(countryCode: 'CO')]));
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Solo', origins: [Origin(countryCode: 'CO')]));
       });
       await openEdit(tester, id);
       await tapVisible(tester, find.text('Honey'));
@@ -953,6 +974,7 @@ void main() {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
         id = await r.saveCoffee(Coffee(
+            roaster: 'Nomad',
             name: 'Duo', composition: Composition.blend, origins: [Origin(countryCode: 'BR')]));
       });
       await openEdit(tester, id);
@@ -978,11 +1000,12 @@ void main() {
     testWidgets('single origin can only be chosen with one component or none', (tester) async {
       late int duo, one;
       await _pumpApp(tester, seed: (r) async {
-        duo = await r.saveCoffee(Coffee(name: 'Duo', composition: Composition.blend, origins: [
+        duo = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Duo', composition: Composition.blend, origins: [
           Origin(countryCode: 'BR'),
           Origin(countryCode: 'CO'),
         ]));
         one = await r.saveCoffee(Coffee(
+            roaster: 'Nomad',
             name: 'One', composition: Composition.blend, origins: [Origin(countryCode: 'BR')]));
       });
       bool singleEnabled() => tester
@@ -1002,7 +1025,7 @@ void main() {
     testWidgets('shares that do not add up to 100 are flagged', (tester) async {
       late int id;
       await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Duo', composition: Composition.blend, origins: [
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Duo', composition: Composition.blend, origins: [
           Origin(countryCode: 'BR', percent: 60),
           Origin(countryCode: 'CO', percent: 30),
         ]));
@@ -1021,7 +1044,7 @@ void main() {
         (tester) async {
       late int id;
       final repo = await _pumpApp(tester, seed: (r) async {
-        id = await r.saveCoffee(Coffee(name: 'Part', composition: Composition.blend, origins: [
+        id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Part', composition: Composition.blend, origins: [
           Origin(countryCode: 'BR', percent: 60),
         ]));
       });

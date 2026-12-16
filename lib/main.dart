@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,8 +21,10 @@ import 'core/theme.dart';
 import 'data/api/account_api.dart';
 import 'data/api/api_client.dart';
 import 'data/api/barcode_api.dart';
+import 'data/api/coffee_api.dart';
 import 'data/api/content_client.dart';
 import 'data/catalog/catalog_photos.dart';
+import 'data/catalog/photo_encoder.dart';
 import 'data/auth/firebase_auth_service.dart';
 import 'data/catalog/catalog_sync.dart';
 import 'data/coffee_repository.dart';
@@ -67,11 +70,15 @@ Future<void> main() async {
             directory: Directory(p.join(
                 (await getApplicationDocumentsDirectory()).path, CatalogPhotos.folderName)),
           );
+    final info = await PackageInfo.fromPlatform();
     runApp(SessionGate(
         session: session,
         catalog: catalog,
         photos: photos,
         barcodes: BarcodeApi(api),
+        coffees: CoffeeApi(api),
+        photoEncoder: WebpPhotoEncoder(),
+        appVersion: '${info.version}+${info.buildNumber}',
         network: Connectivity()
             .onConnectivityChanged
             .map((r) => r.any((x) => x != ConnectivityResult.none))));

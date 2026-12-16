@@ -318,10 +318,12 @@ class SuggestField extends StatefulWidget {
     required this.controller,
     required this.suggestions,
     required this.label,
+    this.validator,
   });
   final TextEditingController controller;
   final List<String> suggestions;
   final String label;
+  final FormFieldValidator<String>? validator;
 
   @override
   State<SuggestField> createState() => _SuggestFieldState();
@@ -347,10 +349,11 @@ class _SuggestFieldState extends State<SuggestField> {
         return widget.suggestions
             .where((s) => s.toLowerCase().contains(q) && s.toLowerCase() != q);
       },
-      fieldViewBuilder: (context, controller, focus, _) => TextField(
+      fieldViewBuilder: (context, controller, focus, _) => TextFormField(
         controller: controller,
         focusNode: focus,
         textCapitalization: TextCapitalization.words,
+        validator: widget.validator,
       ),
       optionsViewBuilder: (context, onSelected, options) => Align(
         alignment: Alignment.topLeft,

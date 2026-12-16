@@ -61,6 +61,39 @@ class ApiClient {
     String path, {
     Object? body,
     bool freshIdToken = false,
+  }) =>
+      _send(() {
+        final request = http.Request(method, baseUri.resolve(path));
+        if (body != null) {
+          request.headers['Content-Type'] = 'application/json';
+          request.bodyBytes = utf8.encode(jsonEncode(body));
+        }
+        return request;
+      }, freshIdToken: freshIdToken);
+
+  /// Like [send], with a `multipart/form-data` body. No attempt is made once
+  /// [cancelled] says so: the account asking may have gone.
+  Future<ApiResponse> sendMultipart(
+    String method,
+    String path, {
+    Map<String, String> fields = const {},
+    Map<String, List<int>> files = const {},
+    bool freshIdToken = false,
+    bool Function()? cancelled,
+  }) =>
+      _send(() {
+        if (cancelled?.call() ?? false) throw const ApiUnavailable();
+        return http.MultipartRequest(method, baseUri.resolve(path))
+          ..fields.addAll(fields)
+          ..files.addAll([
+            for (final file in files.entries)
+              http.MultipartFile.fromBytes(file.key, file.value, filename: file.key),
+          ]);
+      }, freshIdToken: freshIdToken);
+
+  Future<ApiResponse> _send(
+    http.BaseRequest Function() build, {
+    required bool freshIdToken,
   }) async {
     var refresh = freshIdToken;
     var renewed = false;
@@ -68,7 +101,7 @@ class ApiClient {
     while (true) {
       final http.Response response;
       try {
-        response = await _once(method, path, body, refresh);
+        response = await _once(build, refresh);
       } on ApiException {
         rethrow;
       } catch (e) {
@@ -105,7 +138,7 @@ class ApiClient {
   Future<void> _backOff(int retry) =>
       _sleep(retryDelays[retry] + Duration(milliseconds: _random.nextInt(500)));
 
-  Future<http.Response> _once(String method, String path, Object? body, bool refresh) async {
+  Future<http.Response> _once(http.BaseRequest Function() build, bool refresh) async {
     final String appCheck;
     final String idToken;
     try {
@@ -116,15 +149,12 @@ class ApiClient {
     } catch (e) {
       throw tokenErrorOf(e);
     }
-    final request = http.Request(method, baseUri.resolve(path))
+    // Built after the tokens: a request can be sent only once.
+    final request = build()
       // The tokens never follow a redirect to somewhere else.
       ..followRedirects = false
       ..headers['X-Firebase-AppCheck'] = appCheck
       ..headers['Authorization'] = 'Bearer $idToken';
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.bodyBytes = utf8.encode(jsonEncode(body));
-    }
     return _http.send(request).then(http.Response.fromStream).timeout(timeout);
   }
 

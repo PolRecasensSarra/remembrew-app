@@ -8,6 +8,7 @@ import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/data/db/catalog_database.dart';
 import 'package:remembrew/domain/catalog_coffee.dart';
 import 'package:remembrew/domain/catalog_files.dart';
+import 'package:remembrew/domain/catalog_submission.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/models.dart';
@@ -73,6 +74,16 @@ LibraryReconciler reconcilerFor(CoffeeRepository library, String uid) => Library
   editing: editing,
   now: () => now,
 );
+
+/// Saves [coffee] with its own dates.
+Future<int> keep(Coffee coffee) async {
+  var id = 0;
+  await repo.update((txn) async {
+    id = await repo.writeCoffee(txn, coffee);
+    return true;
+  });
+  return id;
+}
 
 void main() {
   setUp(() async {
@@ -157,6 +168,87 @@ void main() {
     });
   });
 
+  group('a coffee sent from this phone', () {
+    Future<int> sent() async {
+      final mine = Coffee(
+        name: 'Kiamabara',
+        roaster: 'Nomad',
+        description: 'Juicy',
+        catalogId: 'new',
+        catalogStatus: CatalogStatus.unverified,
+        origins: [Origin(countryCode: 'KE', region: 'Nyer')],
+        createdAt: now.subtract(const Duration(days: 30)),
+        updatedAt: now,
+      );
+      mine.catalogSnapshot = snapshotOfSubmission(submissionOf(mine), mine.roaster);
+      return keep(mine);
+    }
+
+    Map<String, Object?> origins(String region) => {
+      'origins': [
+        {'countryCode': 'KE', 'region': region, 'varieties': <String>[]},
+      ],
+      'packages': [
+        {'form': 'wholeBean'},
+      ],
+      'isSpecialty': false,
+    };
+
+    test('appears unverified, then verified with the correction', () async {
+      await publish([published('a')]);
+      final id = await sent();
+      await reconciler.run();
+      expect((await coffee(id)).catalogId, 'new');
+
+      await patch(
+        upserts: [
+          published('new', extra: {...origins('Nyer'), 'verified': false, 'updatedAt': 2000}),
+        ],
+      );
+      await reconciler.run();
+      var c = await coffee(id);
+      expect((c.catalogStatus, c.description), (CatalogStatus.unverified, 'Juicy'));
+
+      await patch(
+        upserts: [
+          published('new', extra: {...origins('Nyeri'), 'updatedAt': 3000}),
+        ],
+      );
+      await reconciler.run();
+      c = await coffee(id);
+      expect(c.catalogStatus, CatalogStatus.verified);
+      expect(c.origins.single.region, 'Nyeri');
+      expect(c.description, 'Juicy');
+    });
+
+    test('rejected before being published: on its own after 7 days', () async {
+      await publish([published('a')]);
+      final id = await sent();
+      now = now.add(const Duration(days: 6));
+      await reconciler.run();
+      expect((await coffee(id)).catalogId, 'new');
+      now = now.add(const Duration(days: 2));
+      await reconciler.run();
+      final c = await coffee(id);
+      expect((c.catalogId, c.catalogStatus), (null, CatalogStatus.personal));
+      expect(c.name, 'Kiamabara');
+    });
+
+    test('rejected after being published: on its own at once', () async {
+      await publish([published('a')]);
+      final id = await sent();
+      await patch(
+        upserts: [
+          published('new', extra: {...origins('Nyer'), 'verified': false}),
+        ],
+      );
+      await reconciler.run();
+      await patch(removals: ['new']);
+      await reconciler.run();
+      expect((await coffee(id)).catalogStatus, CatalogStatus.personal);
+    });
+  });
+
   group('merged and deleted', () {
     test('follows a chain of merges', () async {
       await publish([published('a')]);
@@ -206,12 +298,13 @@ void main() {
 
     test('never published: unlinked after seven days', () async {
       await publish([published('z')]);
-      final id = await repo.saveCoffee(
+      final id = await keep(
         Coffee(
           name: 'Just added',
           catalogId: 'a',
           catalogStatus: CatalogStatus.unverified,
           createdAt: now.subtract(const Duration(days: 6)),
+          updatedAt: now.subtract(const Duration(days: 6)),
         ),
       );
       await reconciler.run();
