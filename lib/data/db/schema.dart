@@ -1,6 +1,8 @@
 import 'package:sqflite/sqflite.dart';
 
-/// The schema of the current version (v11). A new database is created in this
+import '../../domain/uuid_v7.dart';
+
+/// The schema of the current version (v12). A new database is created in this
 /// shape; an older one is brought to it by `AppDatabase.open`.
 
 /// Columns of `coffees`, in order. The v10 rebuild and the conversion of old
@@ -255,4 +257,118 @@ Future<void> addUuidColumn(
     await db.update(table, {'uuid': newUuid()}, where: 'id = ?', whereArgs: [r['id']]);
   }
   await db.execute('CREATE UNIQUE INDEX idx_${table}_uuid ON $table(uuid)');
+}
+
+// ------------------------------------------------------------------ cloud sync
+
+/// The tables of the cloud sync (v12) and the triggers that note what changed.
+Future<void> createSyncTables(DatabaseExecutor db) async {
+  // What is left to upload: one row per item, not per change. `seq` grows with
+  // every change, so an upload can tell whether the item changed meanwhile.
+  await db.execute('''
+      CREATE TABLE sync_outbox (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL,
+        uuid TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0,
+        UNIQUE (kind, uuid)
+      )''');
+  // Fields of a newer version of the app, per item, as they came.
+  await db.execute('''
+      CREATE TABLE sync_extra (
+        kind TEXT NOT NULL, uuid TEXT NOT NULL, data TEXT NOT NULL,
+        PRIMARY KEY (kind, uuid)
+      )''');
+  // Downloaded items whose coffee or equipment is not on the phone yet.
+  await db.execute('''
+      CREATE TABLE sync_inbox (
+        kind TEXT NOT NULL, uuid TEXT NOT NULL, data TEXT NOT NULL,
+        PRIMARY KEY (kind, uuid)
+      )''');
+  // The items received during a full resync. Not a TEMP table: a resync can
+  // be cut half way and go on after the app is opened again.
+  await db.execute('''
+      CREATE TABLE sync_seen (
+        kind TEXT NOT NULL, uuid TEXT NOT NULL,
+        PRIMARY KEY (kind, uuid)
+      )''');
+  // 'cursor' (the API's text) and 'applying' ('1' while the cloud is applied).
+  await db.execute('CREATE TABLE sync_meta (key TEXT PRIMARY KEY, value TEXT)');
+  await db.insert('sync_meta', {'key': 'applying', 'value': '0'});
+  for (final trigger in _syncTriggers()) {
+    await db.execute(trigger);
+  }
+}
+
+/// Nothing is noted while what comes from the cloud is being applied.
+const _notApplying = "(SELECT value FROM sync_meta WHERE key = 'applying') = '0'";
+
+/// One trigger per table and operation.
+///
+/// An item is noted with a DELETE and an INSERT, not with `INSERT OR REPLACE`:
+/// inside a trigger SQLite drops that clause for the one of the statement that
+/// fired it (`INSERT OR IGNORE`), and the item would keep its old state.
+Iterable<String> _syncTriggers() sync* {
+  const items = {
+    'coffees': 'coffee',
+    'purchases': 'purchase',
+    'equipment': 'equipment',
+    'recipes': 'recipe',
+    'wishlist': 'wishlist',
+  };
+  const operations = ['insert', 'update', 'delete'];
+  for (final MapEntry(key: table, value: kind) in items.entries) {
+    for (final operation in operations) {
+      final row = operation == 'delete' ? 'OLD' : 'NEW';
+      final deleted = operation == 'delete' ? 1 : 0;
+      yield '''
+        CREATE TRIGGER sync_${table}_$operation AFTER ${operation.toUpperCase()} ON $table
+        WHEN $_notApplying AND $row.uuid IS NOT NULL
+        BEGIN
+          DELETE FROM sync_outbox WHERE kind = '$kind' AND uuid = $row.uuid;
+          INSERT INTO sync_outbox (kind, uuid, deleted) VALUES ('$kind', $row.uuid, $deleted);
+        END''';
+    }
+  }
+  // Components and formats travel inside their coffee. They never undo its
+  // deletion: they also go when the coffee is deleted.
+  for (final table in ['coffee_origins', 'coffee_packages']) {
+    for (final operation in operations) {
+      final row = operation == 'delete' ? 'OLD' : 'NEW';
+      yield '''
+        CREATE TRIGGER sync_${table}_$operation AFTER ${operation.toUpperCase()} ON $table
+        WHEN $_notApplying
+        BEGIN
+          DELETE FROM sync_outbox WHERE kind = 'coffee' AND deleted = 0
+            AND uuid = (SELECT uuid FROM coffees WHERE id = $row.coffee_id);
+          INSERT INTO sync_outbox (kind, uuid, deleted)
+            SELECT 'coffee', c.uuid, 0 FROM coffees c WHERE c.id = $row.coffee_id
+            AND NOT EXISTS (SELECT 1 FROM sync_outbox o
+                            WHERE o.kind = 'coffee' AND o.uuid = c.uuid);
+        END''';
+    }
+  }
+}
+
+/// v11 → v12: the sync tables, and the whole library noted as not uploaded yet.
+Future<void> migrateToV12(DatabaseExecutor db) async {
+  await createSyncTables(db);
+  // Should find nothing: the column allows NULL since v10.
+  for (final table in ['purchases', 'equipment', 'recipes', 'wishlist']) {
+    for (final r in await db.query(table, columns: ['id'], where: 'uuid IS NULL')) {
+      await db.update(table, {'uuid': newUuidV7()}, where: 'id = ?', whereArgs: [r['id']]);
+    }
+  }
+  for (final (table, kind) in [
+    ('coffees', 'coffee'),
+    ('equipment', 'equipment'),
+    ('purchases', 'purchase'),
+    ('recipes', 'recipe'),
+    ('wishlist', 'wishlist'),
+  ]) {
+    // A row given its uuid above is already noted.
+    await db.execute('INSERT OR IGNORE INTO sync_outbox (kind, uuid) '
+        "SELECT '$kind', uuid FROM $table ORDER BY id");
+  }
+  await db.insert('sync_outbox', {'kind': 'settings', 'uuid': 'account'});
 }
