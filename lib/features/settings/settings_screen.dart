@@ -161,7 +161,7 @@ class SettingsScreen extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.info_outline),
             title: const Text('Remembrew'),
-            subtitle: const Text('Coffee data from Remembrew Coffee DB.'),
+            subtitle: const Text('Coffee data from the Remembrew catalog.'),
             onTap: () => showLicensePage(context: context, applicationName: 'Remembrew'),
           ),
           if (account is SignedInAccount) ...[
