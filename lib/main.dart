@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:workmanager/workmanager.dart';
 
 import 'core/env.dart';
 import 'core/firebase_bootstrap.dart';
@@ -32,6 +33,8 @@ import 'data/db/app_database.dart';
 import 'data/db/catalog_database.dart';
 import 'data/freshness_notifications.dart';
 import 'data/library_files.dart';
+import 'data/sync/background_sync.dart';
+import 'data/sync/background_sync_task.dart';
 import 'data/sync/library_sync_api.dart';
 import 'features/auth/session_gate.dart';
 
@@ -72,6 +75,11 @@ Future<void> main() async {
                 (await getApplicationDocumentsDirectory()).path, CatalogPhotos.folderName)),
           );
     final info = await PackageInfo.fromPlatform();
+    var background = const NoBackgroundSync() as BackgroundSync;
+    if (Platform.isAndroid) {
+      await Workmanager().initialize(callbackDispatcher);
+      background = WorkmanagerBackgroundSync(env);
+    }
     runApp(SessionGate(
         session: session,
         catalog: catalog,
@@ -80,6 +88,7 @@ Future<void> main() async {
         coffees: CoffeeApi(api),
         photoEncoder: WebpPhotoEncoder(),
         librarySync: LibrarySyncApi(api),
+        backgroundSync: background,
         appVersion: '${info.version}+${info.buildNumber}',
         network: Connectivity()
             .onConnectivityChanged

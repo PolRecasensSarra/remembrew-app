@@ -4,9 +4,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:remembrew/core/providers.dart';
 import 'package:remembrew/core/router.dart';
 import 'package:remembrew/core/session.dart';
 import 'package:remembrew/data/api/account_api.dart';
@@ -29,6 +31,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../api/fake_tokens.dart';
 import '../catalog/fake_content.dart';
+import '../sync/fake_background_sync.dart';
 import '../sync/fake_library_server.dart';
 import 'fake_auth_service.dart';
 
@@ -44,6 +47,7 @@ class _App {
   final auth = FakeAuthService();
   final content = FakeContent();
   CatalogSync? catalog;
+  final background = FakeBackgroundSync();
   var now = DateTime(2026, 12, 12);
   final requests = <http.Request>[];
 
@@ -177,6 +181,7 @@ Future<_App> _start(
     coffees: uploads ? CoffeeApi(app.session.accountApi.client) : null,
     photoEncoder: uploads ? _NoPhotos() : null,
     librarySync: cloud?.api(),
+    backgroundSync: app.background,
     appVersion: '1',
   ));
   await app.settle();
@@ -545,6 +550,75 @@ void main() {
 
   group('cloud library', () {
     const spinner = CircularProgressIndicator;
+
+    Future<void> lifecycle(_App app, AppLifecycleState state) async {
+      app.tester.binding.handleAppLifecycleStateChanged(state);
+      await app.settle();
+    }
+
+    Future<void> leave(_App app) async {
+      await lifecycle(app, AppLifecycleState.inactive);
+      await lifecycle(app, AppLifecycleState.hidden);
+      await lifecycle(app, AppLifecycleState.paused);
+    }
+
+    Future<void> comeBack(_App app) async {
+      await lifecycle(app, AppLifecycleState.hidden);
+      await lifecycle(app, AppLifecycleState.inactive);
+      await lifecycle(app, AppLifecycleState.resumed);
+    }
+
+    testWidgets('leaving with something unsent schedules the upload', (tester) async {
+      final cloud = FakeLibraryServer();
+      final app = await _start(tester, cloud: cloud);
+      app.auth.addUser('ana@example.com', _password);
+      await app.signIn('ana@example.com');
+      final uid = (app.session.state as SignedIn).account.uid;
+      // Opening an account drops what an earlier one left scheduled.
+      expect(app.background.calls, ['cancel']);
+
+      await leave(app);
+      await comeBack(app);
+      expect(app.background.calls, ['cancel', 'cancel']);
+
+      cloud.fail = () => null;
+      app.background.calls.clear();
+      await app.addCoffee('Unsent');
+      await leave(app);
+      expect(app.background.calls, ['schedule $uid']);
+
+      await comeBack(app);
+      expect(app.background.calls.last, 'cancel');
+      cloud.fail = null;
+    });
+
+    testWidgets('signing out cancels the scheduled upload', (tester) async {
+      final app = await _start(tester, cloud: FakeLibraryServer());
+      app.auth.addUser('ana@example.com', _password);
+      await app.signIn('ana@example.com');
+      app.background.calls.clear();
+      await tester.runAsync(app.session.signOut);
+      await app.settle();
+      expect(app.background.calls, ['cancel']);
+    });
+
+    testWidgets('a currency set by the background task shows on coming back', (tester) async {
+      final app = await _start(tester, cloud: FakeLibraryServer());
+      app.auth.addUser('ana@example.com', _password);
+      await app.signIn('ana@example.com');
+      final uid = (app.session.state as SignedIn).account.uid;
+      final context = tester.element(find.byType(Scaffold).first);
+      final container = ProviderScope.containerOf(context);
+      expect(container.read(settingsProvider).currency, 'EUR');
+
+      await leave(app);
+      SharedPreferences.setMockInitialValues({
+        for (final key in app.prefs.getKeys()) key: app.prefs.get(key)!,
+        '$uid.currency': 'GBP',
+      });
+      await comeBack(app);
+      expect(container.read(settingsProvider).currency, 'GBP');
+    });
 
     /// A cloud with one coffee, whose answers wait until [release].
     (FakeLibraryServer, void Function()) held() {

@@ -60,9 +60,10 @@ class LibraryFiles {
 
   /// Opens the library of [uid]. The first account on this phone takes the
   /// library and settings that were there before.
-  Future<Database> open(String uid) async {
+  Future<Database> open(String uid, {bool singleInstance = true}) async {
     await _migrateLegacy(uid);
-    return AppDatabase.open(factory, databasePath(uid), legacyGrindMax: _grindMax);
+    return AppDatabase.open(factory, databasePath(uid),
+        legacyGrindMax: _grindMax, singleInstance: singleInstance);
   }
 
   /// Removes the database and photos of [uid] (the account was deleted).
