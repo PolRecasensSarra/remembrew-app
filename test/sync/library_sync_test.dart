@@ -255,12 +255,12 @@ void main() {
     });
   }
 
-  test('a change goes 30 seconds after the last one', () async {
+  test('a change goes a second after the last one', () async {
     await addCoffee(a, 'One');
     await addCoffee(a, 'Two');
     await pumpEventQueue();
     final timer = a.waiting.single;
-    expect(timer.duration, const Duration(seconds: 30));
+    expect(timer.duration, const Duration(seconds: 1));
     expect(server.requests, isEmpty);
     timer.callback();
     // The pass the timer started: this one only waits for it.
