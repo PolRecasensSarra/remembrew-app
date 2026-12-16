@@ -16,7 +16,6 @@ import '../data/catalog/upload_queue.dart';
 import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
 import '../data/db/catalog_database.dart';
-import '../data/remote/open_food_facts_client.dart';
 import '../domain/account.dart';
 import '../domain/catalog_coffee.dart';
 import '../domain/coffee_filter.dart';
@@ -167,8 +166,6 @@ final reportApiProvider = Provider<ReportApi>(
 );
 
 // -------------------------------------------------------------- remote APIs
-
-final openFoodFactsProvider = Provider((ref) => OpenFoodFactsClient());
 
 final backupServiceProvider =
     Provider((ref) => BackupService(ref.watch(repositoryProvider)));

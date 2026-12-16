@@ -2,8 +2,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:remembrew/data/photo_storage.dart';
 
@@ -16,12 +14,9 @@ void main() {
   });
 
   tearDown(() {
-    PhotoStorage.httpClient = http.Client.new;
     if (docs.existsSync()) docs.deleteSync(recursive: true);
   });
 
-  void serve(http.Response Function(http.Request) handler) =>
-      PhotoStorage.httpClient = () => MockClient((r) async => handler(r));
 
   test('saveBytes writes into the photos folder', () async {
     final path = await PhotoStorage.saveBytes(Uint8List.fromList([1, 2, 3]), ext: '.png');
@@ -52,37 +47,6 @@ void main() {
     for (final (i, path) in paths.indexed) {
       expect(File(path).readAsBytesSync(), [i]);
     }
-  });
-
-  group('download', () {
-    test('saves the image with the URL extension and sends a user agent', () async {
-      String? agent;
-      serve((r) {
-        agent = r.headers['User-Agent'];
-        return http.Response.bytes([4, 5], 200);
-      });
-      final path = await PhotoStorage.download('https://img.example/front.png?x=1');
-      expect(path, isNotNull);
-      expect(p.extension(path!), '.png');
-      expect(File(path).readAsBytesSync(), [4, 5]);
-      expect(agent, startsWith('Remembrew'));
-    });
-
-    test('defaults to .jpg when the URL has no extension', () async {
-      serve((_) => http.Response.bytes([1], 200));
-      expect(p.extension((await PhotoStorage.download('https://img.example/x'))!), '.jpg');
-    });
-
-    test('returns null on HTTP errors, empty bodies and exceptions', () async {
-      serve((_) => http.Response('nope', 404));
-      expect(await PhotoStorage.download('https://img.example/a.jpg'), isNull);
-
-      serve((_) => http.Response.bytes([], 200));
-      expect(await PhotoStorage.download('https://img.example/a.jpg'), isNull);
-
-      serve((_) => throw const SocketException('offline'));
-      expect(await PhotoStorage.download('https://img.example/a.jpg'), isNull);
-    });
   });
 
   test('delete removes the file and ignores null or missing paths', () async {

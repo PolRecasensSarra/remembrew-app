@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -10,10 +9,6 @@ class PhotoStorage {
   /// Where photos live; replaced in tests.
   @visibleForTesting
   static Future<Directory> Function() documentsDirectory = getApplicationDocumentsDirectory;
-
-  /// HTTP client for [download]; replaced in tests.
-  @visibleForTesting
-  static http.Client Function() httpClient = http.Client.new;
 
   /// The signed-in account's uid: its photos go in `photos/<uid>/`. Null
   /// without accounts.
@@ -56,24 +51,6 @@ class PhotoStorage {
     final target = _newPath(dir, ext);
     await File(target).writeAsBytes(bytes);
     return target;
-  }
-
-  /// Downloads a remote image (e.g. Open Food Facts front picture).
-  /// Returns null on any failure: a photo is never essential.
-  static Future<String?> download(String url) async {
-    final client = httpClient();
-    try {
-      final res = await client
-          .get(Uri.parse(url), headers: {'User-Agent': 'Remembrew/1.0'})
-          .timeout(const Duration(seconds: 15));
-      if (res.statusCode != 200 || res.bodyBytes.isEmpty) return null;
-      final ext = p.extension(Uri.parse(url).path);
-      return saveBytes(res.bodyBytes, ext: ext.isEmpty ? '.jpg' : ext);
-    } catch (_) {
-      return null;
-    } finally {
-      client.close();
-    }
   }
 
   static Future<void> delete(String? path) async {

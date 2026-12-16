@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/core/providers.dart';
 import 'package:remembrew/data/api/api_client.dart';
 import 'package:remembrew/data/api/barcode_api.dart';
@@ -14,7 +15,6 @@ import 'package:remembrew/data/catalog/catalog_sync.dart';
 import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/data/db/app_database.dart';
 import 'package:remembrew/data/db/catalog_database.dart';
-import 'package:remembrew/data/remote/lookup_result.dart';
 import 'package:remembrew/features/scanner/scanner_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -65,7 +65,7 @@ const _ean = '8412345678905';
 
 void main() {
   late _FakeCamera camera;
-  LookupResult? added;
+  Coffee? added;
 
   setUp(() {
     MobileScannerPlatform.instance = camera = _FakeCamera();
@@ -123,7 +123,7 @@ void main() {
         GoRoute(
           path: '/add',
           builder: (_, state) {
-            added = state.extra as LookupResult?;
+            added = state.extra as Coffee?;
             return const Scaffold(body: Text('form'));
           },
         ),
@@ -191,8 +191,7 @@ void main() {
     await tester.tap(find.text('Enter manually'));
     await settle(tester);
     expect(find.text('form'), findsOneWidget);
-    expect(added!.coffee.barcodes, [_ean]);
-    expect(added!.source, LookupSource.manual);
+    expect(added!.barcodes, [_ean]);
   });
 
   testWidgets('just added: the form keeps the link', (tester) async {
@@ -201,6 +200,6 @@ void main() {
     expect(find.text('Just added'), findsOneWidget);
     await tester.tap(find.text('Enter manually'));
     await settle(tester);
-    expect(added!.coffee.catalogId, 'b');
+    expect(added!.catalogId, 'b');
   });
 }

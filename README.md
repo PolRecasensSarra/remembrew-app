@@ -110,5 +110,5 @@ Remembrew is **source-available, not open source**. It is released under the [Po
 ---
 
 <div align="center">
-<sub>Coffee details come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>. Flavours follow the coffee taster's flavour wheel.</sub>
+<sub>Coffee details come from the Remembrew catalog. Flavours follow the coffee taster's flavour wheel.</sub>
 </div>

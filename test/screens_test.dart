@@ -2014,7 +2014,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(500, 4000));
       await tester.pumpAndSettle();
       expect([for (final l in tester.widgetList<SectionLabel>(find.byType(SectionLabel))) l.text],
-          ['Appearance', 'Freshness', 'Purchases', 'Backup', 'Public databases', 'About']);
+          ['Appearance', 'Freshness', 'Purchases', 'Backup', 'About']);
     });
   });
 

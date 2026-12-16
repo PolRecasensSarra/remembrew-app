@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
 import '../../data/catalog/catalog_sync.dart';
 import '../../data/db/catalog_database.dart';
-import '../../data/remote/lookup_result.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
 import '../../domain/models.dart';
@@ -199,10 +198,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
           child: TextButton.icon(
             onPressed: () => context.pushReplacement(
               '/add',
-              extra: LookupResult(
-                coffee: Coffee(name: _query.text.trim()),
-                source: LookupSource.manual,
-              ),
+              extra: Coffee(name: _query.text.trim()),
             ),
             icon: const Icon(Icons.edit_note),
             label: const Text('Not found? Enter it manually'),
