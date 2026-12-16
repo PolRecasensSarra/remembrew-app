@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,10 +11,14 @@ import 'package:remembrew/core/router.dart';
 import 'package:remembrew/core/session.dart';
 import 'package:remembrew/data/api/account_api.dart';
 import 'package:remembrew/data/api/api_client.dart';
+import 'package:remembrew/data/api/coffee_api.dart';
 import 'package:remembrew/data/auth/auth_service.dart';
 import 'package:remembrew/data/catalog/catalog_sync.dart';
+import 'package:remembrew/data/catalog/photo_encoder.dart';
 import 'package:remembrew/data/db/catalog_database.dart';
 import 'package:remembrew/data/library_files.dart';
+import 'package:remembrew/domain/coffee_filter.dart';
+import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/auth/google_logo.dart';
 import 'package:remembrew/features/auth/reset_password_screen.dart';
@@ -131,6 +136,7 @@ Future<_App> _start(
   WidgetTester tester, {
   bool withCatalog = false,
   Stream<bool>? network,
+  bool uploads = false,
 }) async {
   await tester.binding.setSurfaceSize(const Size(500, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -162,13 +168,68 @@ Future<_App> _start(
     });
   }
   app.session.start();
-  await tester.pumpWidget(
-      SessionGate(session: app.session, catalog: app.catalog, network: network));
+  await tester.pumpWidget(SessionGate(
+    session: app.session,
+    catalog: app.catalog,
+    network: network,
+    coffees: uploads ? CoffeeApi(app.session.accountApi.client) : null,
+    photoEncoder: uploads ? _NoPhotos() : null,
+    appVersion: '1',
+  ));
   await app.settle();
   return app;
 }
 
+class _NoPhotos implements PhotoEncoder {
+  @override
+  Future<Uint8List?> encode(String path) async => null;
+}
+
 void main() {
+  testWidgets('a new coffee is sent, also one saved without network', (tester) async {
+    final network = StreamController<bool>();
+    addTearDown(network.close);
+    final app = await _start(tester, network: network.stream, uploads: true);
+    var online = true;
+    app.answer = (request) {
+      if (request.url.path != '/v1/coffees') return null;
+      if (!online) throw http.ClientException('offline');
+      return http.Response('{"status":"pending"}', 201);
+    };
+    Iterable<http.Request> sent() => app.requests.where((r) => r.url.path == '/v1/coffees');
+
+    app.auth.addUser('pol@example.com', _password).verified = true;
+    await app.signIn('pol@example.com');
+    // Nothing waiting: nothing asked.
+    expect(sent(), isEmpty);
+
+    online = false;
+    appRouter.go('/add');
+    await app.settle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Kiamabara');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Nomad');
+    await app.tap(find.widgetWithText(FilledButton, 'Save'));
+    await app.settle();
+    final library = (app.session.state as SignedIn).library;
+    Future<Coffee> coffee() async =>
+        (await tester.runAsync(() => library.search(const CoffeeFilter())))!.single.coffee;
+    var saved = await coffee();
+    expect(saved.catalogStatus, CatalogStatus.waitingUpload);
+    expect(saved.catalogId, isNot(saved.uuid));
+    expect(sent(), isNotEmpty);
+
+    online = true;
+    network
+      ..add(false)
+      ..add(true);
+    await app.settle();
+    saved = await coffee();
+    expect(saved.catalogStatus, CatalogStatus.unverified);
+    // The add screen offers a message that dismisses itself.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('losing and getting back the network reaches the catalog', (tester) async {
     final network = StreamController<bool>();
     addTearDown(network.close);

@@ -1,6 +1,6 @@
-import 'dart:io';
-
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,11 +11,13 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/providers.dart';
 import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
 import '../../data/catalog/library_reconciler.dart' show EditingCoffees;
+import '../../data/catalog/upload_queue.dart' show UploadTrigger;
 import '../../data/photo_storage.dart';
 import '../../data/remote/lookup_result.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
 import '../../domain/product_link.dart';
+import '../../domain/uuid_v7.dart';
 import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
 import 'form_widgets.dart';
@@ -37,6 +39,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   Coffee? _c;
   bool _saving = false;
   final _formKey = GlobalKey<FormState>();
+  final _scroll = ScrollController();
 
   // Text fields
   final _name = TextEditingController();
@@ -140,6 +143,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     for (final p in [..._parts, _loose]) {
       p.dispose();
     }
+    _scroll.dispose();
     if (!_saved) {
       for (final p in _sessionPhotos) {
         PhotoStorage.delete(p);
@@ -225,6 +229,15 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   }
 
   Future<void> _save() async {
+    // The required fields are at the top: go back to them when one is empty,
+    // also because the list drops fields far off screen and the form would
+    // not check them.
+    if (_name.text.trim().isEmpty || _roaster.text.trim().isEmpty) {
+      await _scroll.animateTo(0,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      if (mounted) _formKey.currentState!.validate();
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     // The list drops fields far off screen, so the form may not check the
     // link, which is the last one.
@@ -290,6 +303,14 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       if (c.photoPath != null) _sessionPhotos.add(c.photoPath!);
     }
 
+    // Every new coffee goes to the Coffee DB, unless it is one of its own.
+    final uploads = _isNew ? ref.read(uploadQueueProvider) : null;
+    if (uploads != null && c.catalogId == null) {
+      c
+        ..catalogId = newUuidV7()
+        ..catalogStatus = CatalogStatus.waitingUpload;
+    }
+
     final int id;
     try {
       id = await repo.saveCoffee(c);
@@ -302,6 +323,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       return;
     }
     _saved = true;
+    unawaited(uploads?.request(UploadTrigger.saved));
     if (!_isNew && _originalPhoto != null && _originalPhoto != c.photoPath) {
       await PhotoStorage.delete(_originalPhoto);
     }
@@ -479,6 +501,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
+          controller: _scroll,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
           children: [
             if (widget.prefill != null && widget.prefill!.source != LookupSource.manual)
@@ -534,8 +557,13 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                 ),
               ),
               Labeled(
-                label: 'Roaster / brand',
-                child: SuggestField(controller: _roaster, suggestions: roasters, label: ''),
+                label: 'Roaster / brand *',
+                child: SuggestField(
+                  controller: _roaster,
+                  suggestions: roasters,
+                  label: '',
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
               ),
               Labeled(
                 label: 'Formats',

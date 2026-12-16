@@ -38,6 +38,8 @@ class LibraryFiles {
     'freshnessNotifications',
     'recentSearches',
     'catalogLinked',
+    'uploadDismissed',
+    'uploadInvalid',
   ];
 
   final DatabaseFactory factory;

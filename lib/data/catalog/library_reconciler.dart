@@ -174,8 +174,10 @@ class LibraryReconciler {
   /// not in the catalog.
   Coffee? _reconciled(Coffee coffee, CatalogEntry? entry) {
     if (entry != null) return mergeFromCatalog(coffee, entry);
-    // Never read from the catalog: sent a moment ago and not published yet.
-    if (coffee.catalogSnapshot == null && _now().difference(coffee.createdAt) < uploadGrace) {
+    // Never seen in the catalog: sent a moment ago and not published yet. It
+    // counts from the last write, which sending it is: a coffee can wait long
+    // for a connection.
+    if (coffee.catalogUpdatedAt == null && _now().difference(coffee.updatedAt) < uploadGrace) {
       return null;
     }
     // Deleted there: the coffee stays, on its own.

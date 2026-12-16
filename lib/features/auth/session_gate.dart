@@ -8,9 +8,13 @@ import '../../core/router.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../data/api/barcode_api.dart';
+import '../../data/api/coffee_api.dart';
 import '../../data/api/report_api.dart';
 import '../../data/catalog/catalog_photos.dart';
 import '../../data/catalog/catalog_sync.dart';
+import '../../data/catalog/library_reconciler.dart' show EditingCoffees;
+import '../../data/catalog/photo_encoder.dart';
+import '../../data/catalog/upload_queue.dart';
 import '../../main.dart';
 import 'welcome_screen.dart';
 
@@ -25,6 +29,9 @@ class SessionGate extends StatefulWidget {
     this.photos,
     this.barcodes,
     this.network,
+    this.coffees,
+    this.photoEncoder,
+    this.appVersion = '',
   });
 
   final SessionController session;
@@ -39,6 +46,13 @@ class SessionGate extends StatefulWidget {
 
   /// Whether the phone has a network, now and on each change.
   final Stream<bool>? network;
+
+  /// Sends new coffees to the Coffee DB; without it nothing is sent.
+  final CoffeeApi? coffees;
+  final PhotoEncoder? photoEncoder;
+
+  /// A coffee the server refused is sent again by another version.
+  final String appVersion;
 
   @override
   State<SessionGate> createState() => _SessionGateState();
@@ -55,6 +69,11 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
   /// Null until [SessionGate.network] has said.
   bool? _online;
 
+  /// The open library's coffees in the edit form, and its queue.
+  EditingCoffees _editing = EditingCoffees();
+  UploadQueue? _uploads;
+  bool _verified = false;
+
   @override
   void initState() {
     super.initState();
@@ -68,10 +87,12 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     _online = online;
     // The check after getting it back needs someone signed in.
     if (_session.state is SignedIn) unawaited(widget.catalog?.networkChanged(online: online));
+    if (online) unawaited(_uploads?.request(UploadTrigger.network));
   }
 
   @override
   void dispose() {
+    _uploads?.dispose();
     unawaited(_network?.cancel());
     _session.removeListener(_changed);
     WidgetsBinding.instance.removeObserver(this);
@@ -83,6 +104,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) return;
     _session.refresh();
     if (_session.state is SignedIn) unawaited(widget.catalog?.syncIfStale());
+    unawaited(_uploads?.request(UploadTrigger.resumed));
   }
 
   void _changed() {
@@ -98,8 +120,40 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
       // A library was opened: look for a newer catalog, without waiting.
       unawaited(widget.catalog?.syncIfStale());
     }
+    if (uid != _uid) {
+      // Before the library closes.
+      _uploads?.dispose();
+      _uploads = null;
+      _editing = EditingCoffees();
+      if (state is SignedIn) _openUploads(state);
+    } else if (state is SignedIn && state.account.emailVerified && !_verified) {
+      // Verified just now: what waited for it can go.
+      unawaited(_uploads?.request(UploadTrigger.resumed));
+    }
+    _verified = state is SignedIn && state.account.emailVerified;
     _uid = uid;
     setState(() {});
+  }
+
+  void _openUploads(SignedIn state) {
+    final api = widget.coffees;
+    final encoder = widget.photoEncoder;
+    if (api == null || encoder == null) return;
+    _uploads = UploadQueue(
+      repository: state.library,
+      catalog: widget.catalog?.database,
+      api: api,
+      encoder: encoder,
+      prefs: _session.prefs,
+      settingsPrefix: accountSettingsPrefix(state.account),
+      editing: _editing,
+      appVersion: widget.appVersion,
+      emailVerified: () {
+        final current = _session.state;
+        return current is SignedIn && current.account.emailVerified;
+      },
+    );
+    unawaited(_uploads!.request(UploadTrigger.opened));
   }
 
   @override
@@ -120,6 +174,8 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
           barcodeApiProvider.overrideWithValue(widget.barcodes),
           reportApiProvider
               .overrideWithValue(ReportApi(_session.accountApi.client)),
+          editingCoffeesProvider.overrideWithValue(_editing),
+          uploadQueueProvider.overrideWithValue(_uploads),
         ],
         child: const RemembrewApp(),
       );

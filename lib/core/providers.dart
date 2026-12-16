@@ -12,6 +12,7 @@ import '../data/backup_service.dart';
 import '../data/catalog/catalog_photos.dart';
 import '../data/catalog/catalog_sync.dart';
 import '../data/catalog/library_reconciler.dart';
+import '../data/catalog/upload_queue.dart';
 import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
 import '../data/db/catalog_database.dart';
@@ -212,6 +213,10 @@ final catalogStateProvider =
 
 /// The library coffees open in the edit form.
 final editingCoffeesProvider = Provider<EditingCoffees>((ref) => EditingCoffees());
+
+/// Sends the coffees waiting for the Coffee DB (overridden by the session);
+/// null without a backend.
+final uploadQueueProvider = Provider<UploadQueue?>((ref) => null);
 
 /// Keeps the account's library up to date with the catalog while it is
 /// watched; null without a backend.
