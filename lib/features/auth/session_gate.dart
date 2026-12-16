@@ -15,6 +15,9 @@ import '../../data/catalog/catalog_sync.dart';
 import '../../data/catalog/library_reconciler.dart' show EditingCoffees;
 import '../../data/catalog/photo_encoder.dart';
 import '../../data/catalog/upload_queue.dart';
+import '../../data/sync/library_store.dart';
+import '../../data/sync/library_sync.dart';
+import '../../data/sync/library_sync_api.dart';
 import '../../main.dart';
 import 'welcome_screen.dart';
 
@@ -31,6 +34,7 @@ class SessionGate extends StatefulWidget {
     this.network,
     this.coffees,
     this.photoEncoder,
+    this.librarySync,
     this.appVersion = '',
   });
 
@@ -50,6 +54,9 @@ class SessionGate extends StatefulWidget {
   /// Sends new coffees to the Coffee DB; without it nothing is sent.
   final CoffeeApi? coffees;
   final PhotoEncoder? photoEncoder;
+
+  /// The library in the cloud; without it nothing is synced.
+  final LibrarySyncApi? librarySync;
 
   /// A coffee the server refused is sent again by another version.
   final String appVersion;
@@ -72,6 +79,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
   /// The open library's coffees in the edit form, and its queue.
   EditingCoffees _editing = EditingCoffees();
   UploadQueue? _uploads;
+  LibrarySync? _sync;
   bool _verified = false;
 
   @override
@@ -87,12 +95,16 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     _online = online;
     // The check after getting it back needs someone signed in.
     if (_session.state is SignedIn) unawaited(widget.catalog?.networkChanged(online: online));
-    if (online) unawaited(_uploads?.request(UploadTrigger.network));
+    if (online) {
+      unawaited(_uploads?.request(UploadTrigger.network));
+      unawaited(_sync?.request(SyncTrigger.network));
+    }
   }
 
   @override
   void dispose() {
     _uploads?.dispose();
+    _sync?.dispose();
     unawaited(_network?.cancel());
     _session.removeListener(_changed);
     WidgetsBinding.instance.removeObserver(this);
@@ -101,10 +113,12 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) unawaited(_sync?.request(SyncTrigger.paused));
     if (state != AppLifecycleState.resumed) return;
     _session.refresh();
     if (_session.state is SignedIn) unawaited(widget.catalog?.syncIfStale());
     unawaited(_uploads?.request(UploadTrigger.resumed));
+    unawaited(_sync?.request(SyncTrigger.resumed));
   }
 
   void _changed() {
@@ -124,8 +138,13 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
       // Before the library closes.
       _uploads?.dispose();
       _uploads = null;
+      _sync?.dispose();
+      _sync = null;
       _editing = EditingCoffees();
-      if (state is SignedIn) _openUploads(state);
+      if (state is SignedIn) {
+        _openUploads(state);
+        _openSync(state);
+      }
     } else if (state is SignedIn && state.account.emailVerified && !_verified) {
       // Verified just now: what waited for it can go.
       unawaited(_uploads?.request(UploadTrigger.resumed));
@@ -156,6 +175,18 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     unawaited(_uploads!.request(UploadTrigger.opened));
   }
 
+  void _openSync(SignedIn state) {
+    final api = widget.librarySync;
+    if (api == null) return;
+    _sync = LibrarySync(
+      repository: state.library,
+      api: api,
+      settings: SyncSettings(_session.prefs, accountSettingsPrefix(state.account)),
+      onSessionExpired: _session.sessionGone,
+    );
+    unawaited(_sync!.request(SyncTrigger.opened));
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = _session.state;
@@ -176,6 +207,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
               .overrideWithValue(ReportApi(_session.accountApi.client)),
           editingCoffeesProvider.overrideWithValue(_editing),
           uploadQueueProvider.overrideWithValue(_uploads),
+          librarySyncProvider.overrideWithValue(_sync),
         ],
         child: const RemembrewApp(),
       );

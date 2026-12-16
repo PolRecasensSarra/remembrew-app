@@ -63,6 +63,15 @@ class CoffeeRepository {
     await db.close();
   }
 
+  /// Notes that the account's settings changed, for the cloud sync.
+  Future<void> noteSettingsChange() async {
+    await db.transaction((txn) async {
+      await txn.delete('sync_outbox', where: "kind = 'settings'");
+      await txn.insert('sync_outbox', {'kind': 'settings', 'uuid': 'account'});
+    });
+    _notify();
+  }
+
   // ---------------------------------------------------------------- queries
 
   static const _listColumns = '''
