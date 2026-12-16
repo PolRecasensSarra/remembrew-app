@@ -60,7 +60,7 @@ This is a Pro feature (part of the Pro plan).
 
 - **Reminder** when the last export is older than N days (cheap, no account needed).
 - **Automatic export to Google Drive** (a folder the user picks), on a schedule.
-- **Cloud sync between devices** (account + database in the cloud). Much bigger: only if more than one device is really needed.
+- **Cloud sync between devices**: done. The library is saved in your account; your own photos stay on the phone.
 
 ## 3. Brewing diary
 

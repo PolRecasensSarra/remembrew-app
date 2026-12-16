@@ -55,6 +55,10 @@ abstract interface class AuthService {
   /// every change.
   Stream<SignedInAccount?> get changes;
 
+  /// The uid of the account created by this run of the app, if any. Such an
+  /// account has nothing in the cloud yet.
+  String? get createdUid;
+
   /// Creates an account and sends the verification email.
   Future<void> signUp(String email, String password);
 

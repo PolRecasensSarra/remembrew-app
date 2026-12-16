@@ -42,9 +42,13 @@ class FirebaseAuthService implements AuthService {
   }
 
   @override
+  String? createdUid;
+
+  @override
   Future<void> signUp(String email, String password) => _guard(() async {
         final result =
             await _auth.createUserWithEmailAndPassword(email: email, password: password);
+        createdUid = result.user?.uid;
         await result.user?.sendEmailVerification();
       });
 
@@ -70,7 +74,8 @@ class FirebaseAuthService implements AuthService {
   Future<void> signInWithGoogle() => _guard(() async {
         final (credential, email) = await _googleCredential();
         try {
-          await _auth.signInWithCredential(credential);
+          final result = await _auth.signInWithCredential(credential);
+          if (result.additionalUserInfo?.isNewUser == true) createdUid = result.user?.uid;
         } on FirebaseAuthException catch (e) {
           if (e.code == 'account-exists-with-different-credential') {
             _pending = credential;

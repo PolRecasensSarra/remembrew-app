@@ -80,6 +80,9 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
   EditingCoffees _editing = EditingCoffees();
   UploadQueue? _uploads;
   LibrarySync? _sync;
+
+  /// A spinner stays while a phone with nothing gets the account's library.
+  bool _restoring = false;
   bool _verified = false;
 
   @override
@@ -93,6 +96,8 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
 
   void _networkChanged(bool online) {
     _online = online;
+    // Nothing more will come now: in, with what there is.
+    if (!online && _restoring) setState(() => _restoring = false);
     // The check after getting it back needs someone signed in.
     if (_session.state is SignedIn) unawaited(widget.catalog?.networkChanged(online: online));
     if (online) {
@@ -140,6 +145,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
       _uploads = null;
       _sync?.dispose();
       _sync = null;
+      _restoring = false;
       _editing = EditingCoffees();
       if (state is SignedIn) {
         _openUploads(state);
@@ -184,13 +190,38 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
       settings: SyncSettings(_session.prefs, accountSettingsPrefix(state.account)),
       onSessionExpired: _session.sessionGone,
     );
-    unawaited(_sync!.request(SyncTrigger.opened));
+    // An account just created has nothing to wait for.
+    if (_online == false || _session.auth.createdUid == state.account.uid) {
+      unawaited(_sync!.request(SyncTrigger.opened));
+      return;
+    }
+    _restoring = true;
+    unawaited(_restore(_sync!, state));
+  }
+
+  /// The first sync. It is only waited for when this phone has nothing of the
+  /// account: never synced and an empty library.
+  Future<void> _restore(LibrarySync sync, SignedIn state) async {
+    var empty = false;
+    try {
+      empty = await isUnsyncedAndEmpty(state.library.db);
+    } catch (e) {
+      debugPrint('Library not read: $e');
+    }
+    if (!mounted || sync != _sync) return;
+    if (empty && _restoring) {
+      await sync.restore();
+    } else {
+      unawaited(sync.request(SyncTrigger.opened));
+    }
+    if (!mounted || sync != _sync || !_restoring) return;
+    setState(() => _restoring = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final state = _session.state;
-    if (state is SignedIn) {
+    if (state is SignedIn && !_restoring) {
       return ProviderScope(
         key: ValueKey(state.account.uid),
         overrides: [

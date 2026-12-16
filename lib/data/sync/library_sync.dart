@@ -99,6 +99,10 @@ class LibrarySync {
     return _ok;
   }
 
+  /// Whether something is still only on this phone.
+  Future<bool> hasUnsent() async =>
+      (await repository.db.query('sync_outbox', limit: 1)).isNotEmpty;
+
   /// One pass at a time; a request made during one adds another after it.
   Future<void> _run() {
     if (_running != null) {

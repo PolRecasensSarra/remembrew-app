@@ -25,7 +25,7 @@ class SettingsScreen extends ConsumerWidget {
         title: const Text('Import backup'),
         content: const Text(
             'Merge adds the coffees from the backup and skips the ones you already have (same name and roaster).\n\n'
-            'Replace permanently deletes your current library and restores the backup. This cannot be undone.'),
+            'Replace permanently deletes your current library, on this phone and in your account, and restores the backup. This cannot be undone.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Replace')),

@@ -49,6 +49,15 @@ Future<void> writeMeta(DatabaseExecutor db, String key, String? value) => value 
     : db.insert('sync_meta', {'key': key, 'value': value},
         conflictAlgorithm: ConflictAlgorithm.replace);
 
+/// Nothing was ever synced and there is nothing of the user's on the phone.
+Future<bool> isUnsyncedAndEmpty(DatabaseExecutor db) async {
+  if (await readMeta(db, 'cursor') != null) return false;
+  for (final table in ['coffees', 'equipment', 'wishlist']) {
+    if ((await db.query(table, columns: ['id'], limit: 1)).isNotEmpty) return false;
+  }
+  return true;
+}
+
 /// While on, the triggers note nothing.
 Future<void> setApplying(DatabaseExecutor db, bool on) =>
     writeMeta(db, 'applying', on ? '1' : '0');
