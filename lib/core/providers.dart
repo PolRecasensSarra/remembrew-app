@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/sync/library_sync.dart';
 import '../data/api/account_api.dart';
 import '../data/api/barcode_api.dart';
 import '../data/api/content_client.dart';
@@ -99,6 +100,10 @@ class SettingsNotifier extends Notifier<AppSettings> {
   AppSettings build() {
     _key = ref.watch(accountProvider.select(accountSettingsPrefix));
     final p = ref.watch(sharedPrefsProvider);
+    // Settings that arrive from the cloud are read again.
+    final arrived =
+        ref.watch(librarySyncProvider)?.settingsApplied.listen((_) => ref.invalidateSelf());
+    ref.onDispose(() => arrived?.cancel());
     return AppSettings(
       themeMode: ThemeMode.values.firstWhere(
         (m) => m.name == p.getString(_theme),
@@ -114,6 +119,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await _prefs.setBool('$_key$freshnessKey', v);
     if (!v) await _prefs.setBool('$_key$freshnessNotificationsKey', false);
     state = state.copyWith(freshness: v, freshnessNotifications: v ? null : false);
+    await ref.read(repositoryProvider).noteSettingsChange();
   }
 
   Future<void> setFreshnessNotifications(bool v) async {
@@ -129,6 +135,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<void> setCurrency(String v) async {
     await _prefs.setString('$_key$_currency', v);
     state = state.copyWith(currency: v);
+    await ref.read(repositoryProvider).noteSettingsChange();
   }
 }
 
@@ -215,6 +222,10 @@ final editingCoffeesProvider = Provider<EditingCoffees>((ref) => EditingCoffees(
 /// Sends the coffees waiting for the Coffee DB (overridden by the session);
 /// null without a backend.
 final uploadQueueProvider = Provider<UploadQueue?>((ref) => null);
+
+/// Keeps the library and its copy in the cloud the same (overridden by the
+/// session); null without a backend.
+final librarySyncProvider = Provider<LibrarySync?>((ref) => null);
 
 /// Keeps the account's library up to date with the catalog while it is
 /// watched; null without a backend.

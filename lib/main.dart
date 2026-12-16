@@ -32,6 +32,7 @@ import 'data/db/app_database.dart';
 import 'data/db/catalog_database.dart';
 import 'data/freshness_notifications.dart';
 import 'data/library_files.dart';
+import 'data/sync/library_sync_api.dart';
 import 'features/auth/session_gate.dart';
 
 Future<void> main() async {
@@ -78,6 +79,7 @@ Future<void> main() async {
         barcodes: BarcodeApi(api),
         coffees: CoffeeApi(api),
         photoEncoder: WebpPhotoEncoder(),
+        librarySync: LibrarySyncApi(api),
         appVersion: '${info.version}+${info.buildNumber}',
         network: Connectivity()
             .onConnectivityChanged

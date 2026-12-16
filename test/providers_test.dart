@@ -84,6 +84,9 @@ void main() {
       expect(prefs.getString('themeMode'), 'light');
       expect(prefs.getString('currency'), 'USD');
       expect(prefs.getBool('freshnessNotifications'), isTrue);
+      // The currency goes to the cloud.
+      final noted = await c.read(repositoryProvider).db.query('sync_outbox');
+      expect(noted.map((r) => r['kind']), ['settings']);
       final s = c.read(settingsProvider);
       expect([s.themeMode, s.currency, s.freshnessNotifications],
           [ThemeMode.light, 'USD', true]);
