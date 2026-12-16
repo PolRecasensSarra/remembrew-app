@@ -31,8 +31,9 @@ class LibrarySync {
     _changes = repository.changes.listen((_) => request(SyncTrigger.changed));
   }
 
-  /// How long after the last change it is uploaded.
-  static const settle = Duration(seconds: 30);
+  /// How long after the last change it is uploaded: at once for the user, and
+  /// long enough to send together what one tap writes.
+  static const settle = Duration(seconds: 1);
   static const firstPause = Duration(minutes: 1);
   static const longestPause = Duration(minutes: 15);
 
