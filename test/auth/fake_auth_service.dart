@@ -69,10 +69,15 @@ class FakeAuthService implements AuthService {
   }
 
   @override
+  String? createdUid;
+
+  @override
   Future<void> signUp(String email, String password) async {
     _call('signUp');
     if (users.containsKey(email)) throw const AuthFailure(AuthProblem.emailInUse);
-    _enter(addUser(email, password));
+    final user = addUser(email, password);
+    createdUid = user.uid;
+    _enter(user);
   }
 
   @override
@@ -95,8 +100,11 @@ class FakeAuthService implements AuthService {
       _pendingGoogle = googleEmail;
       throw const AuthFailure(AuthProblem.linkNeeded);
     }
-    user ??= users[googleEmail] = FakeUser('u${_next++}', googleEmail, null,
-        verified: true, providers: {SignedInAccount.googleProvider});
+    if (user == null) {
+      user = users[googleEmail] = FakeUser('u${_next++}', googleEmail, null,
+          verified: true, providers: {SignedInAccount.googleProvider});
+      createdUid = user.uid;
+    }
     _enter(user);
   }
 

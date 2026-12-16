@@ -29,6 +29,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../api/fake_tokens.dart';
 import '../catalog/fake_content.dart';
+import '../sync/fake_library_server.dart';
 import 'fake_auth_service.dart';
 
 const _password = 'long password';
@@ -137,6 +138,7 @@ Future<_App> _start(
   bool withCatalog = false,
   Stream<bool>? network,
   bool uploads = false,
+  FakeLibraryServer? cloud,
 }) async {
   await tester.binding.setSurfaceSize(const Size(500, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -174,6 +176,7 @@ Future<_App> _start(
     network: network,
     coffees: uploads ? CoffeeApi(app.session.accountApi.client) : null,
     photoEncoder: uploads ? _NoPhotos() : null,
+    librarySync: cloud?.api(),
     appVersion: '1',
   ));
   await app.settle();
@@ -538,6 +541,116 @@ void main() {
     await app.openAccount();
     expect(find.byType(WelcomeScreen), findsOneWidget);
     expect(find.text(AuthProblem.accountGone.message), findsOneWidget);
+  });
+
+  group('cloud library', () {
+    const spinner = CircularProgressIndicator;
+
+    /// A cloud with one coffee, whose answers wait until [release].
+    (FakeLibraryServer, void Function()) held() {
+      final cloud = FakeLibraryServer();
+      cloud.items[('coffee', 'u1')] = (
+        data: {
+          'name': 'From the cloud', 'composition': 'blend', 'created_at': 0, 'updated_at': 0,
+        },
+        updatedAt: 1,
+      );
+      final answer = Completer<void>();
+      cloud.meanwhile = () => answer.future;
+      return (cloud, answer.complete);
+    }
+
+    testWidgets('a phone with nothing shows a spinner until the library is here',
+        (tester) async {
+      final (cloud, release) = held();
+      final app = await _start(tester, cloud: cloud);
+      app.auth.addUser('ana@example.com', _password);
+      await app.signIn('ana@example.com');
+      expect(find.byType(spinner), findsOneWidget);
+      expect(find.byType(Text), findsNothing);
+
+      release();
+      await app.settle();
+      expect(find.byType(spinner), findsNothing);
+      final library = (app.session.state as SignedIn).library;
+      final coffees = await tester.runAsync(() => library.search(const CoffeeFilter()));
+      expect(coffees!.single.coffee.name, 'From the cloud');
+    });
+
+    testWidgets('an account just created goes straight in', (tester) async {
+      final (cloud, release) = held();
+      final app = await _start(tester, cloud: cloud);
+      await tester.runAsync(() => app.auth.signUp('new@example.com', _password));
+      await app.settle();
+      expect(find.text('Your coffee shelf is empty'), findsOneWidget);
+      release();
+      await app.settle();
+    });
+
+    testWidgets('a library with things does not wait', (tester) async {
+      final cloud = FakeLibraryServer()..fail = () => null;
+      final app = await _start(tester, cloud: cloud);
+      app.auth.addUser('ana@example.com', _password);
+      await app.signIn('ana@example.com');
+      await app.addCoffee('Mine');
+      await tester.runAsync(app.session.signOut);
+      await app.settle();
+
+      final answer = Completer<void>();
+      cloud
+        ..fail = null
+        ..meanwhile = () => answer.future;
+      await app.signIn('ana@example.com');
+      expect(find.text('Mine'), findsOneWidget);
+      answer.complete();
+      await app.settle();
+    });
+
+    testWidgets('without network there is no spinner', (tester) async {
+      final network = StreamController<bool>();
+      addTearDown(network.close);
+      final cloud = FakeLibraryServer()..fail = () => null;
+      final app = await _start(tester, cloud: cloud, network: network.stream);
+      network.add(false);
+      await app.settle();
+      app.auth.addUser('ana@example.com', _password);
+      await app.signIn('ana@example.com');
+      expect(find.text('Your coffee shelf is empty'), findsOneWidget);
+    });
+
+    testWidgets('signing out asks again only when something was not sent', (tester) async {
+      const unsent = "Some changes aren't saved to your account yet. They stay on this "
+          'phone and are saved when you sign back in here.';
+      final cloud = FakeLibraryServer();
+      final app = await _start(tester, cloud: cloud);
+      app.auth.addUser('ana@example.com', _password);
+
+      Future<void> signOut() async {
+        await app.tap(find.text('You'));
+        await app.tap(find.byTooltip('Settings'));
+        await app.tap(find.widgetWithText(OutlinedButton, 'Sign out'));
+        await app.tap(find.widgetWithText(FilledButton, 'Sign out'));
+      }
+
+      await app.signIn('ana@example.com');
+      await app.addCoffee('Sent');
+      await signOut();
+      expect(find.byType(WelcomeScreen), findsOneWidget);
+      expect(cloud.items.keys.map((k) => k.$1), containsAll(['coffee', 'purchase']));
+
+      await app.signIn('ana@example.com');
+      cloud.fail = () => null;
+      await app.addCoffee('Not sent');
+      await signOut();
+      expect(find.text(unsent), findsOneWidget);
+      await app.tap(find.widgetWithText(TextButton, 'Cancel'));
+      expect(app.session.state, isA<SignedIn>());
+
+      await app.tap(find.widgetWithText(OutlinedButton, 'Sign out'));
+      await app.tap(find.widgetWithText(FilledButton, 'Sign out'));
+      await app.tap(find.widgetWithText(FilledButton, 'Sign out'));
+      expect(find.byType(WelcomeScreen), findsOneWidget);
+    });
   });
 
   testWidgets('a library that cannot be opened says so', (tester) async {
