@@ -20,14 +20,11 @@ Future<CoffeeRepository> openTestRepo({bool separate = false}) async {
   return repo;
 }
 
-/// A unique database file in the system temp folder, deleted after the test
-/// (even when it fails).
+/// A database file in a temp folder of its own, deleted after the test (even
+/// when it fails). The folder keeps it apart from the other test files, which
+/// run at the same time: a name made from the clock can repeat.
 String tempDbPath(String name) {
-  final path = '${Directory.systemTemp.path}/remembrew_${name}_'
-      '${DateTime.now().microsecondsSinceEpoch}.db';
-  addTearDown(() {
-    final f = File(path);
-    if (f.existsSync()) f.deleteSync();
-  });
-  return path;
+  final folder = Directory.systemTemp.createTempSync('remembrew_${name}_');
+  addTearDown(() => folder.deleteSync(recursive: true));
+  return '${folder.path}/$name.db';
 }
