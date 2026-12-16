@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/remote/lookup_result.dart';
 import '../features/auth/account_screen.dart';
 import '../features/catalog/catalog_coffee_screen.dart';
 import '../features/compare/compare_screen.dart';
@@ -22,6 +21,7 @@ import '../features/wishlist/wishlist_coffee_screen.dart';
 import '../features/wishlist/wishlist_screen.dart';
 import '../features/you/you_screen.dart';
 import 'app_tabs.dart';
+import '../domain/models.dart';
 
 final appRouter = GoRouter(
   routes: [
@@ -78,7 +78,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/add',
       builder: (_, state) =>
-          CoffeeEditScreen(prefill: state.extra as LookupResult?),
+          CoffeeEditScreen(prefill: state.extra as Coffee?),
     ),
     GoRoute(path: '/scan', builder: (_, _) => const ScannerScreen()),
     GoRoute(

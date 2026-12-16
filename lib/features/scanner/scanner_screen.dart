@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/providers.dart';
-import '../../data/remote/lookup_result.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
 import 'barcode_dialog.dart';
@@ -92,8 +91,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
         final manual = await showBarcodeDialog(context, result);
         if (!mounted) return;
         if (manual) {
-          context.pushReplacement('/add',
-              extra: LookupResult(coffee: result.manualCoffee, source: LookupSource.manual));
+          context.pushReplacement('/add', extra: result.manualCoffee);
         } else {
           _resume();
         }

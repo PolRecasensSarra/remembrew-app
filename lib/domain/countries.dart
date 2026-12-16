@@ -86,7 +86,7 @@ List<String> countryCodesMatching(String query) {
   ];
 }
 
-/// Tries to detect a country from free text (e.g. Open Food Facts origins).
+/// Tries to detect a country from free text (e.g. an origins line).
 List<String> detectCountries(String text) {
   final lower = text.toLowerCase();
   return [

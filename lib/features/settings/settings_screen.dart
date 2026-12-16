@@ -156,20 +156,12 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: const Text('Merge or replace from a JSON backup'),
             onTap: () => _import(context, ref),
           ),
-          const SectionLabel('Public databases'),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.qr_code_scanner),
-            title: const Text('Open Food Facts'),
-            subtitle: const Text('Barcode and name lookup · free, open data (ODbL)'),
-          ),
           const SectionLabel('About'),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.info_outline),
             title: const Text('Remembrew'),
-            subtitle: const Text(
-                'Product data from Open Food Facts (openfoodfacts.org, ODbL).'),
+            subtitle: const Text('Coffee data from Remembrew Coffee DB.'),
             onTap: () => showLicensePage(context: context, applicationName: 'Remembrew'),
           ),
           if (account is SignedInAccount) ...[

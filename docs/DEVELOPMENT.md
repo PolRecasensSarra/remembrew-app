@@ -26,7 +26,7 @@ lib/
   data/
     coffee_repository.dart  All SQL queries and writes
     db/                     Schema and filter → SQL translation
-    remote/                 Open Food Facts client
+    remote/                 Coffee DB clients
     backup_service.dart     JSON export / import
     photo_storage.dart      Bag photos in app storage
   features/

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +12,6 @@ import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
 import '../../data/catalog/library_reconciler.dart' show EditingCoffees;
 import '../../data/catalog/upload_queue.dart' show UploadTrigger;
 import '../../data/photo_storage.dart';
-import '../../data/remote/lookup_result.dart';
 import '../../domain/catalog_merge.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
@@ -28,11 +26,11 @@ import 'format_fields.dart';
 import 'origin_fields.dart';
 import 'tile_pickers.dart';
 
-/// Create (optionally prefilled from a lookup) or edit a coffee.
+/// Create (optionally prefilled) or edit a coffee.
 class CoffeeEditScreen extends ConsumerStatefulWidget {
   const CoffeeEditScreen({super.key, this.coffeeId, this.prefill});
   final int? coffeeId;
-  final LookupResult? prefill;
+  final Coffee? prefill;
 
   @override
   ConsumerState<CoffeeEditScreen> createState() => _CoffeeEditScreenState();
@@ -79,7 +77,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
   void initState() {
     super.initState();
     if (_isNew) {
-      _load(widget.prefill?.coffee.copy() ?? Coffee());
+      _load(widget.prefill?.copy() ?? Coffee());
     } else {
       _editing = ref.read(editingCoffeesProvider);
       _editing!.add(widget.coffeeId!);
@@ -341,14 +339,6 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       c = checked;
     }
 
-    // Download the public photo once, when the user did not pick one.
-    final remote = widget.prefill?.imageUrl;
-    if (_isNew && c.photoPath == null && remote != null) {
-      c.photoPath = await PhotoStorage.download(remote);
-      // Like a picked photo: removed if the coffee is never saved.
-      if (c.photoPath != null) _sessionPhotos.add(c.photoPath!);
-    }
-
     // Every new coffee goes to the Coffee DB, unless it is one of its own.
     final uploads = _isNew ? ref.read(uploadQueueProvider) : null;
     if (uploads != null && c.catalogId == null) {
@@ -539,48 +529,20 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       title: _isNew ? 'New coffee' : 'Edit coffee',
       onSave: _save,
       saving: _saving,
-      // A new coffee prefilled from a lookup counts as "changed": leaving
-      // would lose the imported data.
-      isDirty: () =>
-          (_isNew && widget.prefill != null && widget.prefill!.source != LookupSource.manual) ||
-          _snapshot() != _initial,
+      isDirty: () => _snapshot() != _initial,
       body: Form(
         key: _formKey,
         child: ListView(
           controller: _scroll,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
           children: [
-            if (widget.prefill != null && widget.prefill!.source != LookupSource.manual)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Card(
-                  color: scheme.secondaryContainer,
-                  child: ListTile(
-                    leading: const Icon(Icons.auto_awesome),
-                    title: Text('Prefilled from ${widget.prefill!.source.label}'),
-                    subtitle: const Text('Review and complete the details'),
-                  ),
-                ),
-              ),
             // ------------------------------------------------------- photo
             Center(
               child: GestureDetector(
                 onTap: _pickPhoto,
                 child: Stack(
                   children: [
-                    c.photoPath != null && File(c.photoPath!).existsSync()
-                        ? CoffeeThumb(coffee: c, size: 120, radius: 20)
-                        : widget.prefill?.imageUrl != null
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(20),
-                                child: Image.network(widget.prefill!.imageUrl!,
-                                    width: 120,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) =>
-                                        CoffeeThumb(coffee: c, size: 120, radius: 20)),
-                              )
-                            : CoffeeThumb(coffee: c, size: 120, radius: 20),
+                    CoffeeThumb(coffee: c, size: 120, radius: 20),
                     const Positioned(
                       right: 6,
                       bottom: 6,

@@ -22,10 +22,10 @@ This is a Pro feature (part of the Pro plan).
 **Goal:** point the camera at the back of a bag and get the coffee sheet filled in (origin, region, altitude, process, variety, roast date, tasting notes…), so adding a specialty coffee takes seconds instead of typing every field.
 
 ### How it would work for the user
-1. *Add coffee → Read label* (also offered after a barcode scan when Open Food Facts has little or nothing).
+1. *Add coffee → Read label* (also offered after a barcode scan when the barcode is not in the catalog).
 2. Take one or more photos (front and back of the bag). The text is recognised **on the phone**: no internet, nothing leaves the device.
 3. A **review screen** lists every detected field with the text it came from and a confidence mark. The user ticks or edits each one before anything is saved. Nothing is written silently.
-4. Accepted fields prefill the normal *New coffee* form (same flow as Open Food Facts today).
+4. Accepted fields prefill the normal *New coffee* form (same flow as adding a coffee today).
 
 ### Technical approach
 - **Text recognition:** Google ML Kit Text Recognition v2 (`google_mlkit_text_recognition`), on-device, Latin script. Free, works offline, good on printed labels. Android first; iOS works with the same package.
@@ -76,7 +76,6 @@ Built and working (`lib/features/compare/`, route `/compare?a=&b=`): two coffees
 
 ## 6. Smaller ideas
 
-- Remove or replace the photo that comes from Open Food Facts when creating a coffee.
 - Home-screen widget with the current coffee and its favourite recipe.
 - Share a coffee sheet or a recipe as an image.
 
