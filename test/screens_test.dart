@@ -10,6 +10,7 @@ import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/equipment.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/features/detail/coffee_sheet_sections.dart';
 import 'package:remembrew/features/common/widgets.dart';
 import 'package:remembrew/features/library/coffee_card.dart';
 import 'package:remembrew/features/edit/form_widgets.dart';
@@ -468,30 +469,24 @@ void main() {
       expect(saved.discontinued, isFalse);
     });
 
-    testWidgets('Details shows Availability only when a mark is on', (tester) async {
-      late int plain;
+    testWidgets('Limited edition and Discontinued are chips, not Details lines',
+        (tester) async {
       late int both;
       await _pumpApp(tester, seed: (r) async {
-        plain = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Plain'));
         both = await r.saveCoffee(
             Coffee(roaster: 'Nomad', name: 'Both', limitedEdition: true, discontinued: true));
       });
-      final scroll = find.byType(Scrollable).first;
-      appRouter.go('/coffee/$plain');
-      await _settle(tester);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-format-0')), 200,
-          scrollable: scroll);
-      expect(find.text('Availability'), findsNothing);
-      // Details lines carry no icons.
-      expect(find.descendant(of: find.byKey(const ValueKey('details-type')),
-          matching: find.byType(Icon)), findsNothing);
-
       appRouter.go('/coffee/$both');
       await _settle(tester);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-availability')), 200,
+      expect(find.text('Limited edition'), findsOneWidget);
+      expect(find.text('Discontinued'), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-format-0')), 200,
           scrollable: find.byType(Scrollable).first);
-      expect(find.text('Limited edition · Discontinued'), findsOneWidget);
-      expect(find.text('Availability'), findsOneWidget);
+      expect(find.byKey(const ValueKey('details-availability')), findsNothing);
+      expect(find.byKey(const ValueKey('details-type')), findsNothing);
+      // Details lines carry no icons.
+      expect(find.descendant(of: find.byKey(const ValueKey('details-format-0')),
+          matching: find.byType(Icon)), findsNothing);
     });
 
     testWidgets('description: written in its own last section and saved', (tester) async {
@@ -1135,8 +1130,9 @@ void main() {
       appRouter.go('/coffee/$id');
       await _settle(tester);
       expect(find.textContaining('Cerrado'), findsOneWidget);
-      expect(find.text('Natural'), findsOneWidget);
-      expect(find.text('Washed'), findsOneWidget);
+      // Once in the chips at the top and once on its component.
+      expect(find.text('Natural'), findsNWidgets(2));
+      expect(find.text('Washed'), findsNWidgets(2));
       expect(find.text('Veloso'), findsOneWidget);
       expect(find.text('60%'), findsOneWidget);
       // No single spec card mixing the components.
@@ -1153,7 +1149,7 @@ void main() {
       appRouter.go('/coffee/$id');
       await _settle(tester);
       expect(find.text('PROCESS'), findsOneWidget);
-      expect(find.text('Honey'), findsOneWidget);
+      expect(find.text('Honey'), findsNWidgets(2));
       expect(find.text('Guji'), findsOneWidget);
     });
 
@@ -1215,10 +1211,11 @@ void main() {
       for (final chip in ['100% Arabica', 'Decaf', 'Would buy again']) {
         expect(find.text(chip), findsOneWidget, reason: chip);
       }
-      // Grade and composition move to Details, in one line; the form goes
-      // on its format line.
+      // The score says the grade; the form is told on its format line.
+      expect(find.text('SCA 88.25'), findsOneWidget);
+      expect(find.widgetWithText(CoffeeTag, 'Specialty'), findsNothing);
       expect(find.text('Single origin'), findsNothing);
-      expect(find.text('Specialty · Single origin'), findsOneWidget);
+      expect(find.text('Specialty · Single origin'), findsNothing);
       expect(find.text('Whole bean'), findsOneWidget);
       expect(find.text('Format'), findsOneWidget);
       expect(find.text('Blend'), findsNothing);
@@ -1243,7 +1240,62 @@ void main() {
       await _settle(tester);
       expect(find.text('70% Arabica'), findsOneWidget);
       expect(find.text('Blend'), findsOneWidget);
-      expect(find.text('Commercial · Blend'), findsOneWidget);
+      expect(find.textContaining('Commercial'), findsNothing);
+    });
+
+    /// The texts of the chips at the top of the sheet, in order.
+    Future<List<String>> chipsOf(WidgetTester tester, Coffee coffee) async {
+      late int id;
+      await _pumpApp(tester, seed: (r) async => id = await r.saveCoffee(coffee));
+      appRouter.go('/coffee/$id');
+      await _settle(tester);
+      return [for (final t in tester.widgetList<CoffeeTag>(find.byType(CoffeeTag))) t.text];
+    }
+
+    testWidgets('a specialty coffee without a score: Specialty, then the process',
+        (tester) async {
+      expect(
+          await chipsOf(
+              tester,
+              Coffee(name: 'Triunfo', isSpecialty: true, origins: [
+                Origin(countryCode: 'BR', process: ProcessMethod.natural),
+              ])),
+          ['Specialty', 'Natural']);
+    });
+
+    testWidgets('a coffee with nothing to tell has no chips', (tester) async {
+      expect(await chipsOf(tester, Coffee(name: 'Plain', species: Species.other)), isEmpty);
+      expect(find.textContaining('Commercial'), findsNothing);
+    });
+
+    testWidgets('a blend has a chip per process, none for "other"', (tester) async {
+      expect(
+          await chipsOf(
+              tester,
+              Coffee(name: 'Mix', composition: Composition.blend, origins: [
+                Origin(countryCode: 'BR', process: ProcessMethod.natural),
+                Origin(countryCode: 'CO', process: ProcessMethod.washed),
+                Origin(countryCode: 'PE', process: ProcessMethod.other),
+              ])),
+          ['Natural', 'Washed', 'Blend']);
+    });
+
+    testWidgets('Ground only when every format is ground', (tester) async {
+      expect(
+          await chipsOf(tester,
+              Coffee(name: 'Fine', packages: [CoffeePackage(form: CoffeeForm.ground)])),
+          ['Ground']);
+    });
+
+    testWidgets('no Ground chip when it is also sold whole', (tester) async {
+      expect(
+          await chipsOf(
+              tester,
+              Coffee(name: 'Both', packages: [
+                CoffeePackage(),
+                CoffeePackage(form: CoffeeForm.ground),
+              ])),
+          isEmpty);
     });
 
     testWidgets('origin, then what it is for, then the roast level', (tester) async {

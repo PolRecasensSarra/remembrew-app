@@ -56,15 +56,15 @@ void main() {
     };
     final store = photos();
     final all = [for (var i = 0; i < 6; i++) store.fetch(thumb('c-$i'))];
-    Future<void> pause() => Future<void>.delayed(const Duration(milliseconds: 20));
-    await pause();
+    await waitUntil(() => answers.length == 4);
+    // Time for a fifth one to start, if the limit let it.
+    await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(answers, hasLength(4));
-    answers.first.complete(http.Response.bytes(webp, 200));
-    await pause();
-    expect(answers, hasLength(5));
-    for (var i = 1; i < 6; i++) {
+    for (var i = 0; i < 6; i++) {
+      // The next one starts once an earlier photo is on disk, however long
+      // that takes on a busy machine.
+      await waitUntil(() => answers.length > i);
       answers[i].complete(http.Response.bytes(webp, 200));
-      await pause();
     }
     expect((await Future.wait(all)).nonNulls, hasLength(6));
   });

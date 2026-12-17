@@ -28,3 +28,13 @@ String tempDbPath(String name) {
   addTearDown(() => folder.deleteSync(recursive: true));
   return '${folder.path}/$name.db';
 }
+
+/// Waits for real file or database work to reach [done]. A fixed pause is too
+/// short on a slow machine; this one fails only after ten seconds.
+Future<void> waitUntil(bool Function() done) async {
+  final watch = Stopwatch()..start();
+  while (!done()) {
+    if (watch.elapsed > const Duration(seconds: 10)) fail('Still waiting after 10 s');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
