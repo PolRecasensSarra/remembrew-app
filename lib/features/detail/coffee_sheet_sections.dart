@@ -80,6 +80,35 @@ class CoffeeSheetHeader extends StatelessWidget {
   /// Null says nothing: the coffee is not from the Coffee DB.
   final bool? verified;
 
+  /// The quick facts: grade, process, species, the exceptions and, last, the
+  /// user's own verdict. Each one only when it applies.
+  List<Widget> _chips() {
+    final c = coffee;
+    return [
+      if (c.scaScore != null)
+        ScaBadge(score: c.scaScore!, large: true)
+      else if (c.isSpecialty)
+        const CoffeeTag('Specialty'),
+      // "Other" tells nothing about the coffee, here or below.
+      for (final p in c.processes)
+        if (p != ProcessMethod.other) CoffeeTag(p.label),
+      if (c.species != Species.other)
+        if (c.speciesLabel case final species?) CoffeeTag(species),
+      if (c.isDecaf)
+        CoffeeTag(switch (c.decafMethod) {
+          null || DecafMethod.other => 'Decaf',
+          final m => 'Decaf · ${m.label}',
+        }),
+      if (c.composition == Composition.blend) const CoffeeTag('Blend'),
+      if (c.packages.isNotEmpty && c.packages.every((p) => p.form == CoffeeForm.ground))
+        const CoffeeTag('Ground'),
+      if (c.limitedEdition) const CoffeeTag('Limited edition'),
+      if (c.discontinued) const CoffeeTag('Discontinued', muted: true),
+      if (personal && c.wouldBuyAgain == true)
+        const CoffeeTag('Would buy again', highlight: true),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = coffee;
@@ -133,27 +162,15 @@ class CoffeeSheetHeader extends StatelessWidget {
           ),
         ),
       ],
-      const SizedBox(height: 16),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          // Only what tells one coffee from another, as roasters label a
-          // bag. Form and grade go to Details.
-          if (c.scaScore != null) ScaBadge(score: c.scaScore!, large: true),
-          if (c.speciesLabel != null) CoffeeTag(c.speciesLabel!),
-          if (c.isDecaf)
-            CoffeeTag(switch (c.decafMethod) {
-              // "Other" tells nothing about the coffee.
-              null || DecafMethod.other => 'Decaf',
-              final m => 'Decaf · ${m.label}',
-            }),
-          if (c.composition == Composition.blend) const CoffeeTag('Blend'),
-          if (personal && c.wouldBuyAgain == true)
-            const CoffeeTag('Would buy again', highlight: true),
-        ],
-      ),
+      if (_chips() case final chips when chips.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: chips,
+        ),
+      ],
     ]);
   }
 }
@@ -247,8 +264,8 @@ class _RoasterDescriptionState extends State<RoasterDescription> {
   }
 }
 
-/// Type (specialty, composition), formats, availability, source and the
-/// coffee's page on the roaster's website.
+/// Formats, source and the coffee's page on the roaster's website; nothing
+/// at all when there is none of the three.
 class CoffeeDetailsSection extends StatelessWidget {
   const CoffeeDetailsSection({super.key, required this.coffee});
   final Coffee coffee;
@@ -256,18 +273,13 @@ class CoffeeDetailsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = coffee;
+    final link = parseProductLink(c.productUrl);
+    if (c.packages.isEmpty && c.sourceUrl == null && link == null) {
+      return const SizedBox.shrink();
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionLabel('Details'),
-      ListTile(
-        key: const ValueKey('details-type'),
-        contentPadding: EdgeInsets.zero,
-        title: Text([
-          c.isSpecialty ? 'Specialty' : 'Commercial',
-          c.composition.label,
-        ].join(' · ')),
-        subtitle: const Text('Type'),
-      ),
-      // One line per format; the form is told here, not in Type.
+      // One line per format.
       for (final (i, p) in c.packages.indexed)
         ListTile(
           key: ValueKey('details-format-$i'),
@@ -275,24 +287,13 @@ class CoffeeDetailsSection extends StatelessWidget {
           title: Text(p.label),
           subtitle: Text((p.barcode ?? '').isEmpty ? 'Format' : 'Format · ${p.barcode}'),
         ),
-      // Only when the roaster marks it; most coffees show nothing here.
-      if (c.limitedEdition || c.discontinued)
-        ListTile(
-          key: const ValueKey('details-availability'),
-          contentPadding: EdgeInsets.zero,
-          title: Text([
-            if (c.limitedEdition) 'Limited edition',
-            if (c.discontinued) 'Discontinued',
-          ].join(' · ')),
-          subtitle: const Text('Availability'),
-        ),
       if (c.sourceUrl != null)
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(c.sourceUrl!, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: const Text('Source'),
         ),
-      if (parseProductLink(c.productUrl) case final link?) _ProductPageTile(link: link),
+      if (link != null) _ProductPageTile(link: link),
     ]);
   }
 }
@@ -325,9 +326,12 @@ class _ProductPageTile extends ConsumerWidget {
 
 /// A rounded label in the coffee sheet (SCA, Arabica, Decaf…).
 class CoffeeTag extends StatelessWidget {
-  const CoffeeTag(this.text, {super.key, this.highlight = false});
+  const CoffeeTag(this.text, {super.key, this.highlight = false, this.muted = false});
   final String text;
   final bool highlight;
+
+  /// Filled grey, for what is no longer true of the coffee.
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
@@ -335,8 +339,13 @@ class CoffeeTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: highlight ? scheme.primaryContainer : null,
-        border: Border.all(color: highlight ? scheme.primaryContainer : scheme.outlineVariant),
+        color: highlight
+            ? scheme.primaryContainer
+            : (muted ? scheme.surfaceContainerHighest : null),
+        border: Border.all(
+            color: highlight
+                ? scheme.primaryContainer
+                : (muted ? scheme.surfaceContainerHighest : scheme.outlineVariant)),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(text,

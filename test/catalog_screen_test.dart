@@ -133,6 +133,17 @@ void main() {
     expect(_content.requests, isEmpty);
   });
 
+  testWidgets('a discontinued coffee says so in a chip', (tester) async {
+    await _pumpApp(
+      tester,
+      location: '/catalog/a',
+      coffees: [
+        coffeeJson('a', name: 'Kiamabara', extra: {'discontinued': true}),
+      ],
+    );
+    expect(find.text('Discontinued'), findsOneWidget);
+  });
+
   testWidgets('Add to library adds it at once and opens its sheet', (tester) async {
     await _pumpApp(tester, location: '/catalog/a', coffees: [_withPhoto('a')]);
     await tester.tap(find.text('Add to library'));
