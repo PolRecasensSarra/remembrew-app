@@ -5,6 +5,7 @@
 import 'dart:convert';
 
 import 'catalog_coffee.dart';
+import 'catalog_submission.dart';
 import 'enums.dart';
 import 'models.dart';
 
@@ -55,6 +56,39 @@ Coffee useCatalogEntry(Coffee mine, CatalogEntry entry) {
     ..catalogStatus = theirs.catalogStatus
     ..catalogSnapshot = entry.snapshot
     ..catalogUpdatedAt = entry.coffee.updatedAt;
+}
+
+/// The groups of keys of a submission a change is made of. The roaster is never
+/// proposed.
+final List<List<String>> catalogChangeUnits = [
+  for (final unit in _units)
+    if (!unit.keys.contains('roasterName')) unit.keys,
+];
+
+/// Whether the user has something in the unit of [keys].
+bool hasCatalogUnit(Coffee mine, List<String> keys) =>
+    _units.any((u) => u.keys.contains(keys.first) && !u.empty(mine));
+
+/// What the user changed of [mine], a coffee of the catalog, in the format of
+/// `submissionOf`: whole units whose value is not the snapshot's. A unit left
+/// empty is not proposed. Empty without a snapshot to compare with.
+Map<String, Object?> catalogChangesOf(Coffee mine) {
+  final previous = _previous(_snapshotJson(mine.catalogSnapshot));
+  if (previous == null) return {};
+  final now = submissionOf(mine);
+  final before = submissionOf(previous);
+  String sent(Map<String, Object?> body, List<String> keys) =>
+      jsonEncode([for (final key in keys) body[key]]);
+  return {
+    for (final unit in _units)
+      if (!unit.keys.contains('roasterName') &&
+          !unit.empty(mine) &&
+          _encode(unit, mine) != _encode(unit, previous) &&
+          // What cannot be sent is not a change.
+          sent(now, unit.keys) != sent(before, unit.keys))
+        for (final key in unit.keys)
+          if (now.containsKey(key)) key: now[key],
+  };
 }
 
 /// A group of fields that is taken or kept as a whole.

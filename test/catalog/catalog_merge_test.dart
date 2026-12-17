@@ -381,4 +381,31 @@ void main() {
       expect((merged.name, merged.edition), ('Mine', 'Lot 1'), reason: snapshot);
     }
   });
+
+  group('what the user changed', () {
+    Coffee linked(Map<String, Object?> extra) =>
+        mergeFromCatalog(Coffee(), entryOf(extra));
+
+    test('nothing without a change, or without a snapshot', () {
+      expect(catalogChangesOf(linked({'edition': 'Lot 1'})), isEmpty);
+      expect(catalogChangesOf(Coffee(name: 'Mine')), isEmpty);
+    });
+
+    test('whole units, without the roaster or what was left empty', () {
+      final mine = linked({
+        'edition': 'Lot 1',
+        'limitedEdition': true,
+        'origins': [origin('ET')],
+      })
+        ..roaster = 'Other'
+        ..edition = null
+        ..limitedEdition = false
+        ..isDecaf = true
+        ..rating = 5;
+      mine.origins.single.region = 'Guji';
+      final changes = catalogChangesOf(mine);
+      expect(changes.keys, unorderedEquals(['composition', 'origins', 'isDecaf']));
+      expect((changes['origins'] as List).single, containsPair('region', 'Guji'));
+    });
+  });
 }
