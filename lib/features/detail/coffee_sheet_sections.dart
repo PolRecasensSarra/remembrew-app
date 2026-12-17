@@ -264,8 +264,28 @@ class _RoasterDescriptionState extends State<RoasterDescription> {
   }
 }
 
-/// Formats, source and the coffee's page on the roaster's website; nothing
-/// at all when there is none of the three.
+/// The formats as short lines: only the weights when there is one form, else
+/// one line per form. Repeated weights are said once.
+List<String> formatsSummary(List<CoffeePackage> packages) {
+  final forms = <CoffeeForm, Set<int>>{};
+  for (final p in packages) {
+    final weights = forms.putIfAbsent(p.form, () => <int>{});
+    if (p.weightG case final w?) weights.add(w);
+  }
+  if (forms.length == 1) {
+    final weights = forms.values.single;
+    return [
+      weights.isEmpty ? forms.keys.single.label : weights.map(formatWeight).join(' · '),
+    ];
+  }
+  return [
+    for (final MapEntry(key: form, value: weights) in forms.entries)
+      weights.isEmpty ? form.label : '${form.label} · ${weights.map(formatWeight).join(', ')}',
+  ];
+}
+
+/// A card with the formats and the roaster's website; nothing at all when
+/// there is neither.
 class CoffeeDetailsSection extends StatelessWidget {
   const CoffeeDetailsSection({super.key, required this.coffee});
   final Coffee coffee;
@@ -274,43 +294,82 @@ class CoffeeDetailsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = coffee;
     final link = parseProductLink(c.productUrl);
-    if (c.packages.isEmpty && c.sourceUrl == null && link == null) {
-      return const SizedBox.shrink();
-    }
+    if (c.packages.isEmpty && link == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionLabel('Details'),
-      // One line per format.
-      for (final (i, p) in c.packages.indexed)
-        ListTile(
-          key: ValueKey('details-format-$i'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(p.label),
-          subtitle: Text((p.barcode ?? '').isEmpty ? 'Format' : 'Format · ${p.barcode}'),
-        ),
-      if (c.sourceUrl != null)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(c.sourceUrl!, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: const Text('Source'),
-        ),
-      if (link != null) _ProductPageTile(link: link),
+      const SectionLabel('Information'),
+      Card(
+        key: const ValueKey('details-card'),
+        clipBehavior: Clip.antiAlias,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (c.packages.isNotEmpty)
+            _InfoRow(
+              key: const ValueKey('details-formats'),
+              icon: Icons.scale_outlined,
+              label: 'Formats',
+              value: Text(
+                formatsSummary(c.packages).join('\n'),
+                textAlign: TextAlign.end,
+                style: theme.textTheme.bodyLarge
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ),
+          if (c.packages.isNotEmpty && link != null)
+            Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
+          if (link != null) _WebsiteRow(link: link),
+        ]),
+      ),
     ]);
   }
 }
 
+/// One row of the information card: an icon in a square, what it is and, on
+/// the right, its value.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({super.key, required this.icon, required this.label, required this.value});
+  final IconData icon;
+  final String label;
+  final Widget value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: scheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 19, color: scheme.onSecondaryContainer),
+          ),
+          const SizedBox(width: 14),
+          Text(label, style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface)),
+          const SizedBox(width: 16),
+          Expanded(child: value),
+        ]),
+      ),
+    );
+  }
+}
+
 /// The roaster's website; a tap opens the coffee's page in the browser.
-class _ProductPageTile extends ConsumerWidget {
-  const _ProductPageTile({required this.link});
+class _WebsiteRow extends ConsumerWidget {
+  const _WebsiteRow({required this.link});
   final Uri link;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ListTile(
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return InkWell(
       key: const ValueKey('details-product-page'),
-      contentPadding: EdgeInsets.zero,
-      title: Text(productLinkSite(link), maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: const Text('Product page'),
-      trailing: const Icon(Icons.open_in_new, size: 20),
       onTap: () async {
         var opened = false;
         try {
@@ -320,6 +379,23 @@ class _ProductPageTile extends ConsumerWidget {
         }
         if (!opened && context.mounted) showAppMessage(context, 'Could not open the page');
       },
+      child: _InfoRow(
+        icon: Icons.language,
+        label: 'Website',
+        value: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          Flexible(
+            child: Text(
+              productLinkSite(link),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyLarge
+                  ?.copyWith(color: primary, fontWeight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(Icons.arrow_outward, size: 18, color: primary),
+        ]),
+      ),
     );
   }
 }

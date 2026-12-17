@@ -120,7 +120,7 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Verified')), findsOneWidget);
     expect(find.text('Unverified'), findsNothing);
     expect(find.text('ORIGIN & PROCESS'), findsOneWidget);
-    expect(find.text('DETAILS'), findsOneWidget);
+    expect(find.text('INFORMATION'), findsOneWidget);
     expect(_content.paths, ['/img/a-1/front.webp']);
     expect(find.byType(Image), findsOneWidget);
   });
@@ -230,7 +230,7 @@ void main() {
     await _pumpApp(tester, location: '/catalog/a', coffees: [_withPhoto('a')], reports: reports);
     expect(
       tester.getTopLeft(find.text('Report a problem')).dy,
-      greaterThan(tester.getTopLeft(find.text('DETAILS')).dy),
+      greaterThan(tester.getTopLeft(find.text('INFORMATION')).dy),
     );
     await tester.tap(find.text('Report a problem'));
     await _settle(tester);
