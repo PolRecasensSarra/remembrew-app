@@ -24,12 +24,18 @@ class AppDatabase {
 
   /// [legacyGrindMax] is the grinder range the user had configured in v1;
   /// it is used when old Magnifica settings are migrated to equipment.
+  ///
+  /// [singleInstance] false gives a connection of its own, which the
+  /// background task needs: closing it must not close the app's.
   static Future<Database> open(DatabaseFactory factory, String path,
-      {int legacyGrindMax = 13}) {
+      {int legacyGrindMax = 13, bool singleInstance = true}) {
     return factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
         version: schemaVersion,
+        singleInstance: singleInstance,
+        // A write waits while the other connection has the database.
+        onConfigure: (db) => db.rawQuery('PRAGMA busy_timeout = 5000'),
         // Foreign keys are switched on in onOpen, not here: the upgrade runs in
         // a transaction, where the pragma does nothing, and rebuilding
         // `coffees` with them on would delete its purchases and recipes.

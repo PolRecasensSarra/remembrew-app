@@ -61,6 +61,7 @@ dependencies:
   connectivity_plus: ^7.3.2
   flutter_image_compress: ^2.5.1
   package_info_plus: ^10.2.2
+  workmanager: ^0.10.10
 
 dev_dependencies:
   flutter_test:

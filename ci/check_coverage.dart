@@ -29,6 +29,8 @@ const overallMin = 78.0;
 const excluded = [
   'lib/features/scanner/scanner_screen.dart',
   'lib/core/firebase_bootstrap.dart',
+  'lib/data/sync/background_sync.dart',
+  'lib/data/sync/background_sync_task.dart',
   'lib/data/auth/firebase_auth_service.dart',
   'lib/main.dart',
 ];

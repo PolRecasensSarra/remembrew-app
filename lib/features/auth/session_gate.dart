@@ -15,6 +15,7 @@ import '../../data/catalog/catalog_sync.dart';
 import '../../data/catalog/library_reconciler.dart' show EditingCoffees;
 import '../../data/catalog/photo_encoder.dart';
 import '../../data/catalog/upload_queue.dart';
+import '../../data/sync/background_sync.dart';
 import '../../data/sync/library_store.dart';
 import '../../data/sync/library_sync.dart';
 import '../../data/sync/library_sync_api.dart';
@@ -35,6 +36,7 @@ class SessionGate extends StatefulWidget {
     this.coffees,
     this.photoEncoder,
     this.librarySync,
+    this.backgroundSync = const NoBackgroundSync(),
     this.appVersion = '',
   });
 
@@ -57,6 +59,9 @@ class SessionGate extends StatefulWidget {
 
   /// The library in the cloud; without it nothing is synced.
   final LibrarySyncApi? librarySync;
+
+  /// Uploads what is left after the app is gone.
+  final BackgroundSync backgroundSync;
 
   /// A coffee the server refused is sent again by another version.
   final String appVersion;
@@ -84,6 +89,8 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
   /// A spinner stays while a phone with nothing gets the account's library.
   bool _restoring = false;
   bool _verified = false;
+
+  AppLifecycleState _lifecycle = AppLifecycleState.resumed;
 
   @override
   void initState() {
@@ -118,12 +125,50 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final previous = _lifecycle;
+    _lifecycle = state;
+    // Losing the focus, not only `paused`: swiped away from the recent apps,
+    // Android kills the app before it hears of being paused.
+    if (state == AppLifecycleState.inactive && previous == AppLifecycleState.resumed) {
+      unawaited(_leaving());
+    }
     if (state == AppLifecycleState.paused) unawaited(_sync?.request(SyncTrigger.paused));
     if (state != AppLifecycleState.resumed) return;
     _session.refresh();
     if (_session.state is SignedIn) unawaited(widget.catalog?.syncIfStale());
     unawaited(_uploads?.request(UploadTrigger.resumed));
-    unawaited(_sync?.request(SyncTrigger.resumed));
+    unawaited(_resumed());
+  }
+
+  /// Leaves the upload to Android, in case the app does not live to do it.
+  Future<void> _leaving() async {
+    final sync = _sync;
+    final uid = _uid;
+    if (sync == null || uid == null) return;
+    try {
+      if (await sync.hasUnsent()) await widget.backgroundSync.schedule(uid);
+    } catch (e) {
+      debugPrint('Background sync not scheduled: $e');
+    }
+  }
+
+  Future<void> _resumed() async {
+    final sync = _sync;
+    if (sync == null) return;
+    await _cancelBackground();
+    // The background task may have written settings meanwhile.
+    await _session.prefs.reload();
+    if (sync != _sync) return;
+    sync.settingsReloaded();
+    await sync.request(SyncTrigger.resumed);
+  }
+
+  Future<void> _cancelBackground() async {
+    try {
+      await widget.backgroundSync.cancel();
+    } catch (e) {
+      debugPrint('Background sync not cancelled: $e');
+    }
   }
 
   void _changed() {
@@ -145,6 +190,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
       _uploads = null;
       _sync?.dispose();
       _sync = null;
+      if (_uid != null) unawaited(_cancelBackground());
       _restoring = false;
       _editing = EditingCoffees();
       if (state is SignedIn) {
@@ -190,6 +236,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
       settings: SyncSettings(_session.prefs, accountSettingsPrefix(state.account)),
       onSessionExpired: _session.sessionGone,
     );
+    unawaited(_cancelBackground());
     // An account just created has nothing to wait for.
     if (_online == false || _session.auth.createdUid == state.account.uid) {
       unawaited(_sync!.request(SyncTrigger.opened));

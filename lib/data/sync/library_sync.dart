@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -12,6 +13,10 @@ import 'library_sync_api.dart';
 
 /// Why [LibrarySync.request] is called.
 enum SyncTrigger { opened, resumed, paused, network, changed, signOut }
+
+/// How [LibrarySync.runOnce] ended: nothing is left, worth trying again, or
+/// there is no session any more.
+enum SyncOutcome { done, retryLater, stop }
 
 /// Keeps one account's library and its copy in the cloud the same. Nothing is
 /// shown: what cannot be done now is tried again later.
@@ -33,7 +38,12 @@ class LibrarySync {
 
   /// How long after the last change it is uploaded: at once for the user, and
   /// long enough to send together what one tap writes.
-  static const settle = Duration(seconds: 1);
+  static const settle = Duration(seconds: 2);
+
+  /// How long a pass holds the library after its last page, and how soon the
+  /// app looks again while another holds it.
+  static const lockTime = Duration(minutes: 2);
+  static const lockRetry = Duration(seconds: 5);
   static const firstPause = Duration(minutes: 1);
   static const longestPause = Duration(minutes: 15);
 
@@ -48,6 +58,13 @@ class LibrarySync {
   final Future<void> Function() onSessionExpired;
   final DateTime Function() _now;
   final Timer Function(Duration, void Function()) _timer;
+
+  /// Who holds the lock: the app and the background task share the database.
+  final String _lockId = List.generate(4, (_) => Random.secure().nextInt(1 << 32)).join('-');
+
+  /// Running for [runOnce]: WorkManager does the waiting, not this.
+  bool _once = false;
+  bool _expired = false;
 
   late final StreamSubscription<int> _changes;
   final _settingsApplied = StreamController<void>.broadcast();
@@ -99,6 +116,20 @@ class LibrarySync {
     return _ok;
   }
 
+  /// One pass for the background task.
+  Future<SyncOutcome> runOnce() async {
+    _once = true;
+    await _run();
+    if (_expired) return SyncOutcome.stop;
+    if (!_ok) return SyncOutcome.retryLater;
+    return await hasUnsent() ? SyncOutcome.retryLater : SyncOutcome.done;
+  }
+
+  /// The background task may have changed the account's settings.
+  void settingsReloaded() {
+    if (!_disposed) _settingsApplied.add(null);
+  }
+
   /// Whether something is still only on this phone.
   Future<bool> hasUnsent() async =>
       (await repository.db.query('sync_outbox', limit: 1)).isNotEmpty;
@@ -124,7 +155,13 @@ class LibrarySync {
   Future<void> _pass() async {
     _retry?.cancel();
     _ok = false;
+    var locked = false;
     try {
+      locked = await _lock();
+      if (!locked) {
+        if (!_once) _retry = _timer(lockRetry, _run);
+        return;
+      }
       // Items that do not fit stay noted and are not tried again in this pass.
       final tooLarge = <(String, String)>{};
       var more = true;
@@ -136,6 +173,7 @@ class LibrarySync {
         if (_disposed) return;
         await _store(page, batch);
         if (_disposed) return;
+        await _lock();
         final left = await repository.db.query('sync_outbox');
         more = page.more ||
             left.any((r) => !tooLarge.contains((r['kind'], r['uuid'])));
@@ -144,6 +182,9 @@ class LibrarySync {
       _pause = null;
       _pausedUntil = null;
     } on SessionExpired {
+      _expired = true;
+      await _unlock();
+      locked = false;
       dispose();
       await onSessionExpired();
     } catch (e) {
@@ -152,7 +193,28 @@ class LibrarySync {
       final pause = _pause == null ? firstPause : _pause! * 2;
       _pause = pause > longestPause ? longestPause : pause;
       _pausedUntil = _now().add(_pause!);
-      _retry = _timer(_pause!, _run);
+      if (!_once) _retry = _timer(_pause!, _run);
+    } finally {
+      if (locked) await _unlock();
+    }
+  }
+
+  /// Takes the library for this pass, or keeps it. False while another has it.
+  Future<bool> _lock() => repository.db.transaction((txn) async {
+        final now = _now().millisecondsSinceEpoch;
+        final held = (await readMeta(txn, 'lock'))?.split('|');
+        if (held != null && held.first != _lockId && int.parse(held.last) > now) return false;
+        await writeMeta(txn, 'lock', '$_lockId|${now + lockTime.inMilliseconds}');
+        return true;
+      }, exclusive: true);
+
+  Future<void> _unlock() async {
+    try {
+      await repository.db.delete('sync_meta',
+          where: "key = 'lock' AND value LIKE ?", whereArgs: ['$_lockId|%']);
+    } catch (e) {
+      // The library closed meanwhile: the lock runs out by itself.
+      debugPrint('Sync lock not removed: $e');
     }
   }
 
