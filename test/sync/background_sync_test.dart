@@ -142,7 +142,8 @@ void main() {
         inside--;
       };
       final a = engine(first).runOnce();
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      // The first pass holds the lock once it is talking to the server.
+      await waitUntil(() => inside == 1);
       expect(await engine(second).runOnce(), SyncOutcome.retryLater);
       held.complete();
       expect(await a, SyncOutcome.done);
