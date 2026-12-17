@@ -284,6 +284,12 @@ List<String> formatsSummary(List<CoffeePackage> packages) {
   ];
 }
 
+/// Keeps each number with its unit, and each dot with what is before it, when
+/// a long line wraps.
+String _unbroken(String text) => text
+    .replaceAllMapped(RegExp(r'(\d) (k?g)\b'), (m) => '${m[1]}\u00a0${m[2]}')
+    .replaceAll(' ·', '\u00a0·');
+
 /// A card with the formats and the roaster's website; nothing at all when
 /// there is neither.
 class CoffeeDetailsSection extends StatelessWidget {
@@ -308,7 +314,7 @@ class CoffeeDetailsSection extends StatelessWidget {
               icon: Icons.scale_outlined,
               label: 'Formats',
               value: Text(
-                formatsSummary(c.packages).join('\n'),
+                _unbroken(formatsSummary(c.packages).join('\n')),
                 textAlign: TextAlign.end,
                 style: theme.textTheme.bodyLarge
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
