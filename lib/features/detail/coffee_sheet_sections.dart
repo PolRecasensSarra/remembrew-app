@@ -313,8 +313,8 @@ class CoffeeDetailsSection extends StatelessWidget {
   }
 }
 
-/// The formats: their weights below the label, across the card, each form
-/// under its own name when there is more than one.
+/// The formats: with one form whose weights fit, on the right of their label;
+/// else below it, across the card, each form under its own name.
 class _FormatsRow extends StatelessWidget {
   const _FormatsRow({super.key, required this.packages});
   final List<CoffeePackage> packages;
@@ -325,6 +325,36 @@ class _FormatsRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     final style = theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant);
     final groups = _formatGroups(packages);
+    if (groups.length > 1) return _below(context, groups, style);
+    final (form, weights) = groups.single;
+    final value = weights.isEmpty ? form.label : _unbroken(weights);
+    return LayoutBuilder(builder: (context, box) {
+      double widthOf(String text, TextStyle? style) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        return width;
+      }
+
+      // What the row takes besides the value: padding, icon, label and gaps.
+      final room = box.maxWidth -
+          (16 + 32 + 14 + widthOf('Formats', theme.textTheme.bodyLarge) + 16 + 16);
+      if (widthOf(value, style) > room) return _below(context, groups, style);
+      return _InfoRow(
+        icon: Icons.scale_outlined,
+        label: 'Formats',
+        value: Text(value, textAlign: TextAlign.end, style: style),
+      );
+    });
+  }
+
+  Widget _below(BuildContext context, List<(CoffeeForm, String)> groups, TextStyle? style) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

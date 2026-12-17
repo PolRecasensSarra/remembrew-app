@@ -26,14 +26,20 @@ void main() {
   Finder text(String t) => find.text(t.replaceAll(' g', '\u00a0g').replaceAll(' kg', '\u00a0kg')
       .replaceAll(' ·', '\u00a0·'));
 
-  testWidgets('one form: only the weights, below the label', (tester) async {
-    await pump(tester, [bean(250), bean(250), bean(1000), bean(null)]);
-    expect(text('250 g · 1 kg'), findsOneWidget);
+  testWidgets('one form that fits: only the weights, on the right of the label', (tester) async {
+    await pump(tester, [bean(250), bean(250), bean(null)]);
+    expect(text('250 g'), findsOneWidget);
     expect(find.text('Whole bean'), findsNothing);
-    expect(tester.getTopLeft(text('250 g · 1 kg')).dy,
+    expect(tester.getTopLeft(text('250 g')).dx,
+        greaterThan(tester.getTopRight(find.text('Formats')).dx));
+  });
+
+  testWidgets('one form that does not fit: below the label', (tester) async {
+    await pump(tester, [for (final g in [100, 200, 250, 340, 500, 1000, 2000]) bean(g)]);
+    final weights = text('100 g · 200 g · 250 g · 340 g · 500 g · 1 kg · 2 kg');
+    expect(tester.getTopLeft(weights).dy,
         greaterThan(tester.getBottomLeft(find.text('Formats')).dy));
-    expect(tester.getTopLeft(text('250 g · 1 kg')).dx,
-        tester.getTopLeft(find.text('Formats')).dx);
+    expect(tester.getTopLeft(weights).dx, tester.getTopLeft(find.text('Formats')).dx);
   });
 
   testWidgets('one form without weights: the form', (tester) async {
