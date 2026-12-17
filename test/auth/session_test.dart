@@ -592,6 +592,21 @@ void main() {
       cloud.fail = null;
     });
 
+    testWidgets('opening the recent apps is enough to schedule it', (tester) async {
+      final cloud = FakeLibraryServer();
+      final app = await _start(tester, cloud: cloud);
+      app.auth.addUser('ana@example.com', _password);
+      await app.signIn('ana@example.com');
+      cloud.fail = () => null;
+      app.background.calls.clear();
+      await app.addCoffee('Unsent');
+      // Swiped away from there, the app never hears of being paused.
+      await lifecycle(app, AppLifecycleState.inactive);
+      expect(app.background.calls, ['schedule ${(app.session.state as SignedIn).account.uid}']);
+      await lifecycle(app, AppLifecycleState.resumed);
+      cloud.fail = null;
+    });
+
     testWidgets('signing out cancels the scheduled upload', (tester) async {
       final app = await _start(tester, cloud: FakeLibraryServer());
       app.auth.addUser('ana@example.com', _password);

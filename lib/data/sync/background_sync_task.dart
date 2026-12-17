@@ -48,8 +48,18 @@ Future<bool> _run(Map<String, dynamic>? inputData) async {
         ApiClient(Uri.parse(env.apiBase), http.Client(), FirebaseTokenSource()));
     return runBackgroundSync(
       inputData,
-      // Auth takes a moment to read the session from disk.
-      signedInUid: () async => (await FirebaseAuth.instance.authStateChanges().first)?.uid,
+      // Auth takes a moment to read the session from disk, and may say
+      // "nobody" before it has.
+      signedInUid: () async {
+        final first = await FirebaseAuth.instance.authStateChanges().first;
+        debugPrint('Background sync: first auth answer has a user: ${first != null}');
+        if (first != null) return first.uid;
+        final user = await FirebaseAuth.instance
+            .authStateChanges()
+            .firstWhere((user) => user != null)
+            .timeout(const Duration(seconds: 10), onTimeout: () => null);
+        return user?.uid;
+      },
       open: (uid) => files.open(uid, singleInstance: false),
       engine: (repository, uid) => LibrarySync(
         repository: repository,
@@ -79,11 +89,19 @@ Future<bool> runBackgroundSync(
   try {
     final uid = inputData?['uid'];
     // Signed out, or another account: not this task's library any more.
-    if (uid is! String || await signedInUid() != uid) return true;
+    if (uid is! String || await signedInUid() != uid) {
+      debugPrint('Background sync: not this account any more');
+      return true;
+    }
     repository = CoffeeRepository(await open(uid));
-    if ((await repository.db.query('sync_outbox', limit: 1)).isEmpty) return true;
+    if ((await repository.db.query('sync_outbox', limit: 1)).isEmpty) {
+      debugPrint('Background sync: nothing to upload');
+      return true;
+    }
     sync = engine(repository, uid);
-    return await sync.runOnce().timeout(limit) != SyncOutcome.retryLater;
+    final outcome = await sync.runOnce().timeout(limit);
+    debugPrint('Background sync: ${outcome.name}');
+    return outcome != SyncOutcome.retryLater;
   } catch (e) {
     debugPrint('Background sync failed: $e');
     return false;

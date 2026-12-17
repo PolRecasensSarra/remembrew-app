@@ -90,6 +90,8 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
   bool _restoring = false;
   bool _verified = false;
 
+  AppLifecycleState _lifecycle = AppLifecycleState.resumed;
+
   @override
   void initState() {
     super.initState();
@@ -123,7 +125,14 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) unawaited(_paused());
+    final previous = _lifecycle;
+    _lifecycle = state;
+    // Losing the focus, not only `paused`: swiped away from the recent apps,
+    // Android kills the app before it hears of being paused.
+    if (state == AppLifecycleState.inactive && previous == AppLifecycleState.resumed) {
+      unawaited(_leaving());
+    }
+    if (state == AppLifecycleState.paused) unawaited(_sync?.request(SyncTrigger.paused));
     if (state != AppLifecycleState.resumed) return;
     _session.refresh();
     if (_session.state is SignedIn) unawaited(widget.catalog?.syncIfStale());
@@ -131,17 +140,16 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     unawaited(_resumed());
   }
 
-  Future<void> _paused() async {
+  /// Leaves the upload to Android, in case the app does not live to do it.
+  Future<void> _leaving() async {
     final sync = _sync;
     final uid = _uid;
     if (sync == null || uid == null) return;
-    // Scheduled before uploading: Android may kill the app in the middle.
     try {
       if (await sync.hasUnsent()) await widget.backgroundSync.schedule(uid);
     } catch (e) {
       debugPrint('Background sync not scheduled: $e');
     }
-    if (sync == _sync) await sync.request(SyncTrigger.paused);
   }
 
   Future<void> _resumed() async {
