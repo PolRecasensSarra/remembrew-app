@@ -37,7 +37,17 @@ class Server {
   final requests = <({Map<String, Object?> coffee, bool photo, String token})>[];
   Future<http.Response> Function(int call)? answer;
 
+  /// The changes proposed, and what answers them (201 by default).
+  final changes = <({String id, Map<String, Object?> changes})>[];
+  Future<http.Response> Function()? changeAnswer;
+
   Future<http.Response> handle(http.Request request) async {
+    final path = request.url.pathSegments;
+    if (path.last == 'suggestions') {
+      final body = jsonDecode(request.body) as Map<String, Object?>;
+      changes.add((id: path[path.length - 2], changes: body['changes'] as Map<String, Object?>));
+      return await changeAnswer?.call() ?? http.Response('{"id":"s"}', 201);
+    }
     final body = utf8.decode(request.bodyBytes, allowMalformed: true);
     final json = RegExp(r'\{"id".*\}').firstMatch(body)![0]!;
     requests.add((
@@ -402,5 +412,123 @@ void main() {
     await waiting(name: 'Mine');
     await send();
     expect([for (final r in server.requests) r.coffee['name']], ['Mine']);
+  });
+
+  group('changes to a coffee of the catalog', () {
+    /// A coffee linked to the catalog and as it was read.
+    Future<int> linked({CatalogStatus status = CatalogStatus.verified}) async {
+      final id = newUuidV7();
+      await publish([
+        coffeeJson(id, roaster: roasterId, extra: {'description': 'Sweet'}),
+      ]);
+      final entry = (await catalog.coffee(id))!;
+      final c = entry.toCoffee()..catalogStatus = status;
+      return repo.saveCoffee(c);
+    }
+
+    Future<void> edit(int id, void Function(Coffee c) change) async {
+      final c = await coffee(id);
+      change(c);
+      await repo.saveCoffee(c);
+    }
+
+    test('an untouched coffee sends nothing', () async {
+      await linked();
+      await send();
+      expect(server.changes, isEmpty);
+    });
+
+    test('only what was touched goes, once', () async {
+      final id = await linked();
+      await edit(id, (c) => c
+        ..description = 'Bright'
+        ..isFavorite = true
+        ..roaster = 'Other');
+      await send();
+      await send(UploadTrigger.resumed);
+      final sent = server.changes.single;
+      expect(sent.id, (await coffee(id)).catalogId);
+      expect(sent.changes, {'description': 'Bright'});
+    });
+
+    test('a new edit replaces the change and going back takes it away', () async {
+      final id = await linked();
+      await edit(id, (c) => c.description = 'Bright');
+      await send();
+      now = now.add(UploadQueue.spacing);
+      await edit(id, (c) => c.edition = 'Lot 2');
+      await send();
+      expect(server.changes.last.changes, {'description': 'Bright', 'edition': 'Lot 2'});
+      now = now.add(UploadQueue.spacing);
+      await edit(id, (c) => c
+        ..description = 'Sweet'
+        ..edition = null);
+      await send();
+      expect(server.changes.last.changes, isEmpty);
+      await send();
+      expect(server.changes, hasLength(3));
+    });
+
+    test('what the admin applied is not proposed again', () async {
+      final id = await linked();
+      await edit(id, (c) => c
+        ..description = 'Bright'
+        ..edition = 'Lot 2');
+      await send();
+      // The catalog takes the description only.
+      await edit(id, (c) {
+        final snapshot = jsonDecode(c.catalogSnapshot!) as Map<String, Object?>;
+        c.catalogSnapshot = jsonEncode(snapshot..['description'] = 'Bright');
+      });
+      await send();
+      expect(server.changes, hasLength(1));
+    });
+
+    test('going back on your own unreviewed coffee says the value', () async {
+      final id = await linked(status: CatalogStatus.unverified);
+      await edit(id, (c) => c.description = 'Bright');
+      await send();
+      now = now.add(UploadQueue.spacing);
+      await edit(id, (c) => c.description = 'Sweet');
+      await send();
+      expect(server.changes.last.changes, {'description': 'Sweet'});
+      await send();
+      expect(server.changes, hasLength(2));
+    });
+
+    test('a failure is tried again after the pause', () async {
+      final id = await linked();
+      await edit(id, (c) => c.description = 'Bright');
+      server.changeAnswer = () async => Server.error(429, 'rateLimited');
+      await send();
+      server.changeAnswer = null;
+      now = now.add(UploadQueue.pause);
+      await send(UploadTrigger.resumed);
+      expect(server.changes, hasLength(2));
+    });
+
+    test('refused changes wait for another version', () async {
+      final id = await linked();
+      await edit(id, (c) => c.description = 'Bright');
+      server.changeAnswer = () async => Server.error(400, 'invalid');
+      await send();
+      await send(UploadTrigger.resumed);
+      expect(server.changes, hasLength(1));
+      server.changeAnswer = null;
+      queue.dispose();
+      queue = newQueue(version: '2');
+      await send(UploadTrigger.opened);
+      expect(server.changes, hasLength(2));
+    });
+
+    test('a personal coffee and one being edited send nothing', () async {
+      final personal = await linked(status: CatalogStatus.personal);
+      await edit(personal, (c) => c.description = 'Bright');
+      final open = await linked();
+      await edit(open, (c) => c.description = 'Bright');
+      editing.add(open);
+      await send();
+      expect(server.changes, isEmpty);
+    });
   });
 }

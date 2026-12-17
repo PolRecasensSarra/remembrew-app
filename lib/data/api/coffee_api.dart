@@ -51,4 +51,21 @@ class CoffeeApi {
       mergedInto: mergedInto is String ? mergedInto : null,
     );
   }
+
+  /// Proposes [changes] to the coffee [catalogId]; `{}` takes back what was
+  /// proposed. True when there is something new to review. Throws an
+  /// [ApiException].
+  Future<bool> suggest(
+    String catalogId,
+    Map<String, Object?> changes, {
+    bool freshIdToken = false,
+  }) async {
+    final response = await client.send(
+      'POST',
+      '/v1/coffees/${Uri.encodeComponent(catalogId)}/suggestions',
+      body: {'changes': changes},
+      freshIdToken: freshIdToken,
+    );
+    return response.status == 201;
+  }
 }

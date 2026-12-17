@@ -340,8 +340,9 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     }
 
     // Every new coffee goes to the Coffee DB, unless it is one of its own.
-    final uploads = _isNew ? ref.read(uploadQueueProvider) : null;
-    if (uploads != null && c.catalogId == null) {
+    // Changes to a coffee of the catalog are sent too.
+    final uploads = ref.read(uploadQueueProvider);
+    if (_isNew && uploads != null && c.catalogId == null) {
       c
         ..catalogId = newUuidV7()
         ..catalogStatus = CatalogStatus.waitingUpload;

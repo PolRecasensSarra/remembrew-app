@@ -21,7 +21,8 @@ import 'photo_encoder.dart';
 enum UploadTrigger { opened, resumed, network, saved, edited }
 
 /// Sends the coffees of one library that are `waitingUpload` to the Coffee DB,
-/// oldest first and one at a time. Nothing is shown: what cannot be sent now
+/// oldest first and one at a time, and then what the user changed of the
+/// coffees that are already there. Nothing is shown: what cannot be sent now
 /// is tried again later.
 ///
 /// The queue is the library itself, so only the open account's coffees go.
@@ -47,6 +48,9 @@ class UploadQueue {
   /// coffees the server refused (by coffee uuid).
   static const dismissedSetting = 'uploadDismissed';
   static const invalidSetting = 'uploadInvalid';
+
+  /// Account settings: the last changes sent of each coffee (by coffee uuid).
+  static const suggestedSetting = 'uploadSuggested';
 
   /// What the server asks between two submissions.
   static const spacing = Duration(seconds: 30);
@@ -158,6 +162,114 @@ class UploadQueue {
       }
       if (!await _send(coffee)) return;
     }
+    await _passChanges();
+  }
+
+  Future<void> _passChanges() async {
+    final linked = await repository.coffeesWhere(
+      repository.db,
+      'catalog_status IN (?, ?) AND catalog_id IS NOT NULL',
+      [CatalogStatus.verified.name, CatalogStatus.unverified.name],
+    )
+      ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+    for (final listed in linked) {
+      if (_disposed || !emailVerified()) return;
+      if (editing.contains(listed.id!) || _changesToSend(listed) == null) continue;
+      final last = _lastSent;
+      if (last != null) {
+        final wait = last.add(spacing).difference(_now());
+        if (wait > Duration.zero) await _sleep(wait);
+      }
+      if (_disposed) return;
+      // It may have been edited or deleted meanwhile.
+      final coffee = await repository.getCoffee(listed.id!);
+      if (coffee == null || editing.contains(coffee.id!)) continue;
+      final changes = _changesToSend(coffee);
+      if (changes == null) continue;
+      if (!await _sendChanges(coffee, changes)) return;
+    }
+  }
+
+  /// What to propose of [coffee], or null when the user has nothing new to say
+  /// since the last time.
+  Map<String, Object?>? _changesToSend(Coffee coffee) {
+    final status = coffee.catalogStatus;
+    final id = coffee.catalogId;
+    if (id == null ||
+        (status != CatalogStatus.verified && status != CatalogStatus.unverified)) {
+      return null;
+    }
+    final record = _read(suggestedSetting)[coffee.uuid];
+    final sent = record is Map && record['id'] == id ? record : null;
+    final before = sent?['changes'] is Map ? sent!['changes'] as Map : const {};
+    final changes = catalogChangesOf(coffee);
+    // Refused by the server: another version of the app may send it well.
+    final refused = sent?['refused'];
+    if (refused != null && refused != appVersion) return changes;
+
+    final mine = submissionOf(coffee);
+    String slice(Map<Object?, Object?> body, List<String> unit) =>
+        jsonEncode([for (final key in unit) body[key]]);
+    var news = false;
+    final reverted = <List<String>>[];
+    for (final unit in catalogChangeUnits) {
+      if (unit.any(changes.containsKey)) {
+        news |= slice(changes, unit) != slice(before, unit);
+      } else if (unit.any(before.containsKey) && slice(mine, unit) != slice(before, unit)) {
+        // The user went back on it. (One the catalog now has is still as sent.)
+        news = true;
+        reverted.add(unit);
+      }
+    }
+    if (!news) return null;
+    // The user's own coffee, not reviewed yet, has already taken what was sent:
+    // going back has to be said with the value.
+    if (status == CatalogStatus.unverified) {
+      for (final unit in reverted) {
+        if (!hasCatalogUnit(coffee, unit)) continue;
+        for (final key in unit) {
+          if (mine.containsKey(key)) changes[key] = mine[key];
+        }
+      }
+    }
+    return changes;
+  }
+
+  /// Sends [changes] of [coffee]; false to stop the pass.
+  Future<bool> _sendChanges(Coffee coffee, Map<String, Object?> changes) async {
+    final id = coffee.catalogId!;
+    Future<bool> attempt({bool fresh = false}) =>
+        api.suggest(id, changes, freshIdToken: fresh);
+    Future<void> remember([String? refused]) => changes.isEmpty
+        ? _forget(suggestedSetting, coffee.uuid)
+        : _put(suggestedSetting, coffee.uuid,
+            {'id': id, 'changes': changes, 'refused': ?refused});
+    try {
+      bool created;
+      try {
+        created = await attempt();
+      } on ApiForbidden {
+        // The email may have been verified after the token was made.
+        created = await attempt(fresh: true);
+      }
+      // Only a change taken counts for the server's limit.
+      if (created) _lastSent = _now();
+      await remember();
+    } on ApiForbidden {
+      _forbidden = true;
+      return false;
+    } on ApiInvalid catch (e) {
+      debugPrint('Changes refused: $e');
+      await remember(appVersion);
+    } on ApiNotFound {
+      // Not in the catalog any more.
+      await remember();
+    } on ApiException catch (e) {
+      debugPrint('Changes not sent: $e');
+      _pausedUntil = _now().add(pause);
+      return false;
+    }
+    return true;
   }
 
   /// Refused by the server, and this version of the app would send the same.
