@@ -66,10 +66,12 @@ const _ean = '8412345678905';
 void main() {
   late _FakeCamera camera;
   Coffee? added;
+  String? opened;
 
   setUp(() {
     MobileScannerPlatform.instance = camera = _FakeCamera();
     added = null;
+    opened = null;
   });
 
   Future<void> settle(WidgetTester tester) async {
@@ -85,6 +87,8 @@ void main() {
     WidgetTester tester, {
     List<Object?> coffees = const [],
     Map<String, Object?> answer = const {'exists': false},
+    Coffee? owned,
+    bool wished = false,
   }) async {
     final (repo, sync) = (await tester.runAsync(() async {
       sqfliteFfiInit();
@@ -95,6 +99,10 @@ void main() {
       final server = FakeContent()..publish(1, coffees);
       final sync = CatalogSync(database: db, content: server.client);
       if (coffees.isNotEmpty) await sync.sync();
+      if (owned != null) {
+        final id = await repo.saveCoffee(owned);
+        if (wished) await repo.addToWishlist(id);
+      }
       return (repo, sync);
     }))!;
     addTearDown(() async {
@@ -118,7 +126,10 @@ void main() {
         ),
         GoRoute(
           path: '/coffee/:id',
-          builder: (_, _) => const Scaffold(body: Text('library')),
+          builder: (_, state) {
+            opened = state.uri.toString();
+            return const Scaffold(body: Text('library'));
+          },
         ),
         GoRoute(
           path: '/add',
@@ -202,4 +213,43 @@ void main() {
     await settle(tester);
     expect(added!.catalogId, 'b');
   });
+
+  for (final wished in [false, true]) {
+    final state = wished ? 'On your Wishlist' : 'In your library';
+    final buy = wished ? 'I bought it' : 'Log purchase';
+
+    testWidgets('$state: the card opens it or logs a bag', (tester) async {
+      for (final (button, query) in [('Open', ''), (buy, '?purchase=1')]) {
+        await pumpScanner(
+          tester,
+          owned: Coffee(name: 'Perú', roaster: 'Incapto', packages: [CoffeePackage(barcode: _ean)]),
+          wished: wished,
+        );
+        await type(tester, _ean);
+        expect(find.text(state), findsOneWidget);
+        expect(find.text('Perú'), findsOneWidget);
+        expect(find.text('Incapto'), findsOneWidget);
+        await tester.tap(find.text(button));
+        await settle(tester);
+        expect(opened, '/coffee/1$query');
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('$state: closing the card scans again', (tester) async {
+      await pumpScanner(
+        tester,
+        owned: Coffee(name: 'Perú', packages: [CoffeePackage(barcode: _ean)]),
+        wished: wished,
+      );
+      await type(tester, _ean);
+      expect(find.text('Unknown roaster'), findsNothing);
+      final starts = camera.starts;
+      await tester.tap(find.byTooltip('Close'));
+      await settle(tester);
+      expect(find.text(state), findsNothing);
+      expect(find.text('Point the camera at the barcode on the bag'), findsOneWidget);
+      expect(camera.starts, starts + 1);
+    });
+  }
 }
