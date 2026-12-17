@@ -440,7 +440,12 @@ void main() {
       expect(find.text('Information', skipOffstage: false), findsNothing);
       expect(find.text('INFORMATION', skipOffstage: false), findsOneWidget);
       expect(find.text('Formats'), findsOneWidget);
-      expect(find.text('Whole bean\u00a0· 250\u00a0g\nGround\u00a0· 1\u00a0kg'), findsOneWidget);
+      // The test font is wide: the formats go below their label.
+      final formats = find.byKey(const ValueKey('details-formats'));
+      for (final text in ['Whole bean', '250\u00a0g', 'Ground', '1\u00a0kg']) {
+        expect(find.descendant(of: formats, matching: find.text(text)), findsOneWidget,
+            reason: text);
+      }
       expect(find.text('hola.coffee'), findsOneWidget);
       expect(find.text('Source', skipOffstage: false), findsNothing);
       expect(find.textContaining('8412345678901', skipOffstage: false), findsNothing);

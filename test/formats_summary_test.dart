@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/models.dart';
@@ -17,7 +18,7 @@ void main() {
 
   test('two forms: one line each, in the order they appear', () {
     expect(formatsSummary([bean(250), ground(250), bean(1000)]),
-        ['Whole bean · 250 g, 1 kg', 'Ground · 250 g']);
+        ['Whole bean · 250 g · 1 kg', 'Ground · 250 g']);
     expect(formatsSummary([ground(null), bean(250)]), ['Ground', 'Whole bean · 250 g']);
   });
 
@@ -27,6 +28,27 @@ void main() {
     ));
     expect(find.byType(Card), findsNothing);
     expect(find.text('INFORMATION'), findsNothing);
+  });
+
+  testWidgets('formats that do not fit go below their label, under each form', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const weights = [100, 200, 250, 340, 500, 1000, 2000, 3000];
+    final coffee = Coffee(name: 'Many', packages: [
+      for (final g in weights) bean(g),
+      for (final g in weights) ground(g),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(home: Scaffold(body: CoffeeDetailsSection(coffee: coffee))),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Whole bean'), findsOneWidget);
+    expect(find.text('Ground'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Whole bean')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Formats')).dy));
+    expect(tester.getTopLeft(find.text('Whole bean')).dx,
+        tester.getTopLeft(find.text('Formats')).dx);
   });
 
   test('repeated weights are said once', () {

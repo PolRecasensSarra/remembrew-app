@@ -264,23 +264,31 @@ class _RoasterDescriptionState extends State<RoasterDescription> {
   }
 }
 
-/// The formats as short lines: only the weights when there is one form, else
-/// one line per form. Repeated weights are said once.
-List<String> formatsSummary(List<CoffeePackage> packages) {
+/// The weights of each form, in the order the forms appear. Repeated weights
+/// are said once; empty when none is known.
+List<(CoffeeForm, String)> _formatGroups(List<CoffeePackage> packages) {
   final forms = <CoffeeForm, Set<int>>{};
   for (final p in packages) {
     final weights = forms.putIfAbsent(p.form, () => <int>{});
     if (p.weightG case final w?) weights.add(w);
   }
-  if (forms.length == 1) {
-    final weights = forms.values.single;
-    return [
-      weights.isEmpty ? forms.keys.single.label : weights.map(formatWeight).join(' · '),
-    ];
-  }
   return [
     for (final MapEntry(key: form, value: weights) in forms.entries)
-      weights.isEmpty ? form.label : '${form.label} · ${weights.map(formatWeight).join(', ')}',
+      (form, weights.map(formatWeight).join(' · ')),
+  ];
+}
+
+/// The formats as short lines: only the weights when there is one form, else
+/// one line per form.
+List<String> formatsSummary(List<CoffeePackage> packages) {
+  final groups = _formatGroups(packages);
+  if (groups.length == 1) {
+    final (form, weights) = groups.single;
+    return [weights.isEmpty ? form.label : weights];
+  }
+  return [
+    for (final (form, weights) in groups)
+      weights.isEmpty ? form.label : '${form.label} · $weights',
   ];
 }
 
@@ -308,24 +316,103 @@ class CoffeeDetailsSection extends StatelessWidget {
         key: const ValueKey('details-card'),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (c.packages.isNotEmpty)
-            _InfoRow(
-              key: const ValueKey('details-formats'),
-              icon: Icons.scale_outlined,
-              label: 'Formats',
-              value: Text(
-                _unbroken(formatsSummary(c.packages).join('\n')),
-                textAlign: TextAlign.end,
-                style: theme.textTheme.bodyLarge
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ),
+          if (c.packages.isNotEmpty) _FormatsRow(packages: c.packages),
           if (c.packages.isNotEmpty && link != null)
             Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
           if (link != null) _WebsiteRow(link: link),
         ]),
       ),
     ]);
+  }
+}
+
+/// The formats: on the right of their label when every line fits there, else
+/// below it, across the card, each form under its own name.
+class _FormatsRow extends StatelessWidget {
+  const _FormatsRow({required this.packages});
+  final List<CoffeePackage> packages;
+
+  static const _key = ValueKey('details-formats');
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final style = theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant);
+    final lines = formatsSummary(packages).map(_unbroken).toList();
+    return LayoutBuilder(builder: (context, box) {
+      double widthOf(String text, TextStyle? style) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        return width;
+      }
+
+      // What the row takes besides the value: padding, icon, label and gaps.
+      final room = box.maxWidth -
+          (16 + 32 + 14 + widthOf('Formats', theme.textTheme.bodyLarge) + 16 + 16);
+      if (lines.every((line) => widthOf(line, style) <= room)) {
+        return _InfoRow(
+          key: _key,
+          icon: Icons.scale_outlined,
+          label: 'Formats',
+          value: Text(lines.join('\n'), textAlign: TextAlign.end, style: style),
+        );
+      }
+      final groups = _formatGroups(packages);
+      return Padding(
+        key: _key,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const _InfoIcon(Icons.scale_outlined),
+            const SizedBox(width: 14),
+            Text('Formats',
+                style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface)),
+          ]),
+          // Under the label, past the icon.
+          Padding(
+            padding: const EdgeInsets.only(left: 46),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final (form, weights) in groups) ...[
+                const SizedBox(height: 8),
+                if (groups.length > 1)
+                  Text(form.label,
+                      style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline)),
+                if (weights.isNotEmpty)
+                  Text(_unbroken(weights), style: style)
+                else if (groups.length == 1)
+                  Text(form.label, style: style),
+              ],
+            ]),
+          ),
+        ]),
+      );
+    });
+  }
+}
+
+/// The icon of a row of the information card, in a square.
+class _InfoIcon extends StatelessWidget {
+  const _InfoIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Icon(icon, size: 19, color: scheme.onSecondaryContainer),
+    );
   }
 }
 
@@ -346,15 +433,7 @@ class _InfoRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         child: Row(children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: scheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, size: 19, color: scheme.onSecondaryContainer),
-          ),
+          _InfoIcon(icon),
           const SizedBox(width: 14),
           Text(label, style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface)),
           const SizedBox(width: 16),
