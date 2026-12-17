@@ -264,8 +264,28 @@ class _RoasterDescriptionState extends State<RoasterDescription> {
   }
 }
 
-/// Formats, source and the coffee's page on the roaster's website; nothing
-/// at all when there is none of the three.
+/// The weights of each form, in the order the forms appear. Repeated weights
+/// are said once; empty when none is known.
+List<(CoffeeForm, String)> _formatGroups(List<CoffeePackage> packages) {
+  final forms = <CoffeeForm, Set<int>>{};
+  for (final p in packages) {
+    final weights = forms.putIfAbsent(p.form, () => <int>{});
+    if (p.weightG case final w?) weights.add(w);
+  }
+  return [
+    for (final MapEntry(key: form, value: weights) in forms.entries)
+      (form, weights.map(formatWeight).join(' · ')),
+  ];
+}
+
+/// Keeps each number with its unit, and each dot with what is before it, when
+/// a long line wraps.
+String _unbroken(String text) => text
+    .replaceAllMapped(RegExp(r'(\d) (k?g)\b'), (m) => '${m[1]}\u00a0${m[2]}')
+    .replaceAll(' ·', '\u00a0·');
+
+/// A card with the formats and the roaster's website; nothing at all when
+/// there is neither.
 class CoffeeDetailsSection extends StatelessWidget {
   const CoffeeDetailsSection({super.key, required this.coffee});
   final Coffee coffee;
@@ -274,43 +294,156 @@ class CoffeeDetailsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = coffee;
     final link = parseProductLink(c.productUrl);
-    if (c.packages.isEmpty && c.sourceUrl == null && link == null) {
-      return const SizedBox.shrink();
-    }
+    if (c.packages.isEmpty && link == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionLabel('Details'),
-      // One line per format.
-      for (final (i, p) in c.packages.indexed)
-        ListTile(
-          key: ValueKey('details-format-$i'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(p.label),
-          subtitle: Text((p.barcode ?? '').isEmpty ? 'Format' : 'Format · ${p.barcode}'),
-        ),
-      if (c.sourceUrl != null)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(c.sourceUrl!, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: const Text('Source'),
-        ),
-      if (link != null) _ProductPageTile(link: link),
+      const SectionLabel('Information'),
+      Card(
+        key: const ValueKey('details-card'),
+        clipBehavior: Clip.antiAlias,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (c.packages.isNotEmpty)
+            _FormatsRow(key: const ValueKey('details-formats'), packages: c.packages),
+          if (c.packages.isNotEmpty && link != null)
+            Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
+          if (link != null) _WebsiteRow(link: link),
+        ]),
+      ),
     ]);
   }
 }
 
+/// The formats: with one form whose weights fit, on the right of their label;
+/// else below it, across the card, each form under its own name.
+class _FormatsRow extends StatelessWidget {
+  const _FormatsRow({super.key, required this.packages});
+  final List<CoffeePackage> packages;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final style = theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant);
+    final groups = _formatGroups(packages);
+    if (groups.length > 1) return _below(context, groups, style);
+    final (form, weights) = groups.single;
+    final value = weights.isEmpty ? form.label : _unbroken(weights);
+    return LayoutBuilder(builder: (context, box) {
+      double widthOf(String text, TextStyle? style) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        return width;
+      }
+
+      // What the row takes besides the value: padding, icon, label and gaps.
+      final room = box.maxWidth -
+          (16 + 32 + 14 + widthOf('Formats', theme.textTheme.bodyLarge) + 16 + 16);
+      if (widthOf(value, style) > room) return _below(context, groups, style);
+      return _InfoRow(
+        icon: Icons.scale_outlined,
+        label: 'Formats',
+        value: Text(value, textAlign: TextAlign.end, style: style),
+      );
+    });
+  }
+
+  Widget _below(BuildContext context, List<(CoffeeForm, String)> groups, TextStyle? style) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const _InfoIcon(Icons.scale_outlined),
+          const SizedBox(width: 14),
+          Text('Formats',
+              style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface)),
+        ]),
+        // Under the label, past the icon.
+        Padding(
+          padding: const EdgeInsets.only(left: 46),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final (form, weights) in groups) ...[
+              const SizedBox(height: 8),
+              if (groups.length > 1)
+                Text(form.label,
+                    style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline)),
+              if (weights.isNotEmpty)
+                Text(_unbroken(weights), style: style)
+              else if (groups.length == 1)
+                Text(form.label, style: style),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The icon of a row of the information card, in a square.
+class _InfoIcon extends StatelessWidget {
+  const _InfoIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Icon(icon, size: 19, color: scheme.onSecondaryContainer),
+    );
+  }
+}
+
+/// One row of the information card: an icon in a square, what it is and, on
+/// the right, its value.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.label, required this.value});
+  final IconData icon;
+  final String label;
+  final Widget value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(children: [
+          _InfoIcon(icon),
+          const SizedBox(width: 14),
+          Text(label, style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface)),
+          const SizedBox(width: 16),
+          Expanded(child: value),
+        ]),
+      ),
+    );
+  }
+}
+
 /// The roaster's website; a tap opens the coffee's page in the browser.
-class _ProductPageTile extends ConsumerWidget {
-  const _ProductPageTile({required this.link});
+class _WebsiteRow extends ConsumerWidget {
+  const _WebsiteRow({required this.link});
   final Uri link;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ListTile(
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return InkWell(
       key: const ValueKey('details-product-page'),
-      contentPadding: EdgeInsets.zero,
-      title: Text(productLinkSite(link), maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: const Text('Product page'),
-      trailing: const Icon(Icons.open_in_new, size: 20),
       onTap: () async {
         var opened = false;
         try {
@@ -320,6 +453,23 @@ class _ProductPageTile extends ConsumerWidget {
         }
         if (!opened && context.mounted) showAppMessage(context, 'Could not open the page');
       },
+      child: _InfoRow(
+        icon: Icons.language,
+        label: 'Website',
+        value: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          Flexible(
+            child: Text(
+              productLinkSite(link),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyLarge
+                  ?.copyWith(color: primary, fontWeight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(Icons.arrow_outward, size: 18, color: primary),
+        ]),
+      ),
     );
   }
 }

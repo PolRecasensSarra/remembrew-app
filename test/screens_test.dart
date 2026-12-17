@@ -425,23 +425,30 @@ void main() {
       ]);
     });
 
-    testWidgets('the sheet shows one line per format in Details', (tester) async {
+    testWidgets('the sheet groups formats and website under Information', (tester) async {
       late int id;
       await _pumpApp(tester, seed: (r) async {
         id = await r.saveCoffee(Coffee(roaster: 'Nomad', name: 'Two bags', packages: [
           CoffeePackage(weightG: 250, barcode: '8412345678901'),
           CoffeePackage(form: CoffeeForm.ground, weightG: 1000),
-        ]));
+        ], productUrl: 'https://www.hola.coffee/kenya'));
       });
       appRouter.go('/coffee/$id');
       await _settle(tester);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-format-1')), 200,
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-product-page')), 200,
           scrollable: find.byType(Scrollable).first);
-      expect(find.text('Whole bean · 250 g'), findsOneWidget);
-      expect(find.text('Format · 8412345678901'), findsOneWidget);
-      expect(find.text('Ground · 1 kg'), findsOneWidget);
-      expect(find.text('Format'), findsOneWidget);
-      expect(find.text('Barcode'), findsNothing);
+      expect(find.text('Information', skipOffstage: false), findsNothing);
+      expect(find.text('INFORMATION', skipOffstage: false), findsOneWidget);
+      expect(find.text('Formats'), findsOneWidget);
+      // The test font is wide: the formats go below their label.
+      final formats = find.byKey(const ValueKey('details-formats'));
+      for (final text in ['Whole bean', '250\u00a0g', 'Ground', '1\u00a0kg']) {
+        expect(find.descendant(of: formats, matching: find.text(text)), findsOneWidget,
+            reason: text);
+      }
+      expect(find.text('hola.coffee'), findsOneWidget);
+      expect(find.text('Source', skipOffstage: false), findsNothing);
+      expect(find.textContaining('8412345678901', skipOffstage: false), findsNothing);
     });
 
     testWidgets('limited edition and discontinued: off by default, saved when on',
@@ -469,7 +476,7 @@ void main() {
       expect(saved.discontinued, isFalse);
     });
 
-    testWidgets('Limited edition and Discontinued are chips, not Details lines',
+    testWidgets('Limited edition and Discontinued are chips, not rows of Information',
         (tester) async {
       late int both;
       await _pumpApp(tester, seed: (r) async {
@@ -480,13 +487,10 @@ void main() {
       await _settle(tester);
       expect(find.text('Limited edition'), findsOneWidget);
       expect(find.text('Discontinued'), findsOneWidget);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-format-0')), 200,
-          scrollable: find.byType(Scrollable).first);
-      expect(find.byKey(const ValueKey('details-availability')), findsNothing);
-      expect(find.byKey(const ValueKey('details-type')), findsNothing);
-      // Details lines carry no icons.
-      expect(find.descendant(of: find.byKey(const ValueKey('details-format-0')),
-          matching: find.byType(Icon)), findsNothing);
+      final card = find.byKey(const ValueKey('details-card'));
+      await tester.scrollUntilVisible(card, 200, scrollable: find.byType(Scrollable).first);
+      expect(find.descendant(of: card, matching: find.textContaining('Limited')), findsNothing);
+      expect(find.descendant(of: card, matching: find.textContaining('Discontinued')), findsNothing);
     });
 
     testWidgets('description: written in its own last section and saved', (tester) async {
@@ -576,7 +580,7 @@ void main() {
           'https://nomadcoffee.es/kiambu');
     });
 
-    testWidgets('Details ends with the product page, which opens the browser', (tester) async {
+    testWidgets('the website row of Information opens the whole link', (tester) async {
       late int plain;
       late int linked;
       final opened = <Uri>[];
@@ -591,9 +595,7 @@ void main() {
       });
       appRouter.go('/coffee/$plain');
       await _settle(tester);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('details-format-0')), 200,
-          scrollable: find.byType(Scrollable).first);
-      expect(find.text('Product page', skipOffstage: false), findsNothing);
+      expect(find.byKey(const ValueKey('details-product-page'), skipOffstage: false), findsNothing);
 
       appRouter.go('/coffee/$linked');
       await _settle(tester);
@@ -1211,13 +1213,13 @@ void main() {
       for (final chip in ['100% Arabica', 'Decaf', 'Would buy again']) {
         expect(find.text(chip), findsOneWidget, reason: chip);
       }
-      // The score says the grade; the form is told on its format line.
+      // The score says the grade; the form is told on its formats row.
       expect(find.text('SCA 88.25'), findsOneWidget);
       expect(find.widgetWithText(CoffeeTag, 'Specialty'), findsNothing);
       expect(find.text('Single origin'), findsNothing);
       expect(find.text('Specialty · Single origin'), findsNothing);
       expect(find.text('Whole bean'), findsOneWidget);
-      expect(find.text('Format'), findsOneWidget);
+      expect(find.text('Formats'), findsOneWidget);
       expect(find.text('Blend'), findsNothing);
     });
 
@@ -1642,8 +1644,9 @@ void main() {
         expect(find.text(text), findsNothing, reason: text);
       }
       final scroll = find.byType(Scrollable).first;
-      await tester.scrollUntilVisible(find.text('Format · 8412345678905'), 200, scrollable: scroll);
-      expect(find.text('Format · 8412345678905'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Formats'), 200, scrollable: scroll);
+      expect(find.text('Formats'), findsOneWidget);
+      expect(find.textContaining('8412345678905', skipOffstage: false), findsNothing);
       expect(find.text('Open in my library'), findsNothing);
     });
 
