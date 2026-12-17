@@ -278,20 +278,6 @@ List<(CoffeeForm, String)> _formatGroups(List<CoffeePackage> packages) {
   ];
 }
 
-/// The formats as short lines: only the weights when there is one form, else
-/// one line per form.
-List<String> formatsSummary(List<CoffeePackage> packages) {
-  final groups = _formatGroups(packages);
-  if (groups.length == 1) {
-    final (form, weights) = groups.single;
-    return [weights.isEmpty ? form.label : weights];
-  }
-  return [
-    for (final (form, weights) in groups)
-      weights.isEmpty ? form.label : '${form.label} · $weights',
-  ];
-}
-
 /// Keeps each number with its unit, and each dot with what is before it, when
 /// a long line wraps.
 String _unbroken(String text) => text
@@ -316,7 +302,8 @@ class CoffeeDetailsSection extends StatelessWidget {
         key: const ValueKey('details-card'),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (c.packages.isNotEmpty) _FormatsRow(packages: c.packages),
+          if (c.packages.isNotEmpty)
+            _FormatsRow(key: const ValueKey('details-formats'), packages: c.packages),
           if (c.packages.isNotEmpty && link != null)
             Divider(height: 1, thickness: 1, color: theme.colorScheme.outlineVariant),
           if (link != null) _WebsiteRow(link: link),
@@ -326,73 +313,45 @@ class CoffeeDetailsSection extends StatelessWidget {
   }
 }
 
-/// The formats: on the right of their label when every line fits there, else
-/// below it, across the card, each form under its own name.
+/// The formats: their weights below the label, across the card, each form
+/// under its own name when there is more than one.
 class _FormatsRow extends StatelessWidget {
-  const _FormatsRow({required this.packages});
+  const _FormatsRow({super.key, required this.packages});
   final List<CoffeePackage> packages;
-
-  static const _key = ValueKey('details-formats');
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final style = theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant);
-    final lines = formatsSummary(packages).map(_unbroken).toList();
-    return LayoutBuilder(builder: (context, box) {
-      double widthOf(String text, TextStyle? style) {
-        final painter = TextPainter(
-          text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout();
-        final width = painter.width;
-        painter.dispose();
-        return width;
-      }
-
-      // What the row takes besides the value: padding, icon, label and gaps.
-      final room = box.maxWidth -
-          (16 + 32 + 14 + widthOf('Formats', theme.textTheme.bodyLarge) + 16 + 16);
-      if (lines.every((line) => widthOf(line, style) <= room)) {
-        return _InfoRow(
-          key: _key,
-          icon: Icons.scale_outlined,
-          label: 'Formats',
-          value: Text(lines.join('\n'), textAlign: TextAlign.end, style: style),
-        );
-      }
-      final groups = _formatGroups(packages);
-      return Padding(
-        key: _key,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const _InfoIcon(Icons.scale_outlined),
-            const SizedBox(width: 14),
-            Text('Formats',
-                style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface)),
-          ]),
-          // Under the label, past the icon.
-          Padding(
-            padding: const EdgeInsets.only(left: 46),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final (form, weights) in groups) ...[
-                const SizedBox(height: 8),
-                if (groups.length > 1)
-                  Text(form.label,
-                      style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline)),
-                if (weights.isNotEmpty)
-                  Text(_unbroken(weights), style: style)
-                else if (groups.length == 1)
-                  Text(form.label, style: style),
-              ],
-            ]),
-          ),
+    final groups = _formatGroups(packages);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const _InfoIcon(Icons.scale_outlined),
+          const SizedBox(width: 14),
+          Text('Formats',
+              style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface)),
         ]),
-      );
-    });
+        // Under the label, past the icon.
+        Padding(
+          padding: const EdgeInsets.only(left: 46),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final (form, weights) in groups) ...[
+              const SizedBox(height: 8),
+              if (groups.length > 1)
+                Text(form.label,
+                    style: theme.textTheme.labelMedium?.copyWith(color: scheme.outline)),
+              if (weights.isNotEmpty)
+                Text(_unbroken(weights), style: style)
+              else if (groups.length == 1)
+                Text(form.label, style: style),
+            ],
+          ]),
+        ),
+      ]),
+    );
   }
 }
 
@@ -419,7 +378,7 @@ class _InfoIcon extends StatelessWidget {
 /// One row of the information card: an icon in a square, what it is and, on
 /// the right, its value.
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({super.key, required this.icon, required this.label, required this.value});
+  const _InfoRow({required this.icon, required this.label, required this.value});
   final IconData icon;
   final String label;
   final Widget value;
