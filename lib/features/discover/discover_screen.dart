@@ -497,11 +497,28 @@ class _OriginCard extends StatelessWidget {
   final CatalogEntry? cover;
   final int index;
 
+  static const _nameStyle = TextStyle(
+    color: Colors.white,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.2,
+    height: 1.15,
+  );
+
   @override
   Widget build(BuildContext context) {
     final flag = countryByCode(code)?.flag ?? '';
+    final name = countryName(code);
     final photo = cover?.coffee.photo;
     const turn = 0.314; // 18°
+    final painter = TextPainter(
+      text: TextSpan(text: name, style: _nameStyle),
+      maxLines: 2,
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: 108);
+    final twoLines = painter.computeLineMetrics().length > 1;
+    painter.dispose();
     return SizedBox(
       width: 132,
       height: 168,
@@ -515,32 +532,10 @@ class _OriginCard extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.hardEdge,
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(flag, style: const TextStyle(fontSize: 18)),
-                      const SizedBox(height: 6),
-                      Text(
-                        countryName(code),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                          height: 1.15,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 if (photo != null)
                   Positioned(
                     right: -18,
-                    bottom: -14,
+                    bottom: twoLines ? -32 : -14,
                     child: Transform.rotate(
                       angle: turn,
                       child: DecoratedBox(
@@ -574,6 +569,20 @@ class _OriginCard extends StatelessWidget {
                       child: Text(flag, style: const TextStyle(fontSize: 72)),
                     ),
                   ),
+                Positioned(
+                  left: 12,
+                  top: 10,
+                  child: SizedBox(
+                    height: 22,
+                    child: Text(flag, style: const TextStyle(fontSize: 18, height: 1.2)),
+                  ),
+                ),
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  top: 34,
+                  child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: _nameStyle),
+                ),
               ],
             ),
           ),
