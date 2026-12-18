@@ -5,26 +5,42 @@ import '../../domain/models.dart';
 
 /// Radar chart of the 1–5 sensory profile.
 class SensoryRadar extends StatelessWidget {
-  const SensoryRadar({super.key, required this.coffee});
-  final Coffee coffee;
+  SensoryRadar({super.key, required Coffee coffee})
+    : values = [
+        for (final v in [
+          coffee.acidity,
+          coffee.body,
+          coffee.sweetness,
+          coffee.bitterness,
+          coffee.aftertaste,
+        ])
+          (v ?? 0).toDouble(),
+      ];
+
+  /// Five values, in the order Acidity, Body, Sweetness, Bitterness,
+  /// Aftertaste.
+  const SensoryRadar.values(this.values, {super.key});
+
+  final List<double> values;
+
+  static const _names = [
+    'Acidity',
+    'Body',
+    'Sweetness',
+    'Bitterness',
+    'Aftertaste',
+  ];
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final axes = <(String, int?)>[
-      ('Acidity', coffee.acidity),
-      ('Body', coffee.body),
-      ('Sweetness', coffee.sweetness),
-      ('Bitterness', coffee.bitterness),
-      ('Aftertaste', coffee.aftertaste),
-    ];
     RadarDataSet fixed(double v) => RadarDataSet(
-          dataEntries: [for (final _ in axes) RadarEntry(value: v)],
-          fillColor: Colors.transparent,
-          borderColor: Colors.transparent,
-          entryRadius: 0,
-          borderWidth: 0,
-        );
+      dataEntries: [for (final _ in _names) RadarEntry(value: v)],
+      fillColor: Colors.transparent,
+      borderColor: Colors.transparent,
+      entryRadius: 0,
+      borderWidth: 0,
+    );
 
     return RadarChart(
       RadarChartData(
@@ -36,13 +52,13 @@ class SensoryRadar extends StatelessWidget {
         radarBorderData: BorderSide(color: scheme.outline),
         titlePositionPercentageOffset: 0.18,
         titleTextStyle: Theme.of(context).textTheme.labelMedium,
-        getTitle: (i, _) => RadarChartTitle(text: axes[i].$1),
+        getTitle: (i, _) => RadarChartTitle(text: _names[i]),
         dataSets: [
           // Invisible sets pin the scale to 0..5.
           fixed(0),
           fixed(5),
           RadarDataSet(
-            dataEntries: [for (final a in axes) RadarEntry(value: (a.$2 ?? 0).toDouble())],
+            dataEntries: [for (final v in values) RadarEntry(value: v)],
             fillColor: scheme.primary.withValues(alpha: 0.25),
             borderColor: scheme.primary,
             borderWidth: 2,

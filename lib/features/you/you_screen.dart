@@ -82,9 +82,11 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                       child: ListTile(
                         leading: const Icon(Icons.insights_outlined),
                         title: const Text('See all stats'),
-                        subtitle: const Text('Origins, roast levels, processes, top rated'),
+                        subtitle: const Text(
+                          'Spending, ratings, origins and more',
+                        ),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push('/stats'),
+                        onTap: () => context.push('/you/stats'),
                       ),
                     ),
                   ],

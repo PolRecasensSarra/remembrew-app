@@ -271,30 +271,36 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     if (home == null) return const [];
     return [
       if (home.forYou.isNotEmpty) ...[
-        const _SectionHeader('For you'),
+        const SectionHeader('For you'),
         _CoffeeRow(home.forYou, large: true),
       ],
       if (home.recent.isNotEmpty) ...[
-        const _SectionHeader('Recently viewed'),
+        const SectionHeader('Recently viewed'),
         _CoffeeRow(home.recent),
       ],
       if (home.popular.isNotEmpty) ...[
-        const _SectionHeader('Popular'),
+        const SectionHeader('Popular'),
         _CoffeeRow(home.popular),
       ],
       if (home.newest.isNotEmpty) ...[
-        const _SectionHeader('New'),
+        const SectionHeader('New'),
         _CoffeeRow(home.newest),
       ],
       if (home.roasters.isNotEmpty) ...[
-        _SectionHeader('Roasters', onSeeAll: () => context.push('/discover/roasters')),
+        SectionHeader(
+          'Roasters',
+          onSeeAll: () => context.push('/discover/roasters'),
+        ),
         _Row(
           height: 164,
           children: [for (final r in home.roasters) RoasterCard(r)],
         ),
       ],
       if (home.origins.isNotEmpty) ...[
-        _SectionHeader('Origins', onSeeAll: () => context.push('/discover/origins')),
+        SectionHeader(
+          'Origins',
+          onSeeAll: () => context.push('/discover/origins'),
+        ),
         _Row(
           height: 168,
           children: [
@@ -303,7 +309,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         ),
       ],
       if (home.methods.isNotEmpty) ...[
-        const _SectionHeader('Brew method'),
+        const SectionHeader('Brew method'),
         SizedBox(
           height: 104,
           child: ListView.separated(
@@ -316,28 +322,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         ),
       ],
     ];
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.title, {this.onSeeAll});
-  final String title;
-  final VoidCallback? onSeeAll;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 22, 8, 6),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 40),
-        child: Row(
-          children: [
-            Expanded(child: Text(title.toUpperCase(), style: SectionLabel.styleOf(context))),
-            if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: const Text('See all')),
-          ],
-        ),
-      ),
-    );
   }
 }
 

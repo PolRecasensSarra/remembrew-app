@@ -10,6 +10,7 @@ import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/equipment.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/domain/stats.dart';
 import 'package:remembrew/features/detail/coffee_sheet_sections.dart';
 import 'package:remembrew/features/common/widgets.dart';
 import 'package:remembrew/features/library/coffee_card.dart';
@@ -1993,7 +1994,8 @@ void main() {
       await tester.tap(find.text('See all stats'));
       await _settle(tester);
       expect(find.widgetWithText(AppBar, 'Stats'), findsOneWidget);
-      expect(find.byType(NavigationBar).hitTestable(), findsNothing);
+      // Stats lives inside the You tab: the bar stays.
+      expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.text('Spent (EUR)').hitTestable(), findsNothing);
     });
 
@@ -2027,27 +2029,184 @@ void main() {
   });
 
   group('stats', () {
-    testWidgets('without origins, roasts or ratings it says so', (tester) async {
-      await _pumpApp(tester, location: '/stats', seed: _seedTwo);
+    final today = DateTime.now();
+    final monthLetter = [
+      'J',
+      'F',
+      'M',
+      'A',
+      'M',
+      'J',
+      'J',
+      'A',
+      'S',
+      'O',
+      'N',
+      'D',
+    ];
+
+    /// Coffees with bags, ratings, origins and a roast, all inside 12 months.
+    Future<void> seedRich(CoffeeRepository r) async {
+      for (var i = 0; i < 3; i++) {
+        final id = await r.saveCoffee(
+          Coffee(
+            name: 'Coffee $i',
+            roaster: 'Roaster ${i % 2}',
+            rating: i == 2 ? null : 5 - i * 0.5,
+            roastLevel: RoastLevel.light,
+            acidity: 4,
+            body: 3,
+            origins: [Origin(countryCode: 'ET', process: ProcessMethod.washed)],
+          ),
+        );
+        await r.savePurchase(
+          Purchase(
+            coffeeId: id,
+            date: today.subtract(Duration(days: 20 + i * 5)),
+            price: 10,
+            currency: 'EUR',
+            weightG: 250,
+          ),
+        );
+      }
+    }
+
+    Future<void> tall(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(500, 4000));
+      await _settle(tester);
+    }
+
+    testWidgets('an empty library says so, without the period switch', (
+      tester,
+    ) async {
+      await _pumpApp(tester, location: '/you/stats');
       expect(find.text('No stats yet'), findsOneWidget);
+      expect(find.byType(SegmentedButton<StatsPeriod>), findsNothing);
     });
 
-    testWidgets('origins, roasts, processes and top rated, opening a coffee', (tester) async {
-      await _pumpApp(tester, location: '/stats', seed: (r) async {
-        await r.saveCoffee(Coffee(name: 'Kenya Nyeri', rating: 4.5,
-            roastLevel: RoastLevel.light,
-            origins: [Origin(countryCode: 'KE', process: ProcessMethod.washed)]));
-      });
-      for (final t in ['ORIGINS TRIED', 'ROAST LEVELS', 'PROCESSES', 'TOP RATED']) {
+    testWidgets('the blocks come in order, under the bottom bar of You', (
+      tester,
+    ) async {
+      await _pumpApp(tester, location: '/you/stats', seed: seedRich);
+      await tall(tester);
+      final titles = [
+        'SPENDING',
+        'YOUR RHYTHM',
+        'TOP RATED',
+        'RATINGS',
+        'FAVOURITE ORIGINS',
+        'FAVOURITE ROASTERS',
+        'YOUR TASTE',
+      ];
+      double? last;
+      for (final t in titles) {
         expect(find.text(t), findsOneWidget, reason: t);
+        final y = tester.getTopLeft(find.text(t)).dy;
+        if (last != null) expect(y, greaterThan(last), reason: t);
+        last = y;
       }
-      await tester.tap(find.text('Kenya Nyeri'));
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.text('12 months'), findsOneWidget);
+    });
+
+    testWidgets('a block without data does not show, not even its title', (
+      tester,
+    ) async {
+      await _pumpApp(
+        tester,
+        location: '/you/stats',
+        seed: (r) async {
+          final id = await r.saveCoffee(Coffee(name: 'Plain'));
+          await r.savePurchase(
+            Purchase(
+              coffeeId: id,
+              date: today.subtract(const Duration(days: 3)),
+            ),
+          );
+        },
+      );
+      await tall(tester);
+      // The numbers and the switch are always there.
+      expect(find.text('coffees'), findsOneWidget);
+      for (final t in [
+        'SPENDING',
+        'YOUR RHYTHM',
+        'TOP RATED',
+        'RATINGS',
+        'FAVOURITE ORIGINS',
+        'FAVOURITE ROASTERS',
+        'YOUR TASTE',
+      ]) {
+        expect(find.text(t), findsNothing, reason: t);
+      }
+    });
+
+    testWidgets('All time swaps the letters of the months for years', (
+      tester,
+    ) async {
+      await _pumpApp(tester, location: '/you/stats', seed: seedRich);
+      await tall(tester);
+      expect(find.text(monthLetter[today.month - 1]), findsWidgets);
+      expect(find.text('${today.year}'), findsNothing);
+      await tester.tap(find.text('All time'));
       await _settle(tester);
-      expect(find.text('MY TASTING'), findsOneWidget);
-      // Back from the coffee, still on Stats.
-      appRouter.pop();
+      expect(find.text('${today.year}'), findsOneWidget);
+      expect(find.textContaining('a year on average'), findsOneWidget);
+    });
+
+    testWidgets('See all of Top rated opens the library by rating', (
+      tester,
+    ) async {
+      await _pumpApp(tester, location: '/you/stats', seed: seedRich);
+      await tall(tester);
+      final top = find.ancestor(
+        of: find.text('TOP RATED'),
+        matching: find.byType(Row),
+      );
+      await tester.tap(
+        find.descendant(of: top, matching: find.text('See all')),
+      );
       await _settle(tester);
-      expect(find.text('TOP RATED'), findsOneWidget);
+      final filter = ProviderScope.containerOf(
+        tester.element(find.byType(NavigationBar)),
+      ).read(filterProvider);
+      expect(filter.sort, SortOption.rating);
+      expect(filter.shelf, ShelfView.library);
+    });
+
+    testWidgets('the period is the same in the See all of origins', (
+      tester,
+    ) async {
+      await _pumpApp(tester, location: '/you/stats', seed: seedRich);
+      await tall(tester);
+      await tester.tap(find.text('All time'));
+      await _settle(tester);
+      final origins = find.ancestor(
+        of: find.text('FAVOURITE ORIGINS'),
+        matching: find.byType(Row),
+      );
+      await tester.tap(
+        find.descendant(of: origins, matching: find.text('See all')),
+      );
+      await _settle(tester);
+      expect(find.widgetWithText(AppBar, 'Favourite origins'), findsOneWidget);
+      // Stats is still underneath: the switch on top is the last one.
+      final selector = tester.widget<SegmentedButton<StatsPeriod>>(
+        find.byType(SegmentedButton<StatsPeriod>).last,
+      );
+      expect(selector.selected, {StatsPeriod.all});
+    });
+
+    testWidgets('a country opens the library on it', (tester) async {
+      await _pumpApp(tester, location: '/you/stats', seed: seedRich);
+      await tall(tester);
+      await tester.tap(find.byKey(const ValueKey('origin-ET')));
+      await _settle(tester);
+      final filter = ProviderScope.containerOf(
+        tester.element(find.byType(NavigationBar)),
+      ).read(filterProvider);
+      expect(filter.countries, {'ET'});
+      expect(filter.shelf, ShelfView.library);
     });
   });
 

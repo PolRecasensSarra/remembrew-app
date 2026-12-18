@@ -15,10 +15,19 @@ import 'catalog_photo.dart';
 /// Bag photo: the user's own, else the Coffee DB's, else a roast-coloured
 /// placeholder.
 class CoffeeThumb extends StatelessWidget {
-  const CoffeeThumb({super.key, required this.coffee, this.size = 64, this.radius = 12});
+  const CoffeeThumb({
+    super.key,
+    required this.coffee,
+    this.size = 64,
+    this.radius = 12,
+    this.height,
+  });
   final Coffee coffee;
   final double size;
   final double radius;
+
+  /// For a photo that is not square; [size] is its width.
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +39,7 @@ class CoffeeThumb extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
         width: size,
-        height: size,
+        height: height ?? size,
         child: hasPhoto
             ? Image.file(File(path), fit: BoxFit.cover, cacheWidth: (size * 3).round())
             : published == null
@@ -323,13 +332,21 @@ class ScaBadge extends StatelessWidget {
 }
 
 class RatingStars extends StatelessWidget {
-  const RatingStars({super.key, required this.rating, this.size = 16});
+  const RatingStars({
+    super.key,
+    required this.rating,
+    this.size = 16,
+    this.color,
+  });
   final double? rating;
   final double size;
 
+  /// Star colour; null = the usual amber.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
-    final color = Colors.amber.shade700;
+    final color = this.color ?? Colors.amber.shade700;
     final r = rating ?? 0;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -518,6 +535,55 @@ class OriginFlags extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: style ?? Theme.of(context).textTheme.bodySmall);
+  }
+}
+
+/// A section title in capitals, with an optional "See all" at its right.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(
+    this.title, {
+    super.key,
+    this.onSeeAll,
+    this.compact = false,
+  });
+  final String title;
+  final VoidCallback? onSeeAll;
+
+  /// Tighter variant (no minimum height) used by Stats.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Text(title.toUpperCase(), style: SectionLabel.styleOf(context)),
+        ),
+        if (onSeeAll != null)
+          TextButton(
+            onPressed: onSeeAll,
+            style: compact
+                ? TextButton.styleFrom(
+                    padding: const EdgeInsets.all(8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                  )
+                : null,
+            child: const Text('See all'),
+          ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 22, 8, 6),
+      child: compact
+          ? row
+          : ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: row,
+            ),
+    );
   }
 }
 
