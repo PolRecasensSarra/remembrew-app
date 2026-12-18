@@ -27,6 +27,7 @@ import '../domain/enums.dart';
 import '../domain/for_you.dart';
 import '../domain/equipment.dart';
 import '../domain/models.dart';
+import '../domain/stats.dart';
 import 'session.dart';
 
 /// Overridden in main() once the database is open.
@@ -485,6 +486,27 @@ final statsProvider = FutureProvider<LibraryStats>((ref) {
   ref.watch(dataRevisionProvider);
   final currency = ref.watch(settingsProvider.select((s) => s.currency));
   return ref.watch(repositoryProvider).stats(currency: currency);
+});
+
+/// The period of the Stats screen and its two "See all". Not saved: it starts
+/// on 12 months every time the app opens.
+class StatsPeriodNotifier extends Notifier<StatsPeriod> {
+  @override
+  StatsPeriod build() => StatsPeriod.year;
+
+  void set(StatsPeriod p) => state = p;
+}
+
+final statsPeriodProvider = NotifierProvider<StatsPeriodNotifier, StatsPeriod>(
+  StatsPeriodNotifier.new,
+);
+
+final statsSummaryProvider = FutureProvider<StatsSummary>((ref) async {
+  ref.watch(dataRevisionProvider);
+  final period = ref.watch(statsPeriodProvider);
+  final currency = ref.watch(settingsProvider.select((s) => s.currency));
+  final data = await ref.watch(repositoryProvider).statsData();
+  return computeStats(data, period, currency: currency, now: DateTime.now());
 });
 
 // ----------------------------------------------------------------- discover

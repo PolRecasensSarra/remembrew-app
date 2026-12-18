@@ -20,6 +20,7 @@ import '../features/recipes/recipe_screen.dart';
 import '../features/recipes/recipes_screen.dart';
 import '../features/scanner/scanner_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/stats/stats_lists_screen.dart';
 import '../features/stats/stats_screen.dart';
 import '../features/wishlist/wishlist_coffee_screen.dart';
 import '../features/wishlist/wishlist_screen.dart';
@@ -33,44 +34,84 @@ final appRouter = GoRouter(
       builder: (context, state, shell) => _HomeShell(shell: shell),
       branches: [
         // In the order of AppTab.
-        StatefulShellBranch(routes: [
-          GoRoute(path: '/', builder: (_, _) => const LibraryScreen()),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: '/discover',
-            builder: (_, _) => const DiscoverScreen(),
-            routes: [
-              GoRoute(path: 'roasters', builder: (_, _) => const AllRoastersScreen()),
-              GoRoute(path: 'origins', builder: (_, _) => const AllOriginsScreen()),
-              GoRoute(
-                path: 'roaster/:id',
-                builder: (_, state) => DiscoverListScreen.roaster(state.pathParameters['id']!),
-              ),
-              GoRoute(
-                path: 'origin/:code',
-                builder: (_, state) => DiscoverListScreen.origin(state.pathParameters['code']!),
-              ),
-              GoRoute(
-                path: 'method/:name',
-                builder: (_, state) => DiscoverListScreen.method(state.pathParameters['name']!),
-              ),
-            ],
-          ),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(path: '/wishlist', builder: (_, _) => const WishlistScreen()),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(path: '/recipes', builder: (_, _) => const RecipesScreen()),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(path: '/you', builder: (_, _) => const YouScreen()),
-        ]),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/', builder: (_, _) => const LibraryScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/discover',
+              builder: (_, _) => const DiscoverScreen(),
+              routes: [
+                GoRoute(
+                  path: 'roasters',
+                  builder: (_, _) => const AllRoastersScreen(),
+                ),
+                GoRoute(
+                  path: 'origins',
+                  builder: (_, _) => const AllOriginsScreen(),
+                ),
+                GoRoute(
+                  path: 'roaster/:id',
+                  builder: (_, state) =>
+                      DiscoverListScreen.roaster(state.pathParameters['id']!),
+                ),
+                GoRoute(
+                  path: 'origin/:code',
+                  builder: (_, state) =>
+                      DiscoverListScreen.origin(state.pathParameters['code']!),
+                ),
+                GoRoute(
+                  path: 'method/:name',
+                  builder: (_, state) =>
+                      DiscoverListScreen.method(state.pathParameters['name']!),
+                ),
+              ],
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/wishlist',
+              builder: (_, _) => const WishlistScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/recipes', builder: (_, _) => const RecipesScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/you',
+              builder: (_, _) => const YouScreen(),
+              routes: [
+                GoRoute(
+                  path: 'stats',
+                  builder: (_, _) => const StatsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'origins',
+                      builder: (_, _) => const StatsOriginsScreen(),
+                    ),
+                    GoRoute(
+                      path: 'roasters',
+                      builder: (_, _) => const StatsRoastersScreen(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
     ),
     // Opened from You, over the bottom bar.
-    GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(path: '/settings/account', builder: (_, _) => const AccountScreen()),
     GoRoute(

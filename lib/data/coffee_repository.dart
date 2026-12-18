@@ -8,6 +8,7 @@ import '../domain/coffee_filter.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
 import '../domain/models.dart';
+import '../domain/stats.dart';
 import '../domain/uuid_v7.dart';
 import 'db/filter_query.dart';
 import 'db/schema.dart';
@@ -293,6 +294,12 @@ class CoffeeRepository {
         Coffee.fromRow(r, origins: origins[r['id']] ?? [], packages: packages[r['id']]),
     ];
   }
+
+  /// Everything the Stats screen needs, in one read.
+  Future<StatsData> statsData() async => StatsData(
+    coffees: await _coffees(await db.query('coffees')),
+    purchases: (await db.query('purchases')).map(Purchase.fromRow).toList(),
+  );
 
   Future<Coffee?> getCoffee(int id) async {
     final rows = await db.query('coffees', where: 'id = ?', whereArgs: [id]);
