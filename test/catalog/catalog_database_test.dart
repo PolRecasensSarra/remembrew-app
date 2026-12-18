@@ -462,4 +462,163 @@ void main() {
     await other.close();
     expect((await db.coffees(['a', 'b'])).keys, ['b']);
   });
+
+  group('for Discover', () {
+    Map<String, Object?> photo(String id) => {
+      'front': '/img/$id/front.webp',
+      'thumb': '/img/$id/thumb.webp',
+    };
+
+    Map<String, Object?> withPhoto(
+      String id, {
+      String roaster = 'r1',
+      bool verified = true,
+      bool discontinued = false,
+      Map<String, Object?> extra = const {},
+    }) => coffeeJson(
+      id,
+      roaster: roaster,
+      verified: verified,
+      extra: {'photo': verified ? photo(id) : null, 'discontinued': discontinued, ...extra},
+    );
+
+    test('setPopular says whether it changed, and popular() filters and keeps the order', () async {
+      final db = await _open();
+      await _fill(db, [
+        withPhoto('a'),
+        withPhoto('b'),
+        withPhoto('c', discontinued: true),
+        withPhoto('d', verified: false),
+        coffeeJson('e', extra: {'photo': null}),
+      ]);
+      expect(await db.popular(), isEmpty);
+      expect(await db.setPopular(['b', 'gone', 'c', 'd', 'e', 'a']), isTrue);
+      expect(await db.setPopular(['b', 'gone', 'c', 'd', 'e', 'a']), isFalse);
+      expect(_ids(await db.popular()), ['b', 'a']);
+      expect(await db.setPopular(const []), isTrue);
+      expect(await db.popular(), isEmpty);
+    });
+
+    test('replacing the copy keeps Popular', () async {
+      final db = await _open();
+      await _fill(db, [withPhoto('a'), withPhoto('b')]);
+      await db.setPopular(['b', 'a']);
+      await _fill(db, [withPhoto('a'), withPhoto('b')], version: 2);
+      expect(_ids(await db.popular()), ['b', 'a']);
+    });
+
+    test('newest and browsable: verified, with a photo, not discontinued, by id', () async {
+      final db = await _open();
+      await _fill(db, [
+        withPhoto('a'),
+        withPhoto('b'),
+        withPhoto('c', discontinued: true),
+        withPhoto('d', verified: false),
+        coffeeJson('e', extra: {'photo': null}),
+        withPhoto('f'),
+      ]);
+      expect(_ids(await db.newest(2)), ['f', 'b']);
+      expect(_ids(await db.newest(10)), ['f', 'b', 'a']);
+      expect(_ids(await db.browsable()), ['f', 'b', 'a']);
+    });
+
+    test('roasters: with coffees, most photos first, covers with photos first', () async {
+      final db = await _open();
+      await db.replaceAll(
+        version: 1,
+        coffees: [
+          for (final c in [
+            withPhoto('a1'),
+            withPhoto('a2'),
+            coffeeJson('a3', extra: {'photo': null}),
+            withPhoto('b1', roaster: 'r2'),
+            withPhoto('b2', roaster: 'r2', discontinued: true),
+            withPhoto('b3', roaster: 'r2'),
+            withPhoto('b4', roaster: 'r2'),
+            withPhoto('b5', roaster: 'r2'),
+            withPhoto('b6', roaster: 'r2'),
+            withPhoto('c1', roaster: 'r3'),
+            withPhoto('c2', roaster: 'r3'),
+            coffeeJson('z1', roaster: 'r9', extra: {'photo': null}),
+            coffeeJson('n1', roaster: 'nobody'),
+          ])
+            _coffee(c),
+        ],
+        roasters: [
+          _roaster('r1', 'Nomad Coffee'),
+          _roaster('r2', 'Right Side'),
+          _roaster('r3', 'alpha'),
+          _roaster('r4', 'No coffees'),
+          _roaster('r9', 'Zeta'),
+        ],
+        checkedAt: _now,
+      );
+      final roasters = await db.discoverRoasters();
+      // r2 has 6 photos; r1 and r3 have 2: r1 has 3 coffees; Zeta has none with photo.
+      expect([for (final r in roasters) r.name], ['Right Side', 'Nomad Coffee', 'alpha', 'Zeta']);
+      expect(_ids(roasters[0].covers), ['b6', 'b5', 'b4', 'b3']);
+      expect(_ids(roasters[1].covers), ['a2', 'a1', 'a3']);
+      expect(_ids(roasters[3].covers), ['z1']);
+    });
+
+    test('coffeesOfRoaster: not discontinued first, verified first, then by name', () async {
+      final db = await _open();
+      await _fill(db, [
+        withPhoto('1', extra: {'name': 'Zulu'}),
+        withPhoto('2', extra: {'name': 'Alfa', 'discontinued': true}),
+        coffeeJson('3', extra: {'name': 'Bravo'}, verified: false),
+        withPhoto('4', extra: {'name': 'Bravo'}),
+        withPhoto('5', roaster: 'r2'),
+      ]);
+      expect(_ids(await db.coffeesOfRoaster('r1')), ['4', '1', '3', '2']);
+      expect(await db.coffeesOfRoaster('nobody'), isEmpty);
+      expect(await db.roasterName('r1'), 'Nomad Coffee');
+      expect(await db.roasterName('nobody'), isNull);
+    });
+
+    test('countries: all of them, most first, then by name; unknown codes out', () async {
+      final db = await _open();
+      Map<String, Object?> from(String id, List<String> codes) => coffeeJson(
+        id,
+        extra: {
+          'origins': [
+            for (final c in codes) {'countryCode': c, 'varieties': <String>[]},
+          ],
+        },
+      );
+      await _fill(db, [
+        from('1', ['KE']),
+        from('2', ['KE', 'ET']),
+        from('3', ['BR']),
+        from('4', ['XX']),
+        from('5', ['ET']),
+      ]);
+      expect(await db.countries(), [('ET', 2), ('KE', 2), ('BR', 1)]);
+      expect(await db.topCountries(2), ['ET', 'KE']);
+    });
+
+    test('coverOfCountry: verified, photo, not discontinued, one origin of that country', () async {
+      final db = await _open();
+      Map<String, Object?> from(String id, List<String> codes, {bool discontinued = false}) =>
+          withPhoto(
+            id,
+            discontinued: discontinued,
+            extra: {
+              'origins': [
+                for (final c in codes) {'countryCode': c, 'varieties': <String>[]},
+              ],
+            },
+          );
+      await _fill(db, [
+        from('1', ['KE']),
+        from('2', ['KE']),
+        from('3', ['KE', 'ET']),
+        from('4', ['KE'], discontinued: true),
+        from('5', ['ET', 'KE']),
+      ]);
+      expect((await db.coverOfCountry('KE'))!.id, '2');
+      expect(await db.coverOfCountry('ET'), isNull);
+      expect(await db.coverOfCountry('BR'), isNull);
+    });
+  });
 }

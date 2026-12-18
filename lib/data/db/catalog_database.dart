@@ -236,6 +236,19 @@ class CatalogDatabase {
     conflictAlgorithm: ConflictAlgorithm.replace,
   );
 
+  /// Saves the ids of the popular coffees (from `version.json`). True when they
+  /// are not what the copy had. Replacing the copy leaves them alone.
+  Future<bool> setPopular(List<String> ids) => _run((db) async {
+    final value = jsonEncode(ids);
+    final rows = await db.query('catalog_meta', where: 'key = ?', whereArgs: const ['popular']);
+    if (rows.firstOrNull?['value'] == value) return false;
+    await db.insert('catalog_meta', {
+      'key': 'popular',
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    return true;
+  });
+
   static Future<void> _putRoaster(DatabaseExecutor db, CatalogRoaster r) => db.insert(
     'catalog_roasters',
     {'id': r.id, 'name': r.name, 'data': jsonEncode(r.json)},
@@ -485,15 +498,40 @@ class CatalogDatabase {
   }
 
   /// The [n] countries with the most coffees in the copy, then by name.
-  Future<List<String>> topCountries(int n) async {
+  Future<List<String>> topCountries(int n) async => [
+    for (final (code, _) in (await countries()).take(n)) code,
+  ];
+
+  /// Every country with at least one coffee in the copy and how many it has,
+  /// most first, then by name. Codes the app does not know are left out.
+  Future<List<(String, int)>> countries() async {
     final rows = await _run((db) => db.query('catalog_coffees', columns: ['countries']));
     final counts = <String, int>{};
     for (final row in rows) {
       for (final code in (row['countries'] as String? ?? '').split(',')) {
-        if (code.isNotEmpty) counts[code] = (counts[code] ?? 0) + 1;
+        if (code.isNotEmpty && countryByCode(code) != null) counts[code] = (counts[code] ?? 0) + 1;
       }
     }
-    return _top(counts, n, countryName);
+    return [for (final code in _top(counts, counts.length, countryName)) (code, counts[code]!)];
+  }
+
+  /// The newest verified coffee with a photo, not discontinued, that has one
+  /// origin only and it is in [code]; null when there is none.
+  Future<CatalogEntry?> coverOfCountry(String code) async {
+    final rows = await _run(
+      (db) => db.query(
+        'catalog_coffees',
+        columns: ['id'],
+        where: 'verified = 1 AND countries = ?',
+        whereArgs: [',$code,'],
+        orderBy: 'id DESC',
+      ),
+    );
+    for (final entry in await _inOrder([for (final r in rows) r['id'] as String])) {
+      final c = entry.coffee;
+      if (c.photo != null && !c.discontinued && c.origins.length == 1) return entry;
+    }
+    return null;
   }
 
   /// The [n] varieties with the most coffees in the copy, then by name.
@@ -532,6 +570,113 @@ class CatalogDatabase {
         return more != 0 ? more : name(a).compareTo(name(b));
       });
     return keys.take(n).toList();
+  }
+
+  // ---------------------------------------------------------------- Discover
+
+  /// The [n] newest verified coffees with a photo, not discontinued. Ids are
+  /// UUID v7: the greater, the newer.
+  Future<List<CatalogEntry>> newest(int n) => _browse(limit: n);
+
+  /// Every verified coffee with a photo, not discontinued, newest first.
+  Future<List<CatalogEntry>> browsable() => _browse();
+
+  Future<List<CatalogEntry>> _browse({int? limit}) async {
+    final rows = await _run(
+      (db) => db.query('catalog_coffees', columns: ['id'], where: 'verified = 1', orderBy: 'id DESC'),
+    );
+    final ids = [for (final r in rows) r['id'] as String];
+    final found = <CatalogEntry>[];
+    for (var i = 0; i < ids.length && (limit == null || found.length < limit); i += 50) {
+      final chunk = ids.sublist(i, i + 50 < ids.length ? i + 50 : ids.length);
+      for (final entry in await _inOrder(chunk)) {
+        if (entry.coffee.photo != null && !entry.coffee.discontinued) found.add(entry);
+        if (limit != null && found.length >= limit) break;
+      }
+    }
+    return found;
+  }
+
+  /// The most popular coffees, in the order the server gave them, leaving out
+  /// those no longer in the copy, not verified, discontinued or without photo.
+  Future<List<CatalogEntry>> popular() async {
+    final rows = await _run(
+      (db) => db.query('catalog_meta', where: 'key = ?', whereArgs: const ['popular']),
+    );
+    final ids = _json(rows.firstOrNull?['value']);
+    if (ids is! List) return const [];
+    final found = await _inOrder(ids.whereType<String>().toList());
+    return [
+      for (final e in found)
+        if (e.coffee.verified && !e.coffee.discontinued && e.coffee.photo != null) e,
+    ];
+  }
+
+  /// The roasters with at least one coffee in the copy: the ones with most
+  /// coffees with a photo first, then with most coffees, then by name.
+  Future<List<DiscoverRoaster>> discoverRoasters() async {
+    final rows = await _run(
+      (db) => db.rawQuery(
+        'SELECT c.id, c.roaster_id, c.data, r.name AS roaster FROM catalog_coffees c '
+        'JOIN catalog_roasters r ON r.id = c.roaster_id ORDER BY c.id DESC',
+      ),
+    );
+    final byRoaster = <String, ({String name, List<CatalogEntry> coffees})>{};
+    for (final row in rows) {
+      final coffee = _coffee(row['data']);
+      if (coffee == null) continue;
+      final roaster = row['roaster'] as String;
+      (byRoaster[row['roaster_id'] as String] ??= (name: roaster, coffees: <CatalogEntry>[]))
+          .coffees
+          .add(CatalogEntry(coffee, roasterName: roaster));
+    }
+    int withPhoto(List<CatalogEntry> list) => list.where((e) => e.coffee.photo != null).length;
+    final roasters = [
+      for (final MapEntry(key: id, value: r) in byRoaster.entries)
+        (
+          roaster: DiscoverRoaster(
+            id: id,
+            name: r.name,
+            covers: [
+              ...r.coffees.where((e) => e.coffee.photo != null && !e.coffee.discontinued),
+              ...r.coffees.where((e) => e.coffee.photo == null),
+            ].take(4).toList(),
+          ),
+          photos: withPhoto(r.coffees),
+          total: r.coffees.length,
+        ),
+    ];
+    roasters.sort((a, b) {
+      final photos = b.photos.compareTo(a.photos);
+      if (photos != 0) return photos;
+      final total = b.total.compareTo(a.total);
+      return total != 0 ? total : a.roaster.name.toLowerCase().compareTo(b.roaster.name.toLowerCase());
+    });
+    return [for (final r in roasters) r.roaster];
+  }
+
+  /// All the coffees of a roaster: those not discontinued first, verified
+  /// before unverified, then by name.
+  Future<List<CatalogEntry>> coffeesOfRoaster(String roasterId) async {
+    final rows = await _run(
+      (db) => db.query(
+        'catalog_coffees',
+        columns: ['id', 'verified', 'search_text'],
+        where: 'roaster_id = ?',
+        whereArgs: [roasterId],
+      ),
+    );
+    final entries = await _inOrder([for (final r in rows) r['id'] as String]);
+    final order = {for (final r in rows) r['id'] as String: r['search_text'] as String? ?? ''};
+    entries.sort((a, b) {
+      final gone = (a.coffee.discontinued ? 1 : 0).compareTo(b.coffee.discontinued ? 1 : 0);
+      if (gone != 0) return gone;
+      final verified = (b.coffee.verified ? 1 : 0).compareTo(a.coffee.verified ? 1 : 0);
+      if (verified != 0) return verified;
+      final text = order[a.id]!.compareTo(order[b.id]!);
+      return text != 0 ? text : a.id.compareTo(b.id);
+    });
+    return entries;
   }
 
   Future<List<CatalogEntry>> _inOrder(List<String> ids) async {

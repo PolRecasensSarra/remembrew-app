@@ -6,6 +6,10 @@ import '../features/auth/account_screen.dart';
 import '../features/catalog/catalog_coffee_screen.dart';
 import '../features/compare/compare_screen.dart';
 import '../features/detail/coffee_detail_screen.dart';
+import '../features/discover/all_origins_screen.dart';
+import '../features/discover/all_roasters_screen.dart';
+import '../features/discover/discover_list_screen.dart';
+import '../features/discover/discover_screen.dart';
 import '../domain/equipment.dart';
 import '../features/edit/coffee_edit_screen.dart';
 import '../features/equipment/equipment_edit_screen.dart';
@@ -31,6 +35,28 @@ final appRouter = GoRouter(
         // In the order of AppTab.
         StatefulShellBranch(routes: [
           GoRoute(path: '/', builder: (_, _) => const LibraryScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(
+            path: '/discover',
+            builder: (_, _) => const DiscoverScreen(),
+            routes: [
+              GoRoute(path: 'roasters', builder: (_, _) => const AllRoastersScreen()),
+              GoRoute(path: 'origins', builder: (_, _) => const AllOriginsScreen()),
+              GoRoute(
+                path: 'roaster/:id',
+                builder: (_, state) => DiscoverListScreen.roaster(state.pathParameters['id']!),
+              ),
+              GoRoute(
+                path: 'origin/:code',
+                builder: (_, state) => DiscoverListScreen.origin(state.pathParameters['code']!),
+              ),
+              GoRoute(
+                path: 'method/:name',
+                builder: (_, state) => DiscoverListScreen.method(state.pathParameters['name']!),
+              ),
+            ],
+          ),
         ]),
         StatefulShellBranch(routes: [
           GoRoute(path: '/wishlist', builder: (_, _) => const WishlistScreen()),
@@ -141,6 +167,11 @@ class _HomeShell extends ConsumerWidget {
               selectedIcon: Icon(Icons.coffee),
               // Not "Library": that is the view of every coffee inside it.
               label: 'Coffees',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.explore_outlined),
+              selectedIcon: Icon(Icons.explore),
+              label: 'Discover',
             ),
             NavigationDestination(
               // The same bookmark that puts a coffee on it.

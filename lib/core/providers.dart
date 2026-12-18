@@ -16,12 +16,15 @@ import '../data/catalog/library_reconciler.dart';
 import '../data/catalog/upload_queue.dart';
 import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
+import '../data/recently_viewed.dart';
 import '../data/db/catalog_database.dart';
 import '../domain/account.dart';
 import '../domain/catalog_coffee.dart';
 import '../domain/coffee_filter.dart';
 import '../domain/duplicate_keys.dart';
+import '../domain/countries.dart';
 import '../domain/enums.dart';
+import '../domain/for_you.dart';
 import '../domain/equipment.dart';
 import '../domain/models.dart';
 import 'session.dart';
@@ -482,4 +485,156 @@ final statsProvider = FutureProvider<LibraryStats>((ref) {
   ref.watch(dataRevisionProvider);
   final currency = ref.watch(settingsProvider.select((s) => s.currency));
   return ref.watch(repositoryProvider).stats(currency: currency);
+});
+
+// ----------------------------------------------------------------- discover
+
+/// The brew methods of Discover, in order ("omni" is in all of them).
+const discoverMethods = [
+  BrewTarget.espresso,
+  BrewTarget.filter,
+  BrewTarget.milk,
+  BrewTarget.moka,
+  BrewTarget.frenchPress,
+  BrewTarget.aeroPress,
+  BrewTarget.coldBrew,
+];
+
+/// Every block of the Discover page. The lists come already cut to what the
+/// page shows.
+typedef DiscoverHome = ({
+  List<CatalogEntry> forYou,
+  List<CatalogEntry> recent,
+  List<CatalogEntry> popular,
+  List<CatalogEntry> newest,
+  List<DiscoverRoaster> roasters,
+  List<(String, int, CatalogEntry?)> origins,
+  List<BrewTarget> methods,
+});
+
+const _emptyDiscover = (
+  forYou: <CatalogEntry>[],
+  recent: <CatalogEntry>[],
+  popular: <CatalogEntry>[],
+  newest: <CatalogEntry>[],
+  roasters: <DiscoverRoaster>[],
+  origins: <(String, int, CatalogEntry?)>[],
+  methods: <BrewTarget>[],
+);
+
+final discoverHomeProvider = FutureProvider.autoDispose<DiscoverHome>((ref) async {
+  final database = ref.watch(catalogDatabaseProvider);
+  ref.watch(catalogStateProvider.select((s) => s.revision));
+  ref.watch(dataRevisionProvider);
+  final viewed = ref.watch(recentlyViewedProvider);
+  if (database == null) return _emptyDiscover;
+  final repo = ref.watch(repositoryProvider);
+  final library = [
+    for (final item in await repo.search(const CoffeeFilter(shelf: ShelfView.library))) item.coffee,
+  ];
+  final owned = await repo.libraryCatalogIds();
+  final candidates = [
+    for (final e in await database.browsable())
+      if (!owned.contains(e.id)) e,
+  ];
+  final found = await database.coffees(viewed);
+  final origins = <(String, int, CatalogEntry?)>[];
+  for (final (code, count) in (await database.countries()).take(10)) {
+    origins.add((code, count, await database.coverOfCountry(code)));
+  }
+  final methods = <BrewTarget>[];
+  for (final t in discoverMethods) {
+    final found = await database.search('', filter: CoffeeFilter(bestFor: {t}), limit: 1);
+    if (found.verifiedCount + found.unverifiedCount > 0) methods.add(t);
+  }
+  return (
+    forYou: forYou(library: library, candidates: candidates, max: 10),
+    recent: [for (final id in viewed) ?found[id]].take(10).toList(),
+    popular: (await database.popular()).take(10).toList(),
+    newest: await database.newest(10),
+    roasters: (await database.discoverRoasters()).take(12).toList(),
+    origins: origins,
+    methods: methods,
+  );
+});
+
+/// Which list a Discover list screen shows.
+sealed class DiscoverListKind {
+  const DiscoverListKind(this.value);
+  final String value;
+
+  @override
+  bool operator ==(Object other) => other.runtimeType == runtimeType && other is DiscoverListKind && other.value == value;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, value);
+}
+
+class DiscoverRoasterList extends DiscoverListKind {
+  const DiscoverRoasterList(super.id);
+}
+
+class DiscoverOriginList extends DiscoverListKind {
+  const DiscoverOriginList(super.code);
+}
+
+class DiscoverMethodList extends DiscoverListKind {
+  const DiscoverMethodList(super.name);
+}
+
+/// The title of a Discover list, its coffees and which of them are in the
+/// library.
+final discoverListProvider = FutureProvider.autoDispose
+    .family<({String title, List<CatalogEntry> coffees, Set<String> inLibrary}), DiscoverListKind>((
+      ref,
+      kind,
+    ) async {
+      final database = ref.watch(catalogDatabaseProvider);
+      ref.watch(catalogStateProvider.select((s) => s.revision));
+      ref.watch(dataRevisionProvider);
+      if (database == null) return (title: '', coffees: const <CatalogEntry>[], inLibrary: const <String>{});
+      final inLibrary = await ref.watch(repositoryProvider).libraryCatalogIds();
+      Future<List<CatalogEntry>> searched(CoffeeFilter filter) async {
+        final found = await database.search('', filter: filter, limit: 1000);
+        return [...found.verified, ...found.unverified];
+      }
+
+      switch (kind) {
+        case DiscoverRoasterList(:final value):
+          return (
+            title: await database.roasterName(value) ?? '',
+            coffees: await database.coffeesOfRoaster(value),
+            inLibrary: inLibrary,
+          );
+        case DiscoverOriginList(:final value):
+          return (
+            title: countryName(value),
+            coffees: await searched(CoffeeFilter(countries: {value})),
+            inLibrary: inLibrary,
+          );
+        case DiscoverMethodList(:final value):
+          final target = discoverMethods.where((t) => t.name == value).firstOrNull;
+          return (
+            title: target?.label ?? '',
+            coffees: target == null ? const <CatalogEntry>[] : await searched(CoffeeFilter(bestFor: {target})),
+            inLibrary: inLibrary,
+          );
+      }
+    });
+
+/// Every roaster, for "See all".
+final allRoastersProvider = FutureProvider.autoDispose<List<DiscoverRoaster>>((ref) async {
+  final database = ref.watch(catalogDatabaseProvider);
+  ref.watch(catalogStateProvider.select((s) => s.revision));
+  if (database == null) return const [];
+  return [
+    ...await database.discoverRoasters(),
+  ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+});
+
+/// Every country with coffees and how many, for "See all".
+final allOriginsProvider = FutureProvider.autoDispose<List<(String, int)>>((ref) async {
+  final database = ref.watch(catalogDatabaseProvider);
+  ref.watch(catalogStateProvider.select((s) => s.revision));
+  return database == null ? const [] : database.countries();
 });

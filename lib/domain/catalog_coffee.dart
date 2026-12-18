@@ -257,6 +257,16 @@ class CatalogCoffee {
   );
 }
 
+/// A roaster on Discover: its name and the coffees its tile shows.
+class DiscoverRoaster {
+  const DiscoverRoaster({required this.id, required this.name, required this.covers});
+  final String id;
+  final String name;
+
+  /// Up to 4 of its coffees, those with a photo first.
+  final List<CatalogEntry> covers;
+}
+
 /// A catalog coffee together with its roaster's name.
 class CatalogEntry {
   const CatalogEntry(this.coffee, {this.roasterName});

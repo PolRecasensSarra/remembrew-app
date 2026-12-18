@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The tabs of the bottom bar, in order. Their index is the branch of the
 /// router's shell.
-enum AppTab { coffees, wishlist, recipes, you }
+enum AppTab { coffees, discover, wishlist, recipes, you }
 
 /// Tapping the tab already on screen: each tap bumps [count], and the screen
 /// of [tab] scrolls its list back to the top.

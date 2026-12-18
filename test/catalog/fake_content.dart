@@ -112,6 +112,7 @@ class FakeContent {
     List<Object?>? roasters,
     String? sha,
     int? extraBytes,
+    List<String>? popular,
   }) {
     version = v;
     Map<String, Object?> add(String name, Object? json) {
@@ -136,6 +137,7 @@ class FakeContent {
       'patches': [
         for (final p in _patches) {'from': p.from, 'to': p.to, 'file': p.file},
       ],
+      ?(popular == null ? null : 'popular'): popular,
     };
   }
 

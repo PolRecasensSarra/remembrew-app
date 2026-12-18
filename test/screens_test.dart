@@ -1806,15 +1806,16 @@ void main() {
   });
 
   group('bottom bar', () {
-    testWidgets('four tabs in order: Coffees, Wishlist, Recipes, You', (tester) async {
+    testWidgets('five tabs in order: Coffees, Discover, Wishlist, Recipes, You', (tester) async {
       await _pumpApp(tester);
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
       expect([for (final d in bar.destinations) (d as NavigationDestination).label],
-          ['Coffees', 'Wishlist', 'Recipes', 'You']);
+          ['Coffees', 'Discover', 'Wishlist', 'Recipes', 'You']);
       // No count on the Wishlist tab.
       expect(find.descendant(of: find.byType(NavigationBar), matching: find.byType(Badge)),
           findsNothing);
       for (final (tab, shows) in [
+        ('Discover', 'Coffees, roasters, origins'),
         ('Wishlist', 'Nothing on your Wishlist yet'),
         ('Recipes', 'No recipes yet'),
         ('You', 'On this phone'),

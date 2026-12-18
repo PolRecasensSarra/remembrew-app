@@ -358,4 +358,31 @@ void main() {
       expect(container.read(catalogStateProvider).revision, 1);
     });
   });
+
+  group('Popular', () {
+    test('is kept, also when the version does not change', () async {
+      server.publish(1, [coffeeJson('a')], popular: ['a']);
+      await sync.sync();
+      expect(await db.setPopular(['a']), isFalse);
+      final revision = sync.state.revision;
+      // Same version, another Popular: the screens read it again.
+      server.publish(1, [coffeeJson('a')], popular: ['a', 'b']);
+      now = now.add(const Duration(days: 1));
+      await sync.sync();
+      expect(sync.state.revision, revision + 1);
+      expect(await db.setPopular(['a', 'b']), isFalse);
+      // Nothing changed: nothing to read again.
+      await sync.sync();
+      expect(sync.state.revision, revision + 1);
+    });
+
+    test('without the field it is empty and the file is still good', () async {
+      server.publish(1, [coffeeJson('a')], popular: ['a']);
+      await sync.sync();
+      server.publish(1, [coffeeJson('a')]);
+      await sync.sync();
+      expect(sync.state.phase, CatalogSyncPhase.upToDate);
+      expect(await db.setPopular(const []), isFalse);
+    });
+  });
 }
