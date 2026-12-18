@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../core/remembrew_icons.dart';
 import '../../core/theme.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/countries.dart';
@@ -88,7 +89,7 @@ class CoffeeThumbDrawing extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (_, box) => Icon(
-          coffee.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
+          coffee.form == CoffeeForm.ground ? RemembrewIcons.ground : RemembrewIcons.wholeBean,
           color: Colors.white.withValues(alpha: 0.85),
           size: box.biggest.shortestSide * 0.45,
         ),

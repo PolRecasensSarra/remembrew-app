@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/remembrew_icons.dart';
 import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
@@ -194,7 +195,7 @@ class _FormatSheetState extends State<_FormatSheet> {
                   ButtonSegment(
                       value: f,
                       label: Text(f.label),
-                      icon: Icon(f == CoffeeForm.ground ? Icons.grain : Icons.coffee)),
+                      icon: Icon(f == CoffeeForm.ground ? RemembrewIcons.ground : RemembrewIcons.wholeBean)),
               ],
               selected: {_form},
               onSelectionChanged: (s) => setState(() => _form = s.first),

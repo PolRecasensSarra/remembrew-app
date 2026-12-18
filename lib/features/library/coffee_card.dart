@@ -7,7 +7,7 @@ import '../../core/theme.dart';
 import '../../domain/freshness.dart';
 
 import '../../domain/models.dart';
-import '../common/moka_pot_icon.dart';
+import '../common/equipment_glyph.dart';
 import '../common/widgets.dart';
 
 class CoffeeCard extends ConsumerWidget {

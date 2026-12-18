@@ -13,8 +13,8 @@ import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../common/catalog_photo.dart';
 import '../common/catalog_results.dart';
-import '../common/moka_pot_icon.dart';
 import '../common/widgets.dart';
+import '../edit/tile_pickers.dart';
 import '../library/filter_sheet.dart';
 import '../lookup/lookup_screen.dart';
 import '../../data/db/catalog_database.dart';
@@ -580,16 +580,7 @@ class _MethodItem extends StatelessWidget {
   const _MethodItem(this.target);
   final BrewTarget target;
 
-  Widget _icon(Color color) => switch (target) {
-    BrewTarget.espresso => Icon(Icons.coffee, size: 28, color: color),
-    BrewTarget.filter => Icon(Icons.filter_alt_outlined, size: 28, color: color),
-    BrewTarget.milk => Icon(Icons.local_cafe_outlined, size: 28, color: color),
-    BrewTarget.moka => MokaPotIcon(size: 28, color: color),
-    BrewTarget.frenchPress => Icon(Icons.local_drink_outlined, size: 28, color: color),
-    BrewTarget.aeroPress => Icon(Icons.coffee_maker_outlined, size: 28, color: color),
-    BrewTarget.coldBrew => Icon(Icons.ac_unit, size: 28, color: color),
-    BrewTarget.omni => Icon(Icons.coffee, size: 28, color: color),
-  };
+  Widget _icon(Color color) => Icon(brewTargetIcon(target), size: 28, color: color);
 
   @override
   Widget build(BuildContext context) {

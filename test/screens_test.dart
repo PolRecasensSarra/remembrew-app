@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/core/providers.dart';
+import 'package:remembrew/core/remembrew_icons.dart';
 import 'package:remembrew/core/router.dart';
 import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/data/db/app_database.dart';
@@ -2296,7 +2297,7 @@ void main() {
       final card = find.byType(CoffeeCard);
       expect(find.descendant(of: card, matching: heart(Icons.favorite)), findsOneWidget);
       expect(find.descendant(of: card, matching: find.text('V60 · Filter')), findsOneWidget);
-      expect(find.descendant(of: card, matching: heart(Icons.filter_alt_outlined)), findsOneWidget);
+      expect(find.descendant(of: card, matching: heart(RemembrewIcons.filter)), findsOneWidget);
 
       // Recipes tab: the row and the chip.
       await tester.tap(find.text('Recipes'));

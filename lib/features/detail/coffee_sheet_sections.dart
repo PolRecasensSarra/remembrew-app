@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/remembrew_icons.dart';
 import '../../core/theme.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/countries.dart';
@@ -11,7 +12,6 @@ import '../../domain/enums.dart';
 import '../../domain/models.dart';
 import '../../domain/product_link.dart';
 import '../common/catalog_photo.dart';
-import '../common/moka_pot_icon.dart';
 import '../common/two_column_masonry.dart';
 import '../common/widgets.dart';
 import '../edit/tile_pickers.dart';
@@ -47,7 +47,7 @@ class CoffeeHeroImage extends StatelessWidget {
       ),
       child: Center(
         child: Icon(
-          c.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
+          c.form == CoffeeForm.ground ? RemembrewIcons.ground : RemembrewIcons.wholeBean,
           size: 110,
           color: Colors.white.withValues(alpha: 0.85),
         ),
@@ -540,7 +540,7 @@ class SpecGrid extends StatelessWidget {
       if (!perComponent) (Icons.place_outlined, 'Region', regions.isEmpty ? null : regions),
       if (!perComponent) (Icons.landscape_outlined, 'Altitude', c.altitudeLabel),
       if (!perComponent) (Icons.water_drop_outlined, 'Process', c.processLabel),
-      if (!perComponent) (Icons.eco_outlined, 'Variety', c.varietiesLabel),
+      if (!perComponent) (RemembrewIcons.variety, 'Variety', c.varietiesLabel),
       if (!perComponent) (Icons.agriculture_outlined, 'Producer', c.producerLabel),
       if (!perComponent)
         (Icons.warehouse_outlined, 'Washing station', c.washingStationLabel),
@@ -635,7 +635,7 @@ class OriginComponentTile extends StatelessWidget {
       if ((o.producer ?? '').isNotEmpty) (Icons.agriculture_outlined, o.producer!),
       if ((o.washingStation ?? '').isNotEmpty) (Icons.warehouse_outlined, o.washingStation!),
       if (o.altitudeLabel != null) (Icons.landscape_outlined, o.altitudeLabel!),
-      if (o.varieties.isNotEmpty) (Icons.eco_outlined, o.varieties.join(', ')),
+      if (o.varieties.isNotEmpty) (RemembrewIcons.variety, o.varieties.join(', ')),
       if ((o.harvest ?? '').isNotEmpty) (Icons.event_outlined, o.harvest!),
     ];
     return Card(
@@ -685,9 +685,7 @@ class BestForTile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          target == BrewTarget.moka
-              ? MokaPotIcon(color: scheme.onSecondaryContainer)
-              : Icon(icon, color: scheme.onSecondaryContainer),
+          Icon(icon, color: scheme.onSecondaryContainer),
           const SizedBox(height: 6),
           Text(target.label,
               textAlign: TextAlign.center,

@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
 import '../../domain/equipment.dart';
 import '../common/widgets.dart';
-import '../common/moka_pot_icon.dart';
+import '../common/equipment_glyph.dart';
 
 /// Recipes › Equipment.
 class EquipmentListScreen extends ConsumerWidget {

@@ -9,7 +9,7 @@ import '../../core/theme.dart';
 import '../../domain/equipment.dart';
 import '../../domain/models.dart';
 import '../common/form_scaffold.dart';
-import '../common/moka_pot_icon.dart';
+import '../common/equipment_glyph.dart';
 import '../common/param_values_editor.dart';
 import '../common/widgets.dart';
 import '../edit/form_widgets.dart';
