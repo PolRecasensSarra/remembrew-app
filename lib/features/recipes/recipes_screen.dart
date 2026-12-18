@@ -8,7 +8,7 @@ import '../../core/theme.dart';
 import '../../domain/equipment.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
-import '../common/moka_pot_icon.dart';
+import '../common/equipment_glyph.dart';
 
 /// Recipes tab: every recipe of every coffee, grouped by equipment.
 class RecipesScreen extends ConsumerStatefulWidget {

@@ -10,7 +10,7 @@ import '../../domain/equipment.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
-import '../common/moka_pot_icon.dart';
+import '../common/equipment_glyph.dart';
 import '../detail/recipes_section.dart';
 
 /// Full-screen view of one recipe, readable while brewing. The coffee is

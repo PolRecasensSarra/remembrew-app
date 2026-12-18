@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
 import '../../domain/equipment.dart';
 import '../common/form_scaffold.dart';
-import '../common/moka_pot_icon.dart';
+import '../common/equipment_glyph.dart';
 import '../common/widgets.dart';
 import '../edit/form_widgets.dart';
 

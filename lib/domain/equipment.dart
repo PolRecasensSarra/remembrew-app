@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../core/remembrew_icons.dart';
 import 'uuid_v7.dart';
 
 /// The uuid of a row, or null (a new one is made) when it has none.
@@ -13,11 +14,11 @@ String? _uuidOf(Map<String, Object?> r) {
 /// Kind of equipment. Each type comes with a template of typical
 /// parameters and drinks that the user can then change freely.
 enum EquipmentType {
-  superAutomatic('Super-automatic', Icons.coffee_maker),
-  espressoMachine('Espresso machine', Icons.coffee),
-  pourOver('Pour-over / filter', Icons.filter_alt_outlined),
-  immersion('Immersion (French press, AeroPress…)', Icons.local_drink_outlined),
-  moka('Moka pot', Icons.emoji_food_beverage_outlined),
+  superAutomatic('Super-automatic', RemembrewIcons.superAutomatic),
+  espressoMachine('Espresso machine', RemembrewIcons.espressoMachine),
+  pourOver('Pour-over / filter', RemembrewIcons.filter),
+  immersion('Immersion (French press, AeroPress…)', RemembrewIcons.frenchPress),
+  moka('Moka pot', RemembrewIcons.moka),
   other('Other', Icons.handyman_outlined);
 
   const EquipmentType(this.label, this.icon);

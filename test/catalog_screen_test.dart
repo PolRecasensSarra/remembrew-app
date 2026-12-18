@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:remembrew/core/providers.dart';
+import 'package:remembrew/core/remembrew_icons.dart';
 import 'package:remembrew/core/router.dart';
 import 'package:remembrew/data/api/api_client.dart';
 import 'package:remembrew/data/api/report_api.dart';
@@ -413,7 +414,7 @@ void main() {
     // A failure leaves the drawing, and it is not asked for again.
     _content.answer = (_) async => http.Response('', 404);
     await show(published..catalogSnapshot = published.catalogSnapshot);
-    expect(find.byIcon(Icons.coffee), findsOneWidget);
+    expect(find.byIcon(RemembrewIcons.wholeBean), findsOneWidget);
     await tester.pump();
     expect(_content.paths, ['/img/a-1/thumb.webp']);
   });

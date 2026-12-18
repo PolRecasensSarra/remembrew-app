@@ -1,30 +1,30 @@
 import 'package:flutter/material.dart';
 
+import '../../core/remembrew_icons.dart';
 import '../../core/theme.dart';
 import '../../domain/enums.dart';
-import '../common/moka_pot_icon.dart';
 
 /// Icons shared by the form tiles and the coffee sheet.
 IconData processIcon(ProcessMethod p) => switch (p) {
       ProcessMethod.washed => Icons.water_drop_outlined,
       ProcessMethod.natural => Icons.wb_sunny_outlined,
       ProcessMethod.honey => Icons.hive_outlined,
-      ProcessMethod.anaerobic => Icons.science_outlined,
-      ProcessMethod.carbonicMaceration => Icons.bubble_chart_outlined,
+      ProcessMethod.anaerobic => RemembrewIcons.anaerobic,
+      ProcessMethod.carbonicMaceration => RemembrewIcons.carbonicMaceration,
       ProcessMethod.wetHulled => Icons.grass_outlined,
       ProcessMethod.experimental => Icons.auto_awesome_outlined,
       ProcessMethod.other => Icons.more_horiz,
     };
 
 IconData brewTargetIcon(BrewTarget t) => switch (t) {
-      BrewTarget.espresso => Icons.coffee,
-      BrewTarget.milk => Icons.local_cafe_outlined,
-      BrewTarget.filter => Icons.filter_alt_outlined,
-      BrewTarget.frenchPress => Icons.local_drink_outlined,
-      BrewTarget.aeroPress => Icons.compress,
-      BrewTarget.moka => Icons.emoji_food_beverage_outlined,
-      BrewTarget.coldBrew => Icons.ac_unit,
-      BrewTarget.omni => Icons.all_inclusive,
+      BrewTarget.espresso => RemembrewIcons.espresso,
+      BrewTarget.milk => RemembrewIcons.milk,
+      BrewTarget.filter => RemembrewIcons.filter,
+      BrewTarget.frenchPress => RemembrewIcons.frenchPress,
+      BrewTarget.aeroPress => RemembrewIcons.aeroPress,
+      BrewTarget.moka => RemembrewIcons.moka,
+      BrewTarget.coldBrew => RemembrewIcons.coldBrew,
+      BrewTarget.omni => RemembrewIcons.omni,
     };
 
 /// One selectable square: icon on top, short label below.
@@ -171,16 +171,6 @@ class BrewTargetTiles extends StatelessWidget {
       for (final b in BrewTarget.values)
         OptionTile(
           icon: brewTargetIcon(b),
-          leading: b == BrewTarget.moka
-              ? Builder(
-                  builder: (context) => MokaPotIcon(
-                    size: 22,
-                    color: selected.contains(b)
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                )
-              : null,
           label: b == BrewTarget.milk ? 'Milk' : b.label,
           selected: selected.contains(b),
           onTap: () => onChanged(

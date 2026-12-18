@@ -1,0 +1,17 @@
+{
+ "aeropress": "0xe000",
+ "anaerobic": "0xe001",
+ "carbonic_maceration": "0xe002",
+ "cold_brew": "0xe003",
+ "espresso": "0xe004",
+ "espresso_machine": "0xe005",
+ "filter": "0xe006",
+ "french_press": "0xe007",
+ "ground": "0xe008",
+ "milk": "0xe009",
+ "moka": "0xe00a",
+ "omni": "0xe00b",
+ "super_automatic": "0xe00c",
+ "variety": "0xe00d",
+ "whole_bean": "0xe00e"
+}
