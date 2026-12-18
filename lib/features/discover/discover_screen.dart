@@ -516,12 +516,12 @@ class _OriginCard extends StatelessWidget {
               clipBehavior: Clip.hardEdge,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
+                  padding: const EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(flag, style: const TextStyle(fontSize: 18)),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
                         countryName(code),
                         maxLines: 2,
@@ -539,8 +539,8 @@ class _OriginCard extends StatelessWidget {
                 ),
                 if (photo != null)
                   Positioned(
-                    right: -22,
-                    bottom: -24,
+                    right: -18,
+                    bottom: -14,
                     child: Transform.rotate(
                       angle: turn,
                       child: DecoratedBox(
