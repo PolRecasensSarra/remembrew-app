@@ -18,12 +18,17 @@ class CatalogVersion {
     required this.full,
     required this.roasters,
     required this.patches,
+    this.popular,
   });
 
   final int version;
   final CatalogDataFile full;
   final CatalogDataFile roasters;
   final List<CatalogPatchRef> patches;
+
+  /// The ids of the most popular coffees, most first (Discover). Null when the
+  /// file has none: the older ones, or a value that is not a list of texts.
+  final List<String>? popular;
 
   /// Null when it is not usable. A patch that is not is left out.
   static CatalogVersion? fromJson(Object? value) {
@@ -33,7 +38,11 @@ class CatalogVersion {
     final roasters = _dataFile(value['roasters']);
     final patches = value['patches'];
     if (version is! int || full == null || roasters == null || patches is! List) return null;
+    final popular = value['popular'];
     return CatalogVersion(
+      popular: popular is List && popular.every((id) => id is String)
+          ? [for (final id in popular) id as String]
+          : null,
       version: version,
       full: full,
       roasters: roasters,

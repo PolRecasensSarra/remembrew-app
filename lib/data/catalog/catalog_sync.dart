@@ -150,8 +150,11 @@ class CatalogSync extends ChangeNotifier {
     final local = (await database.meta()).version;
     final remote = CatalogVersion.fromJson(await content.versionFile());
     if (remote == null) throw const BadResponse();
+    // Popular rides on version.json, so it can change with no new version.
+    final popularChanged = await database.setPopular(remote.popular ?? const []);
     if (local == remote.version) {
       await database.setCheckedAt(_now());
+      if (popularChanged) _set(changed: true);
       return;
     }
     final chain = local == null ? null : remote.chainFrom(local);

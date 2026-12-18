@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../data/recently_viewed.dart';
 import '../../domain/catalog_coffee.dart';
 import '../common/widgets.dart';
 import '../detail/coffee_sheet_sections.dart';
@@ -92,6 +95,8 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
   void initState() {
     super.initState();
     if (widget.onUse == null) {
+      // For Discover's "Recently viewed", also when it goes on to the library sheet.
+      unawaited(ref.read(recentlyViewedProvider.notifier).add(widget.entry.id));
       _lookInLibrary();
     } else {
       _new = true;

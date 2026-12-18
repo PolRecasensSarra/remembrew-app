@@ -24,24 +24,8 @@ class CoffeeThumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final path = coffee.photoPath;
     final hasPhoto = path != null && File(path).existsSync();
-    final color = coffee.roastLevel == null
-        ? Theme.of(context).colorScheme.secondaryContainer
-        : AppTheme.roastColor(coffee.roastLevel!);
     final published = hasPhoto ? null : CatalogPhoto.ofSnapshot(coffee.catalogSnapshot);
-    final drawing = DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [color.withValues(alpha: 0.75), color],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Icon(
-        coffee.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
-        color: Colors.white.withValues(alpha: 0.85),
-        size: size * 0.45,
-      ),
-    );
+    final drawing = CoffeeThumbDrawing(coffee: coffee);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
@@ -56,6 +40,49 @@ class CoffeeThumb extends StatelessWidget {
                 cacheWidth: (size * 3).round(),
                 fallback: drawing,
               ),
+      ),
+    );
+  }
+}
+
+/// The gradient with the icon that stands for a bag without a photo: coloured
+/// by the roast, filling the space it is given. With no [coffee], plain.
+class CoffeeThumbDrawing extends StatelessWidget {
+  const CoffeeThumbDrawing({super.key, this.coffee});
+  final Coffee? coffee;
+
+  @override
+  Widget build(BuildContext context) {
+    final coffee = this.coffee;
+    if (coffee == null) {
+      return ColoredBox(
+        color: Theme.of(context).colorScheme.secondaryContainer,
+        child: LayoutBuilder(
+          builder: (_, box) => Icon(
+            Icons.coffee,
+            color: Colors.white.withValues(alpha: 0.85),
+            size: box.biggest.shortestSide * 0.45,
+          ),
+        ),
+      );
+    }
+    final color = coffee.roastLevel == null
+        ? Theme.of(context).colorScheme.secondaryContainer
+        : AppTheme.roastColor(coffee.roastLevel!);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [color.withValues(alpha: 0.75), color],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (_, box) => Icon(
+          coffee.form == CoffeeForm.ground ? Icons.grain : Icons.coffee,
+          color: Colors.white.withValues(alpha: 0.85),
+          size: box.biggest.shortestSide * 0.45,
+        ),
       ),
     );
   }
@@ -500,6 +527,14 @@ class SectionLabel extends StatelessWidget {
   final String text;
   final Widget? trailing;
 
+  /// How the label is written, for headings that look the same.
+  static TextStyle? styleOf(BuildContext context) =>
+      Theme.of(context).textTheme.labelMedium?.copyWith(
+            letterSpacing: 1.6,
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.primary,
+          );
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -509,11 +544,7 @@ class SectionLabel extends StatelessWidget {
           Expanded(
             child: Text(
               text.toUpperCase(),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    letterSpacing: 1.6,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+              style: styleOf(context),
             ),
           ),
           ?trailing,

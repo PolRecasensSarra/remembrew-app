@@ -7,10 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
 import '../../data/catalog/catalog_sync.dart';
 import '../../data/db/catalog_database.dart';
-import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
 import '../../domain/models.dart';
-import '../common/catalog_tile.dart';
+import '../common/catalog_results.dart';
 import '../common/widgets.dart';
 import '../library/coffee_card.dart';
 import '../library/filter_sheet.dart';
@@ -40,7 +39,6 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
 
   /// Null until the Coffee DB has answered.
   CatalogSearchResult? _catalog;
-  bool _unverified = false;
 
   /// Its own filters, not the library's; gone with the screen.
   CoffeeFilter _filter = const CoffeeFilter();
@@ -243,9 +241,6 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     ];
   }
 
-  Widget _tile(BuildContext context, CatalogEntry entry) =>
-      CatalogCoffeeTile(entry: entry, onTap: () => context.push('/catalog/${entry.id}'));
-
   List<Widget> _results(BuildContext context) {
     final found = _catalog;
     return [
@@ -253,26 +248,8 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
         const SizedBox.shrink()
       else if (found.verifiedCount == 0 && found.unverifiedCount == 0)
         const Text('No results.')
-      else if (found.verifiedCount == 0)
-        for (final entry in found.unverified)
-          _tile(context, entry)
-      else ...[
-        if (found.unverifiedCount > 0)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FilterChip(
-                label: Text('Include unverified · ${found.unverifiedCount}'),
-                selected: _unverified,
-                onSelected: (on) => setState(() => _unverified = on),
-              ),
-            ),
-          ),
-        for (final entry in found.verified) _tile(context, entry),
-        if (_unverified)
-          for (final entry in found.unverified) _tile(context, entry),
-      ],
+      else
+        CatalogResults(result: found, onOpen: (entry) => context.push('/catalog/${entry.id}')),
     ];
   }
 }
