@@ -237,11 +237,29 @@ Future<void> _apply(DatabaseExecutor db, String kind, String uuid,
     await setApplying(db, true);
   }
 
+  // The photo this phone has of the coffee (card BumxdFXf).
+  Map<String, Object?>? local;
+  if (kind == 'coffee') {
+    local = (await db.query('coffees',
+            columns: ['photo_path', 'photo_local_id'], where: 'uuid = ?', whereArgs: [uuid]))
+        .firstOrNull;
+  }
+
   var id = await _idOf(db, shape.table, uuid);
   if (id == null) {
     id = await db.insert(shape.table, {...row, 'uuid': uuid});
   } else {
     await db.update(shape.table, row, where: 'id = ?', whereArgs: [id]);
+  }
+  // Its photo was removed on another phone: an uploaded one goes here too. A
+  // new one not uploaded yet (`photo_local_id` NULL) stays: the upload wins.
+  if (local != null &&
+      row['photo_id'] == null &&
+      local['photo_path'] != null &&
+      local['photo_local_id'] != null) {
+    applied.photos.add(local['photo_path'] as String);
+    await db.update('coffees', {'photo_path': null, 'photo_local_id': null},
+        where: 'uuid = ?', whereArgs: [uuid]);
   }
   if (kind == 'coffee') await _writeParts(db, id, data);
   await done(shape.unknown(data));

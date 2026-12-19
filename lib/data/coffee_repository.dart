@@ -410,7 +410,13 @@ class CoffeeRepository {
       coffee.id = id;
     } else {
       id = coffee.id!;
+      final before = (await txn.query('coffees',
+              columns: ['uuid', 'photo_path', 'photo_id'], where: 'id = ?', whereArgs: [id]))
+          .firstOrNull;
       await txn.update('coffees', coffee.toRow(), where: 'id = ?', whereArgs: [id]);
+      if (before != null && before['photo_path'] != coffee.photoPath) {
+        await _photoChanged(txn, id, before, coffee.photoPath);
+      }
       await txn.delete('coffee_origins', where: 'coffee_id = ?', whereArgs: [id]);
       await txn.delete('coffee_packages', where: 'coffee_id = ?', whereArgs: [id]);
     }
@@ -421,6 +427,27 @@ class CoffeeRepository {
       await txn.insert('coffee_packages', coffee.packages[i].toRow(id, i));
     }
     return id;
+  }
+
+  /// The coffee's photo changed on this phone (card BumxdFXf): a removed one
+  /// that was in the cloud is noted to be deleted there; a new one is to be
+  /// uploaded (`photo_local_id` NULL) and replaces whatever was to be deleted.
+  Future<void> _photoChanged(
+      DatabaseExecutor txn, int id, Map<String, Object?> before, String? now) async {
+    if (now == null) {
+      await txn.update('coffees', {'photo_id': null, 'photo_local_id': null},
+          where: 'id = ?', whereArgs: [id]);
+      final uuid = before['uuid'] as String?;
+      if (before['photo_id'] != null && uuid != null) {
+        await txn.rawInsert('INSERT OR IGNORE INTO photo_deletes (uuid) VALUES (?)', [uuid]);
+      }
+    } else {
+      await txn.update('coffees', {'photo_local_id': null}, where: 'id = ?', whereArgs: [id]);
+      final uuid = before['uuid'] as String?;
+      if (uuid != null) {
+        await txn.delete('photo_deletes', where: 'uuid = ?', whereArgs: [uuid]);
+      }
+    }
   }
 
   /// Runs [action] in one transaction and tells the listeners only when it

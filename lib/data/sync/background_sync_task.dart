@@ -67,6 +67,7 @@ Future<bool> _run(Map<String, dynamic>? inputData) async {
         settings: SyncSettings(prefs, '$uid.'),
         // Signing out needs the app.
         onSessionExpired: () async {},
+        // Photos only move with the app open (card BumxdFXf).
       ),
     );
   } catch (e) {

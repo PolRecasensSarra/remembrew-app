@@ -1,8 +1,9 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/uuid_v7.dart';
+import 'legacy_schema.dart';
 
-/// The schema of the current version (v12). A new database is created in this
+/// The schema of the current version (v13). A new database is created in this
 /// shape; an older one is brought to it by `AppDatabase.open`.
 
 /// Columns of `coffees`, in order. The v10 rebuild and the conversion of old
@@ -371,4 +372,15 @@ Future<void> migrateToV12(DatabaseExecutor db) async {
         "SELECT '$kind', uuid FROM $table ORDER BY id");
   }
   await db.insert('sync_outbox', {'kind': 'settings', 'uuid': 'account'});
+}
+
+/// v12 → v13: own photos in the cloud (card BumxdFXf).
+/// `photo_id`: the cloud photo of the coffee (synced). `photo_local_id`: the
+/// cloud photo whose copy is at `photo_path` on this phone; NULL with a
+/// `photo_path` means that photo is not uploaded yet.
+/// `photo_deletes`: coffees whose cloud photo is to be deleted.
+Future<void> migrateToV13(DatabaseExecutor db) async {
+  await addColumnIfMissing(db, 'coffees', 'photo_id', 'TEXT');
+  await addColumnIfMissing(db, 'coffees', 'photo_local_id', 'TEXT');
+  await db.execute('CREATE TABLE IF NOT EXISTS photo_deletes (uuid TEXT PRIMARY KEY NOT NULL)');
 }

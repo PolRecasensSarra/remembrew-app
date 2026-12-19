@@ -133,7 +133,7 @@ void main() {
   test(
     'every column of the database travels or is left on the phone on purpose',
     () async {
-      const left = {'id', 'uuid', 'photo_path', 'coffee_id', 'equipment_id'};
+      const left = {'id', 'uuid', 'photo_path', 'photo_local_id', 'coffee_id', 'equipment_id'};
       for (final shape in [...itemShapes.values, originShape, packageShape]) {
         final columns = (await a.repo.db.rawQuery(
           'PRAGMA table_info(${shape.table})',

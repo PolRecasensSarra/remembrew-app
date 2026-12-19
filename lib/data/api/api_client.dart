@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -21,10 +22,16 @@ abstract interface class TokenSource {
 /// A successful answer. [body] is the decoded JSON object, or null when there
 /// is none. It comes from the network: validate it before use.
 class ApiResponse {
-  const ApiResponse(this.status, this.body);
+  const ApiResponse(this.status, this.body, {this.bytes, this.headers = const {}});
 
   final int status;
   final Map<String, Object?>? body;
+
+  /// The body as it came, for the calls made with `raw` (photos).
+  final Uint8List? bytes;
+
+  /// The response headers (lower-case names), for the calls made with `raw`.
+  final Map<String, String> headers;
 }
 
 /// Calls to `/v1/*`: tokens, timeouts, retries and typed errors.
@@ -91,9 +98,34 @@ class ApiClient {
           ]);
       }, freshIdToken: freshIdToken);
 
+  /// Like [send], with [body] as it is and its [contentType] (a photo). The
+  /// answer is JSON as usual.
+  Future<ApiResponse> sendBytes(
+    String method,
+    String path,
+    Uint8List body, {
+    required String contentType,
+    bool freshIdToken = false,
+  }) =>
+      _send(() {
+        final request = http.Request(method, baseUri.resolve(path));
+        request.headers['Content-Type'] = contentType;
+        request.bodyBytes = body;
+        return request;
+      }, freshIdToken: freshIdToken);
+
+  /// A `GET` whose answer is bytes, not JSON (a photo). Errors are JSON as
+  /// always.
+  Future<ApiResponse> getBytes(String path, {bool freshIdToken = false}) => _send(
+        () => http.Request('GET', baseUri.resolve(path)),
+        freshIdToken: freshIdToken,
+        raw: true,
+      );
+
   Future<ApiResponse> _send(
     http.BaseRequest Function() build, {
     required bool freshIdToken,
+    bool raw = false,
   }) async {
     var refresh = freshIdToken;
     var renewed = false;
@@ -115,6 +147,11 @@ class ApiClient {
       refresh = false;
 
       final status = response.statusCode;
+      if (raw && status >= 200 && status < 300) {
+        return ApiResponse(status, null, bytes: response.bodyBytes, headers: {
+          for (final h in response.headers.entries) h.key.toLowerCase(): h.value,
+        });
+      }
       final json = _decode(response);
       if (status >= 200 && status < 300) {
         if (json == null && response.bodyBytes.isNotEmpty) throw const BadResponse();

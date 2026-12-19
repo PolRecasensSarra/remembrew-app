@@ -44,7 +44,8 @@ class ItemShape {
       };
 }
 
-/// The columns of `coffees` that travel: photos stay on the phone.
+/// The columns of `coffees` that travel: photo_path stays on the phone;
+/// photo_id (which cloud photo) travels. `photo_local_id` never does.
 final _coffeeColumns = [
   for (final c in coffeeColumnsV10)
     if (c != 'id' && c != 'uuid' && c != 'photo_path') c,
@@ -70,7 +71,7 @@ const packageShape = ItemShape(
 final itemShapes = <String, ItemShape>{
   'coffee': ItemShape(
     'coffees',
-    _coffeeColumns,
+    [..._coffeeColumns, 'photo_id'],
     required: const {'name', 'composition', 'created_at', 'updated_at'},
     defaults: {
       'limited_edition': 0,
