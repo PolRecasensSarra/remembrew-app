@@ -9,6 +9,7 @@ import '../coffee_repository.dart';
 import '../freshness_notifications.dart';
 import '../photo_storage.dart';
 import 'library_store.dart';
+import 'photo_sync.dart';
 import 'library_sync_api.dart';
 
 /// Why [LibrarySync.request] is called.
@@ -29,6 +30,7 @@ class LibrarySync {
     required this.api,
     required this.settings,
     required this.onSessionExpired,
+    this.photos,
     DateTime Function()? now,
     Timer Function(Duration, void Function())? timer,
   })  : _now = now ?? DateTime.now,
@@ -56,6 +58,9 @@ class LibrarySync {
   final LibrarySyncApi api;
   final SyncSettings settings;
   final Future<void> Function() onSessionExpired;
+
+  /// The user's own photos (card BumxdFXf); null where they do not move.
+  final PhotoSync? photos;
   final DateTime Function() _now;
   final Timer Function(Duration, void Function()) _timer;
 
@@ -81,6 +86,11 @@ class LibrarySync {
   Duration? _pause;
   DateTime? _pausedUntil;
 
+  /// The pause of the photos alone, after one failed (card BumxdFXf).
+  Duration? _photoPause;
+  DateTime? _photosAfter;
+  Timer? _photoRetry;
+
   /// Syncs now; a change waits [settle] after the last one.
   Future<void> request(SyncTrigger trigger) {
     if (_disposed) return Future.value();
@@ -92,6 +102,9 @@ class LibrarySync {
       case SyncTrigger.opened || SyncTrigger.resumed || SyncTrigger.network:
         _pause = null;
         _pausedUntil = null;
+        _photoPause = null;
+        _photosAfter = null;
+        _photoRetry?.cancel();
       case SyncTrigger.paused || SyncTrigger.signOut:
         break;
     }
@@ -132,7 +145,8 @@ class LibrarySync {
 
   /// Whether something is still only on this phone.
   Future<bool> hasUnsent() async =>
-      (await repository.db.query('sync_outbox', limit: 1)).isNotEmpty;
+      (await repository.db.query('sync_outbox', limit: 1)).isNotEmpty ||
+      (await photos?.hasPending() ?? false);
 
   /// One pass at a time; a request made during one adds another after it.
   Future<void> _run() {
@@ -177,6 +191,24 @@ class LibrarySync {
         final left = await repository.db.query('sync_outbox');
         more = page.more ||
             left.any((r) => !tooLarge.contains((r['kind'], r['uuid'])));
+      }
+      if (photos case final photos? when !(_photosAfter?.isAfter(_now()) ?? false)) {
+        final round = await photos.run(_lock);
+        if (_disposed) return;
+        // A photo uploaded notes its coffee: that goes up in the next round.
+        final noted = (await repository.db.query('sync_outbox', limit: 1)).isNotEmpty;
+        if (round == PhotoRound.failed) {
+          // Its own pause: a photo must never hold back the user's changes.
+          final pause = _photoPause == null ? firstPause : _photoPause! * 2;
+          _photoPause = pause > longestPause ? longestPause : pause;
+          _photosAfter = _now().add(_photoPause!);
+          _photoRetry?.cancel();
+          if (!_once) _photoRetry = _timer(_photoPause!, _run);
+        } else {
+          _photoPause = null;
+          _photosAfter = null;
+        }
+        if (noted || (round == PhotoRound.more && !_once)) _again = true;
       }
       _ok = true;
       _pause = null;
@@ -303,6 +335,7 @@ class LibrarySync {
     _disposed = true;
     _settling?.cancel();
     _retry?.cancel();
+    _photoRetry?.cancel();
     unawaited(_changes.cancel());
     unawaited(_settingsApplied.close());
   }

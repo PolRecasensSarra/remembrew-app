@@ -19,7 +19,8 @@ class AppDatabase {
   /// new coffee fields, varieties as a list, components without a country.
   /// v11: a Wishlist entry of the catalog keeps a copy of it.
   /// v12: cloud sync (outbox, triggers, cursor).
-  static const int schemaVersion = 12;
+  /// v13: own photos in the cloud (photo ids, pending deletes).
+  static const int schemaVersion = 13;
   static const String fileName = 'remembrew.db';
 
   /// [legacyGrindMax] is the grinder range the user had configured in v1;
@@ -45,6 +46,7 @@ class AppDatabase {
           await createEquipmentTables(db);
           await createWishlistTable(db);
           await createSyncTables(db);
+          await migrateToV13(db);
         },
         onUpgrade: (db, from, to) async {
           if (from < 2) {
@@ -69,6 +71,7 @@ class AppDatabase {
           if (from < 10) await migrateToV10(db);
           if (from < 11) await addColumnIfMissing(db, 'wishlist', 'catalog_snapshot', 'TEXT');
           if (from < 12) await migrateToV12(db);
+          if (from < 13) await migrateToV13(db);
         },
       ),
     );

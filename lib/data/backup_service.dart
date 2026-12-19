@@ -34,6 +34,9 @@ class BackupService {
       final copy = Map<String, Object?>.from(row);
       final path = row['photo_path'] as String?;
       copy.remove('photo_path');
+      // Cloud ids are not the backup's: an imported photo goes up as a new one.
+      copy.remove('photo_id');
+      copy.remove('photo_local_id');
       if (includePhotos && path != null) {
         final f = File(path);
         if (f.existsSync()) {

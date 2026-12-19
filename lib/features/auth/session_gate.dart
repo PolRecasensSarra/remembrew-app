@@ -16,9 +16,11 @@ import '../../data/catalog/library_reconciler.dart' show EditingCoffees;
 import '../../data/catalog/photo_encoder.dart';
 import '../../data/catalog/upload_queue.dart';
 import '../../data/sync/background_sync.dart';
+import '../../data/sync/library_photo_api.dart';
 import '../../data/sync/library_store.dart';
 import '../../data/sync/library_sync.dart';
 import '../../data/sync/library_sync_api.dart';
+import '../../data/sync/photo_sync.dart';
 import '../../main.dart';
 import 'welcome_screen.dart';
 
@@ -235,6 +237,11 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
       api: api,
       settings: SyncSettings(_session.prefs, accountSettingsPrefix(state.account)),
       onSessionExpired: _session.sessionGone,
+      photos: PhotoSync(
+        repository: state.library,
+        api: LibraryPhotoApi(api.client),
+        encoder: WebpPhotoEncoder(),
+      ),
     );
     unawaited(_cancelBackground());
     // An account just created has nothing to wait for.
