@@ -24,6 +24,9 @@ class FakeLibraryServer {
   /// Answers this instead, while set. Null means no network.
   http.Response? Function()? fail;
 
+  /// Past the day's maximum: uploads are a 429, downloads go on.
+  bool limited = false;
+
   /// Runs before a request is answered: what happens meanwhile.
   Future<void> Function()? meanwhile;
 
@@ -50,6 +53,14 @@ class FakeLibraryServer {
     final body =
         jsonDecode(utf8.decode(request.bodyBytes)) as Map<String, Object?>;
     requests.add(body);
+    if (limited && (body['changes'] as List).isNotEmpty) {
+      return http.Response(
+        jsonEncode({
+          'error': {'code': 'rateLimited', 'message': ''},
+        }),
+        429,
+      );
+    }
     now += 1000;
 
     final changes = (body['changes'] as List).cast<Map<String, Object?>>();
