@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open bag, less than 270 dp wide. -->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/widget_background">
+
+    <ImageView
+        android:importantForAccessibility="no"
+        android:id="@+id/photo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="11dp">
+
+        <TextView
+            android:id="@+id/name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:minHeight="17dp"
+            android:textColor="@color/widget_on_surface_variant"
+            android:textSize="13dp"
+            android:fontFamily="sans-serif-medium" />
+
+        <LinearLayout
+            android:orientation="horizontal"
+            android:id="@+id/status_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:importantForAccessibility="no"
+                android:id="@+id/status_dot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginEnd="8dp"
+                android:src="@drawable/widget_circle" />
+
+            <TextView
+                android:id="@+id/status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:minHeight="23dp"
+                android:textColor="@color/widget_on_surface"
+                android:textSize="18dp"
+                android:textStyle="bold"
+                android:letterSpacing="-0.011" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/add_date"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:minHeight="23dp"
+            android:textColor="@color/widget_primary"
+            android:textSize="16dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/widget_add_roast_date"
+            android:visibility="gone" />
+
+        <include
+            android:layout_width="match_parent"
+            android:layout_height="20dp"
+            android:layout_marginStart="-1dp"
+            android:layout_marginTop="1dp"
+            android:layout_marginEnd="-1dp"
+            layout="@layout/widget_bar" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:orientation="vertical"
+        android:id="@+id/dots"
+        android:layout_width="5dp"
+        android:layout_height="100dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="6dp"
+        android:gravity="center_vertical" />
+</FrameLayout>

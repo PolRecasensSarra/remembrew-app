@@ -22,6 +22,37 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- Home screen widgets. -->
+        <receiver
+            android:exported="false"
+            android:label="@string/widget_open_bag"
+            android:name=".widget.OpenBagWidget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_open_bag_info" />
+        </receiver>
+        <receiver
+            android:exported="false"
+            android:label="@string/widget_at_home"
+            android:name=".widget.AtHomeWidget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_at_home_info" />
+        </receiver>
+        <receiver
+            android:exported="false"
+            android:name=".widget.WidgetRefreshReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -38,6 +69,12 @@
             <meta-data
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
+              />
+            <!-- The links of the widgets are opened by session_gate.dart, once
+                 the session is ready, and not by Flutter on its own. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
               />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

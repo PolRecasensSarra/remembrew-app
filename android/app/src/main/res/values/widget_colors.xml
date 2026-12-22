@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen widgets follow the mode of the system. -->
+<resources>
+    <color name="widget_background">#FBEBE2</color>
+    <color name="widget_on_surface">#221A15</color>
+    <color name="widget_on_surface_variant">#52443B</color>
+    <color name="widget_primary">#8A5022</color>
+    <color name="widget_photo_empty">#FFDCC6</color>
+    <color name="widget_bar_empty">#1F221A15</color>
+    <color name="widget_dot_off">#47221A15</color>
+    <color name="widget_dot_on">#E6221A15</color>
+</resources>

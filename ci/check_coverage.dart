@@ -32,6 +32,7 @@ const excluded = [
   'lib/data/sync/background_sync.dart',
   'lib/data/sync/background_sync_task.dart',
   'lib/data/auth/firebase_auth_service.dart',
+  'lib/data/widgets/widget_updater.dart',
   'lib/main.dart',
 ];
 

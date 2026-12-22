@@ -213,6 +213,22 @@ class CoffeeRepository {
     return _items(rows);
   }
 
+  /// Every open bag at home, the last opened first: two of the same coffee are
+  /// two. At most 8, for the home screen widget.
+  Future<List<({Coffee coffee, Purchase bag})>> openBags() async {
+    final rows = await db.rawQuery('''
+      SELECT p.* FROM purchases p
+      WHERE ${atHomeBag('p')} AND p.opened_date IS NOT NULL
+      ORDER BY p.opened_date DESC, p.id DESC LIMIT 8''');
+    final coffees = <int, Coffee?>{};
+    final bags = <({Coffee coffee, Purchase bag})>[];
+    for (final bag in rows.map(Purchase.fromRow)) {
+      final coffee = coffees[bag.coffeeId] ??= await getCoffee(bag.coffeeId);
+      if (coffee != null) bags.add((coffee: coffee, bag: bag));
+    }
+    return bags;
+  }
+
   Future<List<CoffeeListItem>> _items(List<Map<String, Object?>> rows) async {
     final ids = rows.map((r) => r['id'] as int).toSet();
     final origins = await _originsFor(ids);
