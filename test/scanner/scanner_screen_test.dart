@@ -15,6 +15,9 @@ import 'package:remembrew/data/catalog/catalog_sync.dart';
 import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/data/db/app_database.dart';
 import 'package:remembrew/data/db/catalog_database.dart';
+import 'package:remembrew/features/common/catalog_tile.dart';
+import 'package:remembrew/features/library/coffee_card.dart';
+import 'package:remembrew/features/lookup/lookup_screen.dart';
 import 'package:remembrew/features/scanner/scanner_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -67,6 +70,7 @@ void main() {
   late _FakeCamera camera;
   Coffee? added;
   String? opened;
+  late CoffeeRepository library;
 
   setUp(() {
     MobileScannerPlatform.instance = camera = _FakeCamera();
@@ -105,6 +109,7 @@ void main() {
       }
       return (repo, sync);
     }))!;
+    library = repo;
     addTearDown(() async {
       await repo.close();
       await sync.database.close();
@@ -122,7 +127,9 @@ void main() {
         GoRoute(path: '/scan', builder: (_, _) => const ScannerScreen()),
         GoRoute(
           path: '/catalog/:id',
-          builder: (_, state) => Scaffold(body: Text('sheet ${state.pathParameters['id']}')),
+          builder: (_, state) => Scaffold(body: Text([
+            'sheet', state.pathParameters['id'], ?state.uri.queryParameters['barcode'],
+          ].join(' '))),
         ),
         GoRoute(
           path: '/coffee/:id',
@@ -130,6 +137,10 @@ void main() {
             opened = state.uri.toString();
             return const Scaffold(body: Text('library'));
           },
+        ),
+        GoRoute(
+          path: '/lookup',
+          builder: (_, state) => LookupScreen(barcode: state.uri.queryParameters['barcode']),
         ),
         GoRoute(
           path: '/add',
@@ -184,13 +195,13 @@ void main() {
     expect(camera.starts, starts + 1);
   });
 
-  testWidgets('not in the DB: scan again, or enter it with the barcode', (tester) async {
+  testWidgets('not in the DB: scan again, or search by name with the barcode', (tester) async {
     await pumpScanner(tester);
     await type(tester, _ean);
-    expect(find.text('Not in the Coffee DB yet'), findsOneWidget);
+    expect(find.text('Not in the catalog yet'), findsOneWidget);
     expect(
       find.text(
-        'No coffee has the barcode $_ean. Enter it manually and the barcode will be saved with it.',
+        'No coffee has the barcode $_ean. Search by name and the barcode will be saved with it.',
       ),
       findsOneWidget,
     );
@@ -199,10 +210,50 @@ void main() {
     expect(find.text('Point the camera at the barcode on the bag'), findsOneWidget);
 
     await type(tester, _ean);
-    await tester.tap(find.text('Enter manually'));
+    await tester.tap(find.text('Search by name'));
+    await settle(tester);
+    // A coffee nobody has yet is typed, with its barcode.
+    await tester.tap(find.text('Not found? Enter it manually'));
     await settle(tester);
     expect(find.text('form'), findsOneWidget);
     expect(added!.barcodes, [_ean]);
+  });
+
+  testWidgets('not in the DB: the coffee found by name keeps the barcode', (tester) async {
+    await pumpScanner(tester, coffees: [coffeeJson('a')]);
+    await type(tester, _ean);
+    await tester.tap(find.text('Search by name'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), coffeeJson('a')['name']! as String);
+    await tester.pump(LookupScreen.typingPause);
+    await settle(tester);
+    await tester.tap(find.byType(CatalogCoffeeTile));
+    await settle(tester);
+    expect(find.text('sheet a $_ean'), findsOneWidget);
+  });
+
+  testWidgets('not in the DB: a coffee of the library keeps it once chosen', (tester) async {
+    await pumpScanner(tester, owned: Coffee(name: 'Perú', roaster: 'Incapto'));
+    Future<List<String>> barcodes() async =>
+        (await tester.runAsync(() => library.getCoffee(1)))!.barcodes;
+    await type(tester, _ean);
+    await tester.tap(find.text('Search by name'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'peru');
+    await tester.pump(LookupScreen.typingPause);
+    await settle(tester);
+    await tester.tap(find.byType(CoffeeCard));
+    await settle(tester);
+    // Only looking does not change it.
+    await tester.tap(find.byTooltip('Close'));
+    await settle(tester);
+    expect(await barcodes(), isEmpty);
+    await tester.tap(find.byType(CoffeeCard));
+    await settle(tester);
+    await tester.tap(find.text('Log purchase'));
+    await settle(tester);
+    expect(opened, '/coffee/1?purchase=1');
+    expect(await barcodes(), [_ean]);
   });
 
   testWidgets('just added: the form keeps the link', (tester) async {

@@ -5,9 +5,11 @@ import 'package:sqflite/sqflite.dart';
 
 import '../domain/catalog_coffee.dart';
 import '../domain/coffee_filter.dart';
+import '../domain/coffee_search.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
 import '../domain/models.dart';
+import '../domain/package_barcode.dart';
 import '../domain/stats.dart';
 import '../domain/uuid_v7.dart';
 import 'db/filter_query.dart';
@@ -92,10 +94,17 @@ class CoffeeRepository {
   /// [ShelfView.atHome], one item per coffee and state (open / unopened) of
   /// the bags still at home; coffees with no bag at home are left out.
   /// The Wishlist has its own query: [wishlist].
-  Future<List<CoffeeListItem>> search(CoffeeFilter filter) => switch (filter.shelf) {
-        ShelfView.atHome => _atHome(filter),
-        ShelfView.library => _library(filter),
-      };
+  Future<List<CoffeeListItem>> search(CoffeeFilter filter) async {
+    final items = await switch (filter.shelf) {
+      ShelfView.atHome => _atHome(filter),
+      ShelfView.library => _library(filter),
+    };
+    final search = CoffeeSearch(filter.query);
+    return [
+      for (final item in items)
+        if (search.matches(item.coffee)) item,
+    ];
+  }
 
   // --------------------------------------------------------------- wishlist
 
@@ -590,20 +599,33 @@ class CoffeeRepository {
 
   /// Adds the coffee of [entry] to the library, linked to it, and returns its
   /// id. One already linked is returned instead. Its Wishlist entry follows it.
-  Future<int> addFromCatalog(CatalogEntry entry) async {
-    final added = await db.transaction((txn) => _addFromCatalog(txn, entry));
+  Future<int> addFromCatalog(CatalogEntry entry, {String? barcode}) async {
+    final added = await db.transaction((txn) => _addFromCatalog(txn, entry, barcode: barcode));
     if (added.created) _notify();
     return added.id;
   }
 
-  Future<({int id, bool created})> _addFromCatalog(Transaction txn, CatalogEntry entry) async {
+  Future<({int id, bool created})> _addFromCatalog(Transaction txn, CatalogEntry entry,
+      {String? barcode}) async {
     final there = await libraryCoffeeFor(entry.id, from: txn);
     if (there != null) return (id: there, created: false);
-    final id = await writeCoffee(txn, entry.toCoffee());
+    final coffee = entry.toCoffee();
+    if (barcode != null) {
+      coffee.packages = withBarcodeOf(CoffeePackage(barcode: barcode), coffee.packages);
+    }
+    final id = await writeCoffee(txn, coffee);
     await txn.update(
         'wishlist', {'coffee_id': id, 'catalog_id': null, 'catalog_snapshot': null},
         where: 'catalog_id = ?', whereArgs: [entry.id]);
     return (id: id, created: true);
+  }
+
+  /// Remembers that the coffee [id] has the barcode [code].
+  Future<void> addBarcode(int id, String code) async {
+    final coffee = await getCoffee(id);
+    if (coffee == null) return;
+    coffee.packages = withBarcodeOf(CoffeePackage(barcode: code), coffee.packages);
+    await saveCoffee(coffee);
   }
 
   /// [addFromCatalog] with its first bag: the coffee leaves the Wishlist. Fills

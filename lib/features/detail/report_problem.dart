@@ -112,7 +112,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
     final account = ref.read(accountProvider);
     return switch (error) {
       ApiDuplicate() => 'You already reported this coffee.',
-      ApiNotFound() => 'This coffee is no longer in the Coffee DB.',
+      ApiNotFound() => 'This coffee is no longer in the catalog.',
       // The other 403 is a banned account.
       ApiForbidden()
           when account is SignedInAccount && !account.emailVerified =>

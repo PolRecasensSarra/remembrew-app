@@ -85,6 +85,26 @@ void main() {
     expect(_names(await repo.search(const CoffeeFilter(query: 'grapefruit'))), ['Kieni AA']);
   });
 
+  test('search ignores accents and capitals, and takes words of different fields', () async {
+    await repo.saveCoffee(Coffee(
+      name: 'El Azafrán',
+      roaster: 'Cafés El Magnífico',
+      origins: [Origin(countryCode: 'ET', region: 'Yirgacheffe')],
+      packages: [CoffeePackage(barcode: '8412345678905')],
+      personalNotes: 'Better with milk',
+    ));
+    for (final q in [
+      'azafran', 'AZAFRÁN', 'magnifico azafran', 'azafrán ethiopia', 'yirga magn',
+      'better milk', ' 8412345678905 ',
+    ]) {
+      expect(_names(await repo.search(CoffeeFilter(query: q))), ['El Azafrán'], reason: q);
+    }
+    // Every word has to be there.
+    for (final q in ['azafran nomad', '841234', '!!']) {
+      expect(await repo.search(CoffeeFilter(query: q)), isEmpty, reason: q);
+    }
+  });
+
   test('combined filters: country + roast + acidity', () async {
     final r = await repo.search(const CoffeeFilter(
       countries: {'KE', 'CO'},

@@ -8,6 +8,7 @@ import 'catalog_coffee.dart';
 import 'catalog_submission.dart';
 import 'enums.dart';
 import 'models.dart';
+import 'package_barcode.dart';
 
 /// [mine] merged with [entry], linked to it and with its new snapshot. [mine]
 /// is not changed. Rating, tasting, notes, favourite, photo, purchases,
@@ -50,6 +51,10 @@ Coffee useCatalogEntry(Coffee mine, CatalogEntry entry) {
   final used = mine.copy();
   for (final unit in _units) {
     if (!unit.absent(entry)) unit.take(theirs, used);
+  }
+  // The barcode in the user's hand is news for the catalog: it is not lost.
+  for (final bag in mine.packages) {
+    used.packages = withBarcodeOf(bag, used.packages);
   }
   return used
     ..catalogId = entry.id

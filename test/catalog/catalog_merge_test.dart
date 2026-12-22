@@ -352,6 +352,20 @@ void main() {
     expect(mine.name, 'mine');
   });
 
+  test('the barcode scanned stays, and is proposed to the catalog', () {
+    final entry = entryOf({
+      'packages': [
+        {'form': 'wholeBean', 'weightG': 250},
+      ],
+    });
+    final mine = Coffee(name: 'x', packages: [CoffeePackage(barcode: '8412345678905')]);
+    final used = useCatalogEntry(mine, entry);
+    expect((used.packages.single.weightG, used.packages.single.barcode), (250, '8412345678905'));
+    expect(catalogChangesOf(used).keys, ['packages']);
+    // The catalog coming again does not take it away.
+    expect(mergeFromCatalog(used, entry).packages.single.barcode, '8412345678905');
+  });
+
   test('what the edit form tidies up does not count as touched', () {
     final before = entryOf({
       'origins': [
