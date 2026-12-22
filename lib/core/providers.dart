@@ -508,6 +508,17 @@ final statsSummaryProvider = FutureProvider<StatsSummary>((ref) async {
   return computeStats(data, period, currency: currency, now: DateTime.now());
 });
 
+/// What the You tab shows: every number since the first coffee, and the photos
+/// next to them. It does not follow the period chosen on Stats.
+final youStatsProvider =
+    FutureProvider<({StatsSummary stats, List<Coffee> covers})>((ref) async {
+  ref.watch(dataRevisionProvider);
+  final currency = ref.watch(settingsProvider.select((s) => s.currency));
+  final data = await ref.watch(repositoryProvider).statsData();
+  final stats = computeStats(data, StatsPeriod.all, currency: currency, now: DateTime.now());
+  return (stats: stats, covers: youCovers(stats, data.coffees));
+});
+
 // ----------------------------------------------------------------- discover
 
 /// The brew methods of Discover, in order ("omni" is in all of them).

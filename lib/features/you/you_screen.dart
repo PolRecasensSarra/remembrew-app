@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/app_tabs.dart';
 import '../../core/providers.dart';
-import '../../data/coffee_repository.dart';
 import '../../domain/account.dart';
+import '../../domain/models.dart';
+import '../../domain/stats.dart';
 import '../common/widgets.dart';
 
 /// You tab: whose library this is, the headline numbers, the way to every
@@ -30,8 +30,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
   @override
   Widget build(BuildContext context) {
     scrollToTopOnReselect(ref, AppTab.you, _scroll);
-    final stats = ref.watch(statsProvider);
-    final currency = ref.watch(settingsProvider.select((s) => s.currency));
+    final stats = ref.watch(youStatsProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('You'),
@@ -58,7 +57,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
               ),
             ],
             error: (e, _) => [Padding(padding: const EdgeInsets.only(top: 24), child: Text('$e'))],
-            data: (s) => s.coffeeCount == 0
+            data: (s) => s.stats.coffeeCount == 0
                 ? const [
                     EmptyState(
                         icon: Icons.insights,
@@ -66,17 +65,10 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                         message: 'Add a few coffees to see where your beans come from.'),
                   ]
                 : [
-                    const SizedBox(height: 16),
-                    _Summary(stats: s, currency: currency),
-                    if (s.uncountedByCurrency.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                        child: Text(
-                          uncountedPurchasesNote(s.uncountedByCurrency),
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        ),
-                      ),
+                    const SizedBox(height: 12),
+                    _CoffeesCard(stats: s.stats, covers: s.covers),
+                    const SizedBox(height: 12),
+                    _NumbersRow(stats: s.stats),
                     const SizedBox(height: 12),
                     Card(
                       child: ListTile(
@@ -95,19 +87,6 @@ class _YouScreenState extends ConsumerState<YouScreen> {
       ),
     );
   }
-}
-
-/// "2 purchases in USD and 1 in GBP aren't counted in Spent."
-String uncountedPurchasesNote(Map<String, int> byCurrency) {
-  final parts = [
-    for (final (i, e) in byCurrency.entries.indexed)
-      i == 0 ? '${plural(e.value, 'purchase')} in ${e.key}' : '${e.value} in ${e.key}',
-  ];
-  final list = parts.length == 1
-      ? parts.first
-      : '${parts.take(parts.length - 1).join(', ')} and ${parts.last}';
-  final total = byCurrency.values.fold<int>(0, (a, b) => a + b);
-  return '$list ${total == 1 ? "isn't" : "aren't"} counted in Spent.';
 }
 
 /// Whose library this is; with an account, the way to it.
@@ -146,79 +125,165 @@ class _AccountHeader extends StatelessWidget {
   }
 }
 
-/// The six headline numbers.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.stats, required this.currency});
-  final LibraryStats stats;
-  final String currency;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = stats;
-    final money = NumberFormat.simpleCurrency(name: currency);
-    return GridView(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      // Fixed height that grows with the system font size, so tiles never
-      // clip on narrow phones (360 dp) or with large text.
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        mainAxisExtent: 52 + MediaQuery.textScalerOf(context).scale(52),
-      ),
-      children: [
-        _StatTile(label: 'Coffees', value: '${s.coffeeCount}', icon: Icons.coffee),
-        _StatTile(
-            label: 'Specialty', value: '${s.specialtyCount}', icon: Icons.workspace_premium_outlined),
-        _StatTile(label: 'Purchases', value: '${s.purchaseCount}', icon: Icons.shopping_bag_outlined),
-        _StatTile(
-            label: 'Spent ($currency)', value: money.format(s.totalSpent), icon: Icons.payments_outlined),
-        _StatTile(
-            label: 'Coffee bought',
-            value: '${s.totalKg.toStringAsFixed(s.totalKg < 10 ? 2 : 1)} kg',
-            icon: Icons.scale_outlined),
-        _StatTile(
-            label: 'Avg. rating',
-            value: s.averageRating == null ? '–' : s.averageRating!.toStringAsFixed(1),
-            icon: Icons.star_outline),
-      ],
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({required this.label, required this.value, required this.icon});
-  final String label;
-  final String value;
-  final IconData icon;
+/// How many coffees, with the bags and the kilos, next to a few of their photos.
+class _CoffeesCard extends StatelessWidget {
+  const _CoffeesCard({required this.stats, required this.covers});
+  final StatsSummary stats;
+  final List<Coffee> covers;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final kg = stats.grams / 1000;
+    final bought = [
+      if (stats.bagCount > 0) plural(stats.bagCount, 'bag'),
+      if (stats.grams > 0) '${kg.toStringAsFixed(kg >= 100 ? 0 : 1)} kg',
+    ].join(' · ');
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          mainAxisSize: MainAxisSize.max,
+        padding: const EdgeInsets.all(16),
+        child: Row(
           children: [
-            Icon(icon, color: scheme.primary, size: 20),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _FitText('${stats.coffeeCount}', _numberStyle(44)),
+                  _FitText(
+                    stats.coffeeCount == 1 ? 'coffee' : 'coffees',
+                    TextStyle(
+                      fontSize: 15,
+                      height: 1.43,
+                      letterSpacing: 0,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  if (bought.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    _FitText(bought, _labelStyle(scheme)),
+                  ],
+                ],
+              ),
             ),
-            Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium),
+            const SizedBox(width: 12),
+            _Covers(coffees: covers),
           ],
         ),
       ),
     );
   }
+}
+
+/// Up to three photos, each one over the next.
+class _Covers extends StatelessWidget {
+  const _Covers({required this.coffees});
+  final List<Coffee> coffees;
+
+  static const _width = 70.0;
+  static const _height = 84.0;
+  static const _step = 40.0;
+
+  /// The gap in the colour of the card between a photo and the one under it.
+  static const _gap = 3.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Theme.of(context).colorScheme.surfaceContainerLow;
+    return SizedBox(
+      width: _width + _step * (coffees.length - 1),
+      height: _height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (var i = coffees.length - 1; i >= 0; i--)
+            Positioned(
+              left: _step * i - _gap,
+              top: -_gap,
+              child: Container(
+                padding: const EdgeInsets.all(_gap),
+                decoration: BoxDecoration(
+                  color: card,
+                  borderRadius: BorderRadius.circular(12 + _gap),
+                ),
+                child: CoffeeThumb(
+                  coffee: coffees[i],
+                  size: _width,
+                  height: _height,
+                  radius: 12,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Roasters, origins and the average rating.
+class _NumbersRow extends StatelessWidget {
+  const _NumbersRow({required this.stats});
+  final StatsSummary stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final roasters = stats.roasters.length;
+    final origins = stats.countries.length;
+    Widget tile(String value, String label) => Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _FitText(value, _numberStyle(22)),
+              const SizedBox(height: 2),
+              _FitText(label, _labelStyle(scheme)),
+            ],
+          ),
+        ),
+      ),
+    );
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          tile('$roasters', roasters == 1 ? 'Roaster' : 'Roasters'),
+          const SizedBox(width: 12),
+          tile('$origins', origins == 1 ? 'Origin' : 'Origins'),
+          const SizedBox(width: 12),
+          tile(stats.ratingAverage?.toStringAsFixed(1) ?? '–', 'Avg. rating'),
+        ],
+      ),
+    );
+  }
+}
+
+TextStyle _numberStyle(double size) => TextStyle(
+  fontSize: size,
+  fontWeight: FontWeight.w700,
+  letterSpacing: -0.4,
+  height: 1.15,
+);
+
+TextStyle _labelStyle(ColorScheme scheme) => TextStyle(
+  fontSize: 13,
+  letterSpacing: 0,
+  height: 1.25,
+  color: scheme.onSurfaceVariant,
+);
+
+/// One line of text that shrinks when it does not fit.
+class _FitText extends StatelessWidget {
+  const _FitText(this.text, this.style);
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(text, maxLines: 1, style: style),
+  );
 }

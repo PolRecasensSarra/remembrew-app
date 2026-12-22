@@ -389,3 +389,14 @@ List<Coffee> _covers(List<Purchase> bags, Map<int?, Coffee> byId) {
   }
   return out;
 }
+
+/// The coffees whose photos the You tab shows, at most three: the best rated
+/// and, when there are fewer, the last ones added.
+List<Coffee> youCovers(StatsSummary stats, List<Coffee> coffees) {
+  final recent = [...coffees]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  final seen = <int?>{};
+  return [
+    for (final c in [...stats.topRated, ...recent])
+      if (seen.add(c.id)) c,
+  ].take(3).toList();
+}
