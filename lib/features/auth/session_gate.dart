@@ -15,6 +15,7 @@ import '../../data/catalog/catalog_sync.dart';
 import '../../data/catalog/library_reconciler.dart' show EditingCoffees;
 import '../../data/catalog/photo_encoder.dart';
 import '../../data/catalog/upload_queue.dart';
+import '../../data/freshness_notifications.dart';
 import '../../data/sync/background_sync.dart';
 import '../../data/sync/library_photo_api.dart';
 import '../../data/sync/library_store.dart';
@@ -42,6 +43,7 @@ class SessionGate extends StatefulWidget {
     this.backgroundSync = const NoBackgroundSync(),
     this.appVersion = '',
     this.widgetRoutes,
+    this.notificationRoutes,
   });
 
   final SessionController session;
@@ -74,6 +76,9 @@ class SessionGate extends StatefulWidget {
   /// default.
   final Stream<String>? widgetRoutes;
 
+  /// The routes asked for from a notification; those of the phone by default.
+  final Stream<String>? notificationRoutes;
+
   @override
   State<SessionGate> createState() => _SessionGateState();
 }
@@ -86,8 +91,9 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
 
   StreamSubscription<bool>? _network;
   StreamSubscription<String>? _widgetRoutes;
+  StreamSubscription<String>? _notificationRoutes;
 
-  /// Asked for from a widget, until the library is on screen.
+  /// Asked for from a widget or a notification, until the library is on screen.
   String? _pendingRoute;
 
   /// Null until [SessionGate.network] has said.
@@ -111,13 +117,19 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     _session.addListener(_changed);
     _changed();
     _network = widget.network?.distinct().listen(_networkChanged);
-    _widgetRoutes = (widget.widgetRoutes ?? WidgetUpdater.routes)?.listen((route) {
-      _pendingRoute = route;
-      _openPending();
-    });
+    _widgetRoutes = (widget.widgetRoutes ?? WidgetUpdater.routes)?.listen(_asked);
+    _notificationRoutes =
+        (widget.notificationRoutes ??
+                (FreshnessNotifications.supported ? FreshnessNotifications.openedRoutes() : null))
+            ?.listen(_asked);
   }
 
-  /// Opens what was tapped on a widget, once its library is on screen. Signed
+  void _asked(String route) {
+    _pendingRoute = route;
+    _openPending();
+  }
+
+  /// Opens what was tapped on a widget or a notification, once its library is on screen. Signed
   /// out it is dropped: it was about somebody's library.
   void _openPending() {
     if (_pendingRoute == null) return;
@@ -162,6 +174,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     _sync?.dispose();
     unawaited(_network?.cancel());
     unawaited(_widgetRoutes?.cancel());
+    unawaited(_notificationRoutes?.cancel());
     _session.removeListener(_changed);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

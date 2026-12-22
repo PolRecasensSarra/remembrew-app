@@ -114,6 +114,7 @@ Future<void> _pump(
       overrides: [
         repositoryProvider.overrideWithValue(_repo),
         sharedPrefsProvider.overrideWithValue(prefs),
+        wrappedClockProvider.overrideWithValue(() => DateTime(2026, 11, 15)),
         if (backend) catalogSyncProvider.overrideWithValue(sync),
       ],
       child: const RemembrewApp(),

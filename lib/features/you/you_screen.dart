@@ -8,6 +8,7 @@ import '../../domain/account.dart';
 import '../../domain/models.dart';
 import '../../domain/stats.dart';
 import '../common/widgets.dart';
+import '../wrapped/wrapped_card.dart';
 
 /// You tab: whose library this is, the headline numbers, the way to every
 /// stat, and Settings behind the gear.
@@ -21,8 +22,18 @@ class YouScreen extends ConsumerStatefulWidget {
 class _YouScreenState extends ConsumerState<YouScreen> {
   final _scroll = ScrollController();
 
+  /// Left open from one day to another, the year in coffee comes and goes.
+  late final _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(wrappedProvider));
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -31,6 +42,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
   Widget build(BuildContext context) {
     scrollToTopOnReselect(ref, AppTab.you, _scroll);
     final stats = ref.watch(youStatsProvider);
+    final wrapped = ref.watch(wrappedProvider).value;
     return Scaffold(
       appBar: AppBar(
         title: const Text('You'),
@@ -47,6 +59,10 @@ class _YouScreenState extends ConsumerState<YouScreen> {
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
+          if (wrapped != null) ...[
+            WrappedCard(year: wrapped.year),
+            const SizedBox(height: 12),
+          ],
           _AccountHeader(account: ref.watch(accountProvider)),
           ...stats.when(
             skipLoadingOnReload: true,

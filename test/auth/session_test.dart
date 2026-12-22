@@ -148,6 +148,7 @@ Future<_App> _start(
   bool uploads = false,
   FakeLibraryServer? cloud,
   Stream<String>? widgetRoutes,
+  Stream<String>? notificationRoutes,
 }) async {
   await tester.binding.setSurfaceSize(const Size(500, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -189,6 +190,7 @@ Future<_App> _start(
     backgroundSync: app.background,
     appVersion: '1',
     widgetRoutes: widgetRoutes,
+    notificationRoutes: notificationRoutes,
   ));
   await app.settle();
   return app;
@@ -289,6 +291,29 @@ void main() {
     expect(at(), '/coffee/1');
     await app.tap(find.byType(BackButton));
     expect(at(), '/');
+  });
+
+  testWidgets('a tapped notification opens its screen, only with a session', (tester) async {
+    final routes = StreamController<String>();
+    addTearDown(routes.close);
+    final app = await _start(tester, notificationRoutes: routes.stream);
+    String at() => appRouter.state.matchedLocation;
+    app.auth.addUser('pol@example.com', _password);
+    routes.add('/you/stats');
+    await app.settle();
+    await app.signIn('pol@example.com');
+    expect(at(), '/');
+
+    routes.add('/you/stats');
+    await app.settle();
+    expect(at(), '/you/stats');
+
+    // The year in coffee with nothing to show: it leaves at once.
+    routes.add('/wrapped');
+    await app.settle();
+    await app.settle();
+    expect(at(), '/you/stats');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('losing and getting back the network reaches the catalog', (tester) async {
