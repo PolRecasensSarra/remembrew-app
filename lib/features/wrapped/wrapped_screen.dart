@@ -116,7 +116,7 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
   Widget build(BuildContext context) {
     final data = _data;
     return Scaffold(
-      backgroundColor: data == null ? wrappedOrange : Colors.black,
+      backgroundColor: data == null ? wrappedBag : Colors.black,
       resizeToAvoidBottomInset: false,
       body: data == null
           ? null

@@ -4,6 +4,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 const wrappedOrange = Color(0xFFFF5A1F);
+
+/// The bag: its paper, its folds and shine, and what is printed on it.
+const wrappedBag = Color(0xFF5B3322);
+const wrappedBagShade = Color(0xFF26150E);
+const wrappedBagShine = Color(0xFFBDA492);
+const wrappedBagInk = wrappedCream;
 const wrappedDark = Color(0xFF1B0F0A);
 const wrappedCream = Color(0xFFFFF1DC);
 
@@ -85,7 +91,6 @@ Paint strokeOf(Color color, double width, {bool round = false}) => Paint()
 
 // ------------------------------------------------------------------ the bag
 
-const _shade = Color(0xFF8C1C00);
 
 /// The height of the sealed strip.
 const _seal = 96.0;
@@ -102,7 +107,7 @@ List<Offset> tearLine(double width) {
 /// The film of the coffee bag, with its closed strip at the top unless [seal]
 /// is false.
 void paintBag(Canvas c, double width, double height, {bool seal = true}) {
-  c.drawRect(Rect.fromLTWH(0, -80, width, height + 80), fillOf(wrappedOrange));
+  c.drawRect(Rect.fromLTWH(0, -80, width, height + 80), fillOf(wrappedBag));
   // Soft folds: long, almost vertical lights and shades.
   void fold(double x, double w, double alpha, Color color, double lean) {
     c.save();
@@ -120,32 +125,31 @@ void paintBag(Canvas c, double width, double height, {bool seal = true}) {
     c.restore();
   }
 
-  const light = Color(0xFFFFCD96), pale = Color(0xFFFFDCAA);
-  fold(width * .05, 34, .26, _shade, .01);
-  fold(width * .15, 24, .3, light, .012);
-  fold(width * .93, 40, .3, _shade, -.012);
-  fold(width * .84, 20, .2, light, -.015);
-  fold(width * .42, 70, .13, pale, .05);
-  fold(width * .66, 60, .12, _shade, .05);
+  fold(width * .05, 34, .26, wrappedBagShade, .01);
+  fold(width * .15, 24, .3, wrappedBagShine, .012);
+  fold(width * .93, 40, .3, wrappedBagShade, -.012);
+  fold(width * .84, 20, .2, wrappedBagShine, -.015);
+  fold(width * .42, 70, .13, wrappedBagShine, .05);
+  fold(width * .66, 60, .12, wrappedBagShade, .05);
   c.drawRect(
     Rect.fromLTWH(0, height * .7, width, height * .3),
     Paint()
       ..shader = ui.Gradient.linear(Offset(0, height * .72), Offset(0, height), [
-        _shade.withValues(alpha: 0),
-        _shade.withValues(alpha: .24),
+        wrappedBagShade.withValues(alpha: 0),
+        wrappedBagShade.withValues(alpha: .24),
       ]),
   );
   if (!seal) return;
   for (var y = -80.0; y < _seal - 14; y += 5) {
-    c.drawRect(Rect.fromLTWH(0, y, width, 1.6), fillOf(const Color.fromRGBO(130, 26, 0, .2)));
+    c.drawRect(Rect.fromLTWH(0, y, width, 1.6), fillOf(wrappedBagShade.withValues(alpha: .2)));
     c.drawRect(
       Rect.fromLTWH(0, y + 1.6, width, 1.1),
-      fillOf(const Color.fromRGBO(255, 214, 170, .28)),
+      fillOf(wrappedBagShine.withValues(alpha: .28)),
     );
   }
   c.drawRect(
     Rect.fromLTWH(0, _seal - 14, width, 1.5),
-    fillOf(const Color.fromRGBO(130, 26, 0, .22)),
+    fillOf(wrappedBagShade.withValues(alpha: .22)),
   );
 }
 
@@ -153,22 +157,22 @@ void paintBag(Canvas c, double width, double height, {bool seal = true}) {
 void paintValve(Canvas c, double x, double y, double r) {
   c.save();
   c.translate(x, y);
-  c.drawCircle(const Offset(1.5, 3), r, fillOf(const Color.fromRGBO(110, 22, 0, .35)));
-  c.drawCircle(Offset.zero, r, fillOf(const Color(0xFFFF6F38)));
-  c.drawCircle(Offset.zero, r * .68, strokeOf(const Color.fromRGBO(110, 22, 0, .5), 1.3));
+  c.drawCircle(const Offset(1.5, 3), r, fillOf(wrappedBagShade.withValues(alpha: .35)));
+  c.drawCircle(Offset.zero, r, fillOf(const Color(0xFF6F4B3D)));
+  c.drawCircle(Offset.zero, r * .68, strokeOf(wrappedBagShade.withValues(alpha: .5), 1.3));
   c.drawArc(
     Rect.fromCircle(center: Offset.zero, radius: r * .93),
     3.4,
     2,
     false,
-    strokeOf(const Color.fromRGBO(255, 225, 190, .7), 1.3),
+    strokeOf(wrappedBagShine.withValues(alpha: .7), 1.3),
   );
   for (var i = 0; i < 5; i++) {
     final a = i * tau / 5 - 1.57;
     c.drawCircle(
       Offset(math.cos(a) * r * .32, math.sin(a) * r * .32),
       r * .085,
-      fillOf(const Color.fromRGBO(80, 14, 0, .75)),
+      fillOf(wrappedBagShade.withValues(alpha: .75)),
     );
   }
   c.restore();
@@ -651,7 +655,7 @@ void paintReplay(Canvas c, Size size) {
       ..relativeLineTo(5, 0)
       ..moveTo(4.6, 10)
       ..arcToPoint(const Offset(4, 14), radius: const Radius.circular(8), largeArc: true),
-    strokeOf(wrappedDark, 2.4, round: true),
+    strokeOf(wrappedBagInk, 2.4, round: true),
   );
 }
 
