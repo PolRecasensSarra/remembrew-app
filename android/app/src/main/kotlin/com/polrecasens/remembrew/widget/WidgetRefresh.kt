@@ -12,7 +12,8 @@ import java.time.ZoneId
 
 /** Draws the widgets again every day, as the days left change with the date. */
 object WidgetRefresh {
-  private val widgets = listOf(OpenBagWidget::class.java, AtHomeWidget::class.java)
+  private val widgets = 
+      listOf(OpenBagWidget::class.java, AtHomeWidget::class.java, OriginsMapWidget::class.java)
 
   /** One alarm for 00:01 tomorrow. It does not wake the phone up. */
   fun schedule(context: Context) {

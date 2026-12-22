@@ -10,4 +10,8 @@
     <string name="widget_open">Open</string>
     <string name="widget_unopened">Unopened</string>
     <string name="widget_scan">Scan</string>
+    <string name="widget_origins_map">Origins map</string>
+    <string name="widget_origins_map_description">The countries your coffees come from</string>
+    <string name="widget_origin">origin</string>
+    <string name="widget_origins">origins</string>
 </resources>

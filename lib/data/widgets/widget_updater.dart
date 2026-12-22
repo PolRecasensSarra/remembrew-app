@@ -16,7 +16,7 @@ class WidgetUpdater {
 
   /// Always the whole name: the `dev` app has another package.
   static const _package = 'com.polrecasens.remembrew.widget';
-  static const _widgets = ['OpenBagWidget', 'AtHomeWidget'];
+  static const _widgets = ['OpenBagWidget', 'AtHomeWidget', 'OriginsMapWidget'];
 
   static final _writer = WidgetWriter((json) async {
     await HomeWidget.saveWidgetData<String>('widgets', json);

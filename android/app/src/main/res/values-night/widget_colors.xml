@@ -9,4 +9,5 @@
     <color name="widget_bar_empty">#1FF0DFD6</color>
     <color name="widget_dot_off">#47F0DFD6</color>
     <color name="widget_dot_on">#E6F0DFD6</color>
+    <color name="widget_map_off">#473C35</color>
 </resources>

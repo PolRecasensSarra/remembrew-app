@@ -7,6 +7,7 @@ import '../../domain/coffee_filter.dart';
 import '../../domain/enums.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
+import '../../domain/stats.dart';
 import '../catalog/catalog_photos.dart';
 import '../coffee_repository.dart';
 
@@ -18,10 +19,11 @@ const maxAtHome = 30;
 
 /// What the home screen widgets read (see `WidgetData.kt`). The dates are worked
 /// out here, with the rules of [Freshness]; the widgets only compare them with
-/// the day they are drawn.
+/// the day they are drawn. [origins]: country code to its number of coffees.
 Map<String, Object?> widgetData({
   required List<({Coffee coffee, Purchase bag})> openBags,
   required List<CoffeeListItem> atHome,
+  required Map<String, int> origins,
   required WidgetPhoto? Function(Coffee coffee) photoOf,
 }) {
   Map<String, Object?> bag(Coffee c, DateTime? roastDate, DateTime? openedDate) {
@@ -53,6 +55,7 @@ Map<String, Object?> widgetData({
       for (final i in atHomeOrder(atHome))
         {'open': i.state == BagState.open, ...bag(i.coffee, i.roastDate, i.openedDate)},
     ],
+    'origins': origins,
   };
 }
 
@@ -138,10 +141,16 @@ class WidgetWriter {
       CoffeeRepository repo, CatalogPhotos? photos, bool Function() cancelled) async {
     final openBags = await repo.openBags();
     final atHome = await repo.search(const CoffeeFilter(shelf: ShelfView.atHome));
+    // The same as Origins on You. The currency does not matter: only the
+    // countries are used.
+    final origins = computeStats(await repo.statsData(), StatsPeriod.all,
+            currency: 'EUR', now: DateTime.now())
+        .countries;
     if (cancelled()) return;
     String json() => jsonEncode(widgetData(
           openBags: openBags,
           atHome: atHome,
+          origins: {for (final (code, coffees) in origins) code: coffees},
           photoOf: (c) => widgetPhoto(c, (path) => photos?.cached(path)),
         ));
     // First with what is here, so the widgets do not wait for the network.

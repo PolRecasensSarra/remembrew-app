@@ -25,7 +25,12 @@ data class WidgetBag(
 )
 
 /** What the widgets show. */
-data class WidgetData(val openBags: List<WidgetBag>, val atHome: List<WidgetBag>) {
+data class WidgetData(
+    val openBags: List<WidgetBag>,
+    val atHome: List<WidgetBag>,
+    /** Country code to its number of coffees. */
+    val origins: Map<String, Int>,
+) {
   companion object {
     /** Null when nobody is signed in, or before the app has written anything. */
     fun read(context: Context): WidgetData? {
@@ -38,7 +43,13 @@ data class WidgetData(val openBags: List<WidgetBag>, val atHome: List<WidgetBag>
     }
 
     private fun parse(json: JSONObject) =
-        WidgetData(bags(json.getJSONArray("openBags")), bags(json.getJSONArray("atHome")))
+        WidgetData(
+            openBags = bags(json.getJSONArray("openBags")),
+            atHome = bags(json.getJSONArray("atHome")),
+            origins = counts(json.optJSONObject("origins") ?: JSONObject()),
+        )
+
+    private fun counts(json: JSONObject) = json.keys().asSequence().associateWith(json::getInt)
 
     private fun bags(list: JSONArray) = List(list.length()) { bag(it.toLong(), list.getJSONObject(it)) }
 
