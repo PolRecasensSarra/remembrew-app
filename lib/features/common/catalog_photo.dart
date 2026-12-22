@@ -8,12 +8,21 @@ import '../../core/providers.dart';
 /// A photo of the Coffee DB, asked for when it first comes on screen. Until it
 /// is here, or when it cannot be had, [fallback] is shown.
 class CatalogPhotoImage extends ConsumerStatefulWidget {
-  const CatalogPhotoImage({super.key, required this.path, required this.fallback, this.cacheWidth});
+  const CatalogPhotoImage({
+    super.key,
+    required this.path,
+    required this.fallback,
+    this.cacheWidth,
+    this.filter,
+  });
 
   /// The published path (see `CatalogPhoto`).
   final String path;
   final Widget fallback;
   final int? cacheWidth;
+
+  /// Goes over the photo only, never over [fallback].
+  final ColorFilter? filter;
 
   @override
   ConsumerState<CatalogPhotoImage> createState() => _CatalogPhotoImageState();
@@ -61,10 +70,14 @@ class _CatalogPhotoImageState extends ConsumerState<CatalogPhotoImage> {
   Widget build(BuildContext context) {
     final file = _file;
     if (file == null) return widget.fallback;
+    final filter = widget.filter;
     return Image.file(
       file,
       fit: BoxFit.cover,
       cacheWidth: widget.cacheWidth,
+      frameBuilder: filter == null
+          ? null
+          : (_, child, _, _) => ColorFiltered(colorFilter: filter, child: child),
       errorBuilder: (_, _, _) => widget.fallback,
     );
   }

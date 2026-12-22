@@ -229,7 +229,7 @@ void main() {
     await tapAndSettle(tester, _filtersButton);
     await _tapText(tester, 'Show all');
     expect(find.text('Filters'), findsNothing);
-    expect(find.text('NEW'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
   });
 
   testWidgets('no coffees: the button says so and does not work', (tester) async {
@@ -270,7 +270,7 @@ void main() {
     await tester.pump();
     await _tapText(tester, 'Show all');
     expect(_pills(tester), isEmpty);
-    expect(find.text('NEW'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
   });
 
   testWidgets(

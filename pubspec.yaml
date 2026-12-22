@@ -94,6 +94,9 @@ flutter:
     - assets/icon/icon.png
     # The world of the Stats screen.
     - assets/stats/world_map.json
+    # The countries of the Origins cards of Discover, and its brewers.
+    - assets/discover/country_shapes.json
+    - assets/discover/brew/
 
   fonts:
     - family: RemembrewIcons
