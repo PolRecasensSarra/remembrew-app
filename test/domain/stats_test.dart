@@ -512,4 +512,33 @@ void main() {
     expect(s.roasters, isEmpty);
     expect(s.countries, isEmpty);
   });
+
+  group('the photos of You', () {
+    Coffee coffee(int id, {double? rating, int day = 1}) => Coffee(
+        id: id, name: 'C$id', rating: rating, createdAt: DateTime(2026, 1, day));
+    List<int?> covers(List<Coffee> coffees) {
+      final stats = computeStats(StatsData(coffees: coffees, purchases: const []), StatsPeriod.all,
+          currency: 'EUR', now: DateTime(2026, 12, 21));
+      return [for (final c in youCovers(stats, coffees)) c.id];
+    }
+
+    test('the three best rated', () {
+      expect(
+          covers([
+            coffee(1, rating: 3),
+            coffee(2, rating: 5),
+            coffee(3, rating: 4),
+            coffee(4, rating: 4.5),
+            coffee(5, day: 9),
+          ]),
+          [2, 4, 3]);
+    });
+
+    test('with fewer than three rated, the last ones added follow', () {
+      expect(covers([coffee(1, rating: 3), coffee(2, day: 5), coffee(3, day: 8), coffee(4)]),
+          [1, 3, 2]);
+      expect(covers([coffee(1)]), [1]);
+      expect(covers([]), isEmpty);
+    });
+  });
 }
