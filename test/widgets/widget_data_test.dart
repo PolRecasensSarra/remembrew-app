@@ -2,15 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
+import 'package:remembrew/core/providers.dart';
 import 'package:remembrew/data/catalog/catalog_photos.dart';
 import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/data/widgets/widget_data.dart';
 import 'package:remembrew/domain/catalog_coffee.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../catalog/catalog_photos_test.dart' show front, thumb, webp;
 import '../catalog/fake_content.dart';
@@ -47,6 +50,7 @@ void main() {
                     ),
                   ],
                   atHome: const [],
+                  origins: const {},
                   photoOf: (_) => null,
                 )['openBags']!
                 as List)
@@ -70,6 +74,7 @@ void main() {
           ),
         ],
         atHome: const [],
+        origins: {'BR': 6, 'CO': 4},
         photoOf: (_) => (path: '/data/front.webp', own: false),
       );
       expect(
@@ -77,7 +82,7 @@ void main() {
         '{"v":1,"openBags":[{"coffeeId":12,"name":"El Triunfo","roaster":"Hola Coffee",'
         '"photo":"/data/front.webp","ownPhoto":false,"roastColor":"#86552F","ground":false,'
         '"roast":"2026-12-10","ready":"2026-12-17","useSoon":"2027-01-12","best":"2027-01-19"}],'
-        '"atHome":[]}',
+        '"atHome":[],"origins":{"BR":6,"CO":4}}',
       );
     });
 
@@ -110,6 +115,7 @@ void main() {
       final data = widgetData(
         openBags: const [],
         atHome: [_item('Sealed'), _item('Open', opened: DateTime(2026, 12, 1))],
+        origins: const {},
         photoOf: (_) => null,
       );
       expect(
@@ -162,6 +168,7 @@ void main() {
     late WidgetWriter writer;
 
     setUp(() async {
+      SharedPreferences.setMockInitialValues({});
       repo = await openTestRepo();
       root = Directory.systemTemp.createTempSync('remembrew_widgets_');
       addTearDown(() => root.deleteSync(recursive: true));
@@ -193,6 +200,27 @@ void main() {
       await repo.savePurchase(Purchase(coffeeId: a.id!, openedDate: DateTime(2026, 12, 3)));
       await writer.update(repo, null);
       expect(shown('name'), ['A', 'B', 'A']);
+    });
+
+    test('the origins are those of Origins on You', () async {
+      Future<void> coffee(List<String> countries) =>
+          repo.saveCoffee(Coffee(name: 'C', origins: [for (final c in countries) Origin(countryCode: c)]));
+      await coffee(['BR']);
+      await coffee(['BR', 'CO']);
+      await coffee(['BR', 'BR']);
+      await coffee([]);
+      await writer.update(repo, null);
+      final container = ProviderContainer(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo),
+          sharedPrefsProvider.overrideWithValue(await SharedPreferences.getInstance()),
+        ],
+      );
+      addTearDown(container.dispose);
+      final you = await container.read(youStatsProvider.future);
+      final origins = (jsonDecode(written.last!) as Map)['origins'];
+      expect(origins, {'BR': 3, 'CO': 1});
+      expect(origins, {for (final (code, n) in you.stats.countries) code: n});
     });
 
     test('the own photo goes before the one of the catalog', () async {
