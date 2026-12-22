@@ -22,7 +22,6 @@ import '../domain/account.dart';
 import '../domain/catalog_coffee.dart';
 import '../domain/coffee_filter.dart';
 import '../domain/duplicate_keys.dart';
-import '../domain/countries.dart';
 import '../domain/enums.dart';
 import '../domain/for_you.dart';
 import '../domain/equipment.dart';
@@ -579,70 +578,6 @@ final discoverHomeProvider = FutureProvider.autoDispose<DiscoverHome>((ref) asyn
     methods: methods,
   );
 });
-
-/// Which list a Discover list screen shows.
-sealed class DiscoverListKind {
-  const DiscoverListKind(this.value);
-  final String value;
-
-  @override
-  bool operator ==(Object other) => other.runtimeType == runtimeType && other is DiscoverListKind && other.value == value;
-
-  @override
-  int get hashCode => Object.hash(runtimeType, value);
-}
-
-class DiscoverRoasterList extends DiscoverListKind {
-  const DiscoverRoasterList(super.id);
-}
-
-class DiscoverOriginList extends DiscoverListKind {
-  const DiscoverOriginList(super.code);
-}
-
-class DiscoverMethodList extends DiscoverListKind {
-  const DiscoverMethodList(super.name);
-}
-
-/// The title of a Discover list, its coffees and which of them are in the
-/// library.
-final discoverListProvider = FutureProvider.autoDispose
-    .family<({String title, List<CatalogEntry> coffees, Set<String> inLibrary}), DiscoverListKind>((
-      ref,
-      kind,
-    ) async {
-      final database = ref.watch(catalogDatabaseProvider);
-      ref.watch(catalogStateProvider.select((s) => s.revision));
-      ref.watch(dataRevisionProvider);
-      if (database == null) return (title: '', coffees: const <CatalogEntry>[], inLibrary: const <String>{});
-      final inLibrary = await ref.watch(repositoryProvider).libraryCatalogIds();
-      Future<List<CatalogEntry>> searched(CoffeeFilter filter) async {
-        final found = await database.search('', filter: filter, limit: 1000);
-        return [...found.verified, ...found.unverified];
-      }
-
-      switch (kind) {
-        case DiscoverRoasterList(:final value):
-          return (
-            title: await database.roasterName(value) ?? '',
-            coffees: await database.coffeesOfRoaster(value),
-            inLibrary: inLibrary,
-          );
-        case DiscoverOriginList(:final value):
-          return (
-            title: countryName(value),
-            coffees: await searched(CoffeeFilter(countries: {value})),
-            inLibrary: inLibrary,
-          );
-        case DiscoverMethodList(:final value):
-          final target = discoverMethods.where((t) => t.name == value).firstOrNull;
-          return (
-            title: target?.label ?? '',
-            coffees: target == null ? const <CatalogEntry>[] : await searched(CoffeeFilter(bestFor: {target})),
-            inLibrary: inLibrary,
-          );
-      }
-    });
 
 /// Every roaster, for "See all".
 final allRoastersProvider = FutureProvider.autoDispose<List<DiscoverRoaster>>((ref) async {

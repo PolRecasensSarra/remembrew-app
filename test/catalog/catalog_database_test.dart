@@ -248,11 +248,44 @@ void main() {
         const CoffeeFilter(minAltitude: 2000): ['et'],
         const CoffeeFilter(minSca: 87): ['ke'],
         const CoffeeFilter(minSca: 89): [],
+        const CoffeeFilter(maxAltitude: 1700): ['ke'],
+        const CoffeeFilter(maxAltitude: 1600): [],
+        const CoffeeFilter(maxAltitude: 2100): ['et', 'ke'],
+        const CoffeeFilter(minAltitude: 1800, maxAltitude: 2000): ['ke'],
+        const CoffeeFilter(minAltitude: 1950, maxAltitude: 2050): [],
+        const CoffeeFilter(roasterIds: {'r1'}): ['blend', 'et', 'ke'],
+        const CoffeeFilter(roasterIds: {'nobody'}): [],
       };
       for (final MapEntry(key: filter, value: ids) in cases.entries) {
         expect(await found(filter), ids, reason: '${cases.keys.toList().indexOf(filter)}');
       }
     });
+
+    test(
+      'the altitude of a blend goes from its lowest to its highest origin',
+      () async {
+        await _fill(db, [
+          coffeeJson(
+            'two',
+            extra: {
+              'origins': [
+                origin('KE', min: 900, max: 1100),
+                origin('ET', min: 1450, max: 1750),
+              ],
+            },
+          ),
+        ]);
+        expect(
+          await found(const CoffeeFilter(minAltitude: 1200, maxAltitude: 1300)),
+          ['two'],
+        );
+        expect(
+          await found(const CoffeeFilter(minAltitude: 1800, maxAltitude: 2000)),
+          isEmpty,
+        );
+        expect(await found(const CoffeeFilter(maxAltitude: 800)), isEmpty);
+      },
+    );
 
     test('values of one filter add coffees, filters together narrow', () async {
       expect(await found(const CoffeeFilter(countries: {'KE', 'ET'})), ['blend', 'et', 'ke']);
@@ -414,6 +447,22 @@ void main() {
     expect(await db.coffeeCount(), 0);
   });
 
+  test('a version 2 copy ends up empty, to be downloaded again', () async {
+    final path = tempDbPath('catalog');
+    sqfliteFfiInit();
+    final old = await databaseFactoryFfi.openDatabase(path);
+    await old.execute('CREATE TABLE catalog_coffees (id TEXT)');
+    await old.execute(
+      'CREATE TABLE catalog_meta (key TEXT PRIMARY KEY, value TEXT)',
+    );
+    await old.insert('catalog_meta', {'key': 'version', 'value': '7'});
+    await old.setVersion(2);
+    await old.close();
+    final db = await _open(path);
+    expect((await db.meta()).version, isNull);
+    expect(await db.coffeeCount(), 0);
+  });
+
   test('another schema version starts again', () async {
     for (final version in [0, 99]) {
       final path = tempDbPath('catalog');
@@ -561,7 +610,7 @@ void main() {
       expect(_ids(roasters[3].covers), ['z1']);
     });
 
-    test('coffeesOfRoaster: not discontinued first, verified first, then by name', () async {
+    test('roasterName', () async {
       final db = await _open();
       await _fill(db, [
         withPhoto('1', extra: {'name': 'Zulu'}),
@@ -570,8 +619,6 @@ void main() {
         withPhoto('4', extra: {'name': 'Bravo'}),
         withPhoto('5', roaster: 'r2'),
       ]);
-      expect(_ids(await db.coffeesOfRoaster('r1')), ['4', '1', '3', '2']);
-      expect(await db.coffeesOfRoaster('nobody'), isEmpty);
       expect(await db.roasterName('r1'), 'Nomad Coffee');
       expect(await db.roasterName('nobody'), isNull);
     });

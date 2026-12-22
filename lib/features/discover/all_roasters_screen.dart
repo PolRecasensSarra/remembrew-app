@@ -26,7 +26,7 @@ class AllRoastersScreen extends ConsumerWidget {
                     for (final r in roasters)
                       GroupedRow(
                         key: ValueKey('roaster-${r.id}'),
-                        onTap: () => context.push('/discover/roaster/${r.id}'),
+                        onTap: () => context.pop(r),
                         leading: r.covers.isEmpty
                             ? const SizedBox(
                                 width: 36,

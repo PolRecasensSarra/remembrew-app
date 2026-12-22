@@ -45,7 +45,7 @@ class AllOriginsScreen extends ConsumerWidget {
                 for (final code in groups[continent]!)
                   GroupedRow(
                     key: ValueKey('origin-$code'),
-                    onTap: () => context.push('/discover/origin/$code'),
+                    onTap: () => context.pop(code),
                     leading: Text(countryByCode(code)!.flag, style: const TextStyle(fontSize: 22)),
                     title: countryName(code),
                   ),

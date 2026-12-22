@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/catalog_coffee.dart';
+import '../../domain/catalog_facets.dart';
 import '../../domain/catalog_files.dart';
 import '../../domain/coffee_filter.dart';
 import '../../domain/countries.dart';
@@ -39,7 +40,7 @@ class CatalogDatabase {
   CatalogDatabase._(this._factory, this.path, this._db);
 
   static const fileName = 'catalog.db';
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   final DatabaseFactory _factory;
   final String path;
@@ -65,7 +66,7 @@ class CatalogDatabase {
         // Lists are written as ",a,b," (notes as "|a|b|").
         'countries TEXT, processes TEXT, varieties TEXT, variety_names TEXT, '
         'best_for TEXT, notes TEXT, is_specialty INTEGER, is_decaf INTEGER, '
-        'composition TEXT, sca_score REAL, altitude INTEGER',
+        'composition TEXT, sca_score REAL, altitude INTEGER, altitude_min INTEGER',
     'catalog_barcodes': 'barcode TEXT, coffee_id TEXT, PRIMARY KEY (barcode, coffee_id)',
     'catalog_roasters': 'id TEXT PRIMARY KEY, name TEXT, data TEXT',
     'catalog_merges': 'id TEXT PRIMARY KEY, into_id TEXT',
@@ -283,6 +284,7 @@ class CatalogDatabase {
       }
     }
     final altitudes = [for (final o in c.origins) ?(o.altitudeMax ?? o.altitudeMin)];
+    final lowest = [for (final o in c.origins) ?(o.altitudeMin ?? o.altitudeMax)];
     return {
       'countries': list({for (final o in c.origins) ?o.countryCode}),
       'processes': list({for (final o in c.origins) ?o.process?.name}),
@@ -295,6 +297,7 @@ class CatalogDatabase {
       'composition': c.composition.name,
       'sca_score': c.scaScore,
       'altitude': altitudes.isEmpty ? null : altitudes.reduce(max),
+      'altitude_min': lowest.isEmpty ? null : lowest.reduce(min),
     };
   }
 
@@ -422,7 +425,8 @@ class CatalogDatabase {
   /// group.
   ///
   /// Of [filter], only what the catalog knows counts: not the text query, the
-  /// roast level, the roaster, the package forms or anything personal.
+  /// roast level, the package forms or anything personal. The roaster counts
+  /// by id (`roasterIds`).
   Future<CatalogSearchResult> search(
     String text, {
     CoffeeFilter filter = const CoffeeFilter(),
@@ -494,7 +498,42 @@ class CatalogDatabase {
     equals('composition = ?', f.composition?.name);
     equals('sca_score >= ?', f.minSca);
     equals('altitude >= ?', f.minAltitude);
+    if (f.roasterIds.isNotEmpty) {
+      conditions.add('roaster_id IN (${_marks(f.roasterIds.length)})');
+      args.addAll(f.roasterIds);
+    }
+    equals('altitude_min <= ?', f.maxAltitude);
     return (conditions, args);
+  }
+
+  /// What the filters look at, for every coffee that has every word of [text]
+  /// (all of them when it is empty).
+  Future<CatalogFacets> facets(String text) async {
+    final query = normalizeText(text);
+    final words = query.isEmpty ? const <String>[] : query.split(' ');
+    final rows = await _run(
+      (db) => db.query(
+        'catalog_coffees',
+        columns: [
+          'verified',
+          'roaster_id',
+          'countries',
+          'processes',
+          'varieties',
+          'best_for',
+          'notes',
+          'is_specialty',
+          'is_decaf',
+          'composition',
+          'sca_score',
+          'altitude',
+          'altitude_min',
+        ],
+        where: words.isEmpty ? null : List.filled(words.length, 'instr(search_text, ?) > 0').join(' AND '),
+        whereArgs: words.isEmpty ? null : words,
+      ),
+    );
+    return CatalogFacets([for (final row in rows) CatalogFacet.fromRow(row)]);
   }
 
   /// The [n] countries with the most coffees in the copy, then by name.
@@ -653,30 +692,6 @@ class CatalogDatabase {
       return total != 0 ? total : a.roaster.name.toLowerCase().compareTo(b.roaster.name.toLowerCase());
     });
     return [for (final r in roasters) r.roaster];
-  }
-
-  /// All the coffees of a roaster: those not discontinued first, verified
-  /// before unverified, then by name.
-  Future<List<CatalogEntry>> coffeesOfRoaster(String roasterId) async {
-    final rows = await _run(
-      (db) => db.query(
-        'catalog_coffees',
-        columns: ['id', 'verified', 'search_text'],
-        where: 'roaster_id = ?',
-        whereArgs: [roasterId],
-      ),
-    );
-    final entries = await _inOrder([for (final r in rows) r['id'] as String]);
-    final order = {for (final r in rows) r['id'] as String: r['search_text'] as String? ?? ''};
-    entries.sort((a, b) {
-      final gone = (a.coffee.discontinued ? 1 : 0).compareTo(b.coffee.discontinued ? 1 : 0);
-      if (gone != 0) return gone;
-      final verified = (b.coffee.verified ? 1 : 0).compareTo(a.coffee.verified ? 1 : 0);
-      if (verified != 0) return verified;
-      final text = order[a.id]!.compareTo(order[b.id]!);
-      return text != 0 ? text : a.id.compareTo(b.id);
-    });
-    return entries;
   }
 
   Future<List<CatalogEntry>> _inOrder(List<String> ids) async {
