@@ -8,7 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // Wrapped plays for more than a minute without a touch.
+        // For what is looked at without touching: Wrapped and a recipe.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "remembrew/screen")
             .setMethodCallHandler { call, result ->
                 if (call.method == "keepOn") {
