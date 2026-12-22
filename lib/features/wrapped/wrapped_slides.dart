@@ -161,10 +161,10 @@ class SlideBuilder {
 
   SlideView _open() {
     final year = '${data.year}';
-    final style = bigText(253, wrappedDark, height: .79, spacing: -.06);
+    final style = bigText(253, wrappedBagInk, height: .79, spacing: -.06);
     return SlideView(
-      background: wrappedOrange,
-      ink: wrappedDark,
+      background: wrappedBag,
+      ink: wrappedBagInk,
       seconds: 5,
       spoken: 'Your $year in coffee',
       still: true,
@@ -184,7 +184,7 @@ class SlideBuilder {
             ],
           ),
         ),
-        _atBottom(56, _rise(.5, _mid('Your year\nin coffee', wrappedDark, size: 36))),
+        _atBottom(56, _rise(.5, _mid('Your year\nin coffee', wrappedBagInk, size: 36))),
       ],
     );
   }
@@ -771,8 +771,8 @@ class SlideBuilder {
     final low = frame.low, scale = low ? .8 : 1.0;
     final width = low ? 348.4 : _w - 52;
     return SlideView(
-      background: wrappedOrange,
-      ink: wrappedDark,
+      background: wrappedBag,
+      ink: wrappedBagInk,
       seconds: double.infinity,
       spoken: LabelContent(data).spoken,
       still: true,

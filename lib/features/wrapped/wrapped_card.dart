@@ -17,19 +17,19 @@ class WrappedCard extends StatelessWidget {
     for (final y in const [0.0, 4.0, 8.0]) {
       c.drawRect(
         Rect.fromLTWH(0, y, size.width, 1.4),
-        fillOf(const Color.fromRGBO(130, 26, 0, .25)),
+        fillOf(wrappedBagShade.withValues(alpha: .25)),
       );
       c.drawRect(
         Rect.fromLTWH(0, y + 1.4, size.width, 1),
-        fillOf(const Color.fromRGBO(255, 214, 170, .3)),
+        fillOf(wrappedBagShine.withValues(alpha: .3)),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final title = mona(25, 800, spacing: -.025, height: 1, color: wrappedDark);
-    final number = mona(66, 900, wdth: 125, spacing: -.05, height: .8, color: wrappedDark);
+    final title = mona(25, 800, spacing: -.025, height: 1, color: wrappedBagInk);
+    final number = mona(66, 900, wdth: 125, spacing: -.05, height: .8, color: wrappedBagInk);
     return Semantics(
       container: true,
       button: true,

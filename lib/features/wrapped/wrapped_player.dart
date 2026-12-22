@@ -488,11 +488,11 @@ class WrappedPlayerState extends State<WrappedPlayer>
               onTap: () => widget.onShare(_image),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: wrappedDark,
+                  color: wrappedBagInk,
                   borderRadius: BorderRadius.circular(27),
                 ),
                 child: Center(
-                  child: Line('Share', mona(17, 750, height: 1.45, color: wrappedCream)),
+                  child: Line('Share', mona(17, 750, height: 1.45, color: wrappedDark)),
                 ),
               ),
             ),
@@ -504,7 +504,7 @@ class WrappedPlayerState extends State<WrappedPlayer>
               label: 'Replay',
               onTap: () => _go(0),
               child: const DecoratedBox(
-                decoration: BoxDecoration(color: Color(0x221B0F0A), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: Color(0x21FFF1DC), shape: BoxShape.circle),
                 child: Center(
                   child: CustomPaint(size: Size(24, 24), painter: WrappedPainter(paintReplay)),
                 ),
