@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -148,7 +149,9 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
     }
     rows.sort((a, b) {
       final more = b.count.compareTo(a.count);
-      return more != 0 ? more : a.name.compareTo(b.name);
+      if (more != 0) return more;
+      final byName = normalizeText(a.name).compareTo(normalizeText(b.name));
+      return byName != 0 ? byName : a.name.compareTo(b.name);
     });
     setState(() {
       _rows = rows;
@@ -217,6 +220,10 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
                       ),
                     ),
                     TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.only(left: 12, right: 8),
+                        minimumSize: const Size(48, 48),
+                      ),
                       onPressed: () => _set(f.clearFilters()),
                       child: Text(
                         'Reset',
@@ -270,7 +277,11 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14, fontWeight: FontWeight.w500, height: null),
+                  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    height: null,
+                  ),
                 ),
                 child: Text(label),
               ),
@@ -478,7 +489,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Stack(
+    final body = Stack(
       children: [
         if (onSeeAll != null)
           Positioned(
@@ -525,6 +536,44 @@ class _SectionTitle extends StatelessWidget {
         ),
       ],
     );
+    // The touch area of «See all» is 48 high even where the title is not.
+    return onSeeAll == null ? body : _TallerHit(above: 0, below: 8, child: body);
+  }
+}
+
+/// Lets the touches in [above] pixels over the child and [below] pixels under
+/// it reach it (what is there is empty).
+class _TallerHit extends SingleChildRenderObjectWidget {
+  const _TallerHit({required this.above, required this.below, super.child});
+  final double above;
+  final double below;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderTallerHit(above, below);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTallerHit renderObject) {
+    renderObject
+      ..above = above
+      ..below = below;
+  }
+}
+
+class _RenderTallerHit extends RenderProxyBox {
+  _RenderTallerHit(this.above, this.below);
+  double above;
+  double below;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (position.dx < 0 ||
+        position.dx >= size.width ||
+        position.dy < -above ||
+        position.dy >= size.height + below) {
+      return false;
+    }
+    final y = position.dy.clamp(0.0, size.height - 1);
+    return child?.hitTest(result, position: Offset(position.dx, y)) ?? false;
   }
 }
 
@@ -621,6 +670,7 @@ class _CircleRow extends StatefulWidget {
 
 class _CircleRowState extends State<_CircleRow> {
   final _first = GlobalKey();
+  final _scroll = ScrollController();
 
   @override
   void initState() {
@@ -628,15 +678,31 @@ class _CircleRowState extends State<_CircleRow> {
     WidgetsBinding.instance.addPostFrameCallback((_) => reveal());
   }
 
-  /// Scrolls just enough to see the first marked one.
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Moves the row sideways, and only that, just enough to see the first marked
+  /// one with 16 to spare on each side. Only the row of Origin does it.
   void reveal() {
-    final context = _first.currentContext;
-    if (context == null || !mounted) return;
-    Scrollable.ensureVisible(
-      context,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      curve: Curves.easeOut,
-    );
+    if (!widget.extra || !mounted || !_scroll.hasClients) return;
+    final item = _first.currentContext?.findRenderObject();
+    final row = context.findRenderObject();
+    if (item is! RenderBox || row is! RenderBox) return;
+    final left = item.localToGlobal(Offset.zero, ancestor: row).dx;
+    final right = left + item.size.width;
+    var delta = 0.0;
+    if (left < 16) {
+      delta = left - 16;
+    } else if (right > row.size.width - 16) {
+      delta = right - (row.size.width - 16);
+    }
+    if (delta == 0) return;
+    final position = _scroll.position;
+    final target = (position.pixels + delta).clamp(0.0, position.maxScrollExtent);
+    _scroll.animateTo(target, duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
   }
 
   @override
@@ -652,13 +718,43 @@ class _CircleRowState extends State<_CircleRow> {
         items.add(child);
       }
     }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      padding: EdgeInsets.fromLTRB(16, widget.extra ? 5 : 0, 16, widget.extra ? 2 : 0),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: items),
+    return Padding(
+      padding: EdgeInsets.only(top: widget.extra ? 5 : 0),
+      child: _SkipTopHit(
+        skip: widget.extra ? 3 : 0,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          padding: EdgeInsets.fromLTRB(16, 0, 16, widget.extra ? 2 : 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: items),
+        ),
+      ),
     );
   }
+}
+
+/// Ignores the touches in the first [skip] pixels of the child (they belong to
+/// the title over it, which has a touch area of 48).
+class _SkipTopHit extends SingleChildRenderObjectWidget {
+  const _SkipTopHit({required this.skip, super.child});
+  final double skip;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSkipTopHit(skip);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSkipTopHit renderObject) =>
+      renderObject.skip = skip;
+}
+
+class _RenderSkipTopHit extends RenderProxyBox {
+  _RenderSkipTopHit(this.skip);
+  double skip;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      position.dy >= skip && super.hitTest(result, position: position);
 }
 
 /// A round option (country or brew method) with its name underneath.
@@ -817,7 +913,7 @@ class _AltitudeSection extends StatelessWidget {
                   disabledInactiveTrackColor: scheme.outlineVariant,
                   overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
                   rangeThumbShape: _AltitudeThumb(fill: scheme.surface, border: scheme.primary),
-                  rangeTrackShape: const RoundedRectRangeSliderTrackShape(),
+                  rangeTrackShape: const _FlatRangeTrack(),
                   rangeTickMarkShape: const RoundRangeSliderTickMarkShape(tickMarkRadius: 0),
                   showValueIndicator: ShowValueIndicator.never,
                 ),
@@ -877,6 +973,44 @@ class _AltitudeSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The line of the altitude: 4 high all along (the stock one makes the active
+/// part 2 thicker).
+class _FlatRangeTrack extends RoundedRectRangeSliderTrackShape {
+  const _FlatRangeTrack();
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required Offset startThumbCenter,
+    required Offset endThumbCenter,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+    required TextDirection textDirection,
+    double additionalActiveTrackHeight = 2,
+  }) => super.paint(
+    context,
+    offset,
+    parentBox: parentBox,
+    sliderTheme: sliderTheme,
+    enableAnimation: enableAnimation,
+    startThumbCenter: startThumbCenter,
+    endThumbCenter: endThumbCenter,
+    isEnabled: isEnabled,
+    isDiscrete: isDiscrete,
+    textDirection: textDirection,
+    additionalActiveTrackHeight: 0,
+  );
+
+  // Rounded, but the stops go where the maths says: 20 + 320 × value / 2500,
+  // not pushed in by the height of the line.
+  @override
+  bool get isRounded => false;
 }
 
 /// The stop of the altitude line: a white circle with a ring.
@@ -951,7 +1085,11 @@ class _SeeAllHeader extends StatelessWidget {
     child: Row(
       children: [
         const SizedBox(width: 4),
-        IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back), onPressed: onBack),
+        IconButton(
+          tooltip: 'Back',
+          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
+          onPressed: onBack,
+        ),
         // The button is 48 wide with the icon in the middle: 10 from the icon.
         Transform.translate(
           offset: const Offset(-2, 0),
@@ -1031,8 +1169,8 @@ class _SeeAllPageState extends State<_SeeAllPage> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SizedBox(
-            height: 48,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: TextField(
               onChanged: (v) => setState(() => _search = v),
               textAlignVertical: TextAlignVertical.center,

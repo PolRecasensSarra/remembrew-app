@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'discover_harness.dart';
@@ -201,6 +204,148 @@ void main() {
     expect(tester.getRect(arrow).left, _near(16));
     expect(tester.getRect(find.text('Origin').last).left - tester.getRect(arrow).right, _near(10));
     expect(tester.getCenter(arrow).dy, _near(tester.getCenter(find.text('Origin').last).dy));
+  });
+
+  group('review fixes', () {
+    Future<double> originTitleTop(WidgetTester tester) async {
+      await tapAndSettle(tester, _key('discover-filters'));
+      return tester.getRect(_key('open-see-all-origin')).top;
+    }
+
+    testWidgets('the menu opens at the top with a method on, and Origin in sight', (tester) async {
+      await pumpDiscover(tester, _coffees);
+      final plain = await originTitleTop(tester);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      final method = _key('method-espresso');
+      await tester.scrollUntilVisible(method, 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(method);
+      await tester.pump();
+      await tapAndSettle(tester, method);
+      final withMethod = await originTitleTop(tester);
+      expect(withMethod, _near(plain));
+      expect(withMethod, greaterThan(100));
+      expect(find.text('Filters'), findsWidgets);
+    });
+
+    testWidgets('a country marked in See all stays in sight when the row was moved', (tester) async {
+      await pumpDiscover(tester, _coffees);
+      await tapAndSettle(tester, _key('discover-filters'));
+      await tester.drag(_key('filter-origin-PE'), const Offset(-400, 0));
+      await settle(tester);
+      await tester.tap(_key('open-see-all-origin'));
+      await settle(tester);
+      await tester.tap(_key('see-all-CO'));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      final r = tester.getRect(_key('filter-origin-CO'));
+      expect(r.left, greaterThanOrEqualTo(16 - _tolerance));
+      expect(r.right, lessThanOrEqualTo(344 + _tolerance));
+    });
+
+    testWidgets('Reset ends at 340, like See all', (tester) async {
+      await pumpDiscover(tester, _coffees);
+      await tapAndSettle(tester, _key('discover-filters'));
+      expect(tester.getRect(find.text('Reset')).right, _near(340));
+      expect(tester.getRect(find.text('See all').first).right, _near(340));
+      expect(tester.getSize(find.ancestor(of: find.text('Reset'), matching: find.byType(TextButton))).height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('the touch area of See all in Origin is 48 high', (tester) async {
+      await pumpDiscover(tester, _coffees);
+      await tapAndSettle(tester, _key('discover-filters'));
+      final top = tester.getRect(_key('open-see-all-origin')).top;
+      for (final dy in [2.0, 24.0, 44.0, 47.0]) {
+        await tester.tapAt(Offset(330, top + dy));
+        await settle(tester);
+        expect(find.text('Reset'), findsNothing, reason: 'dy $dy');
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        if (find.text('Reset').evaluate().isEmpty) {
+          await tester.tap(find.byIcon(Icons.arrow_back).last);
+          await settle(tester);
+        }
+        expect(find.text('Reset'), findsOneWidget, reason: 'back from dy $dy');
+      }
+    });
+
+    testWidgets('See all: the arrow is onSurface and the search field grows with the text', (tester) async {
+      await pumpDiscover(tester, _coffees, textScale: 2);
+      while (tester.takeException() != null) {}
+      await tapAndSettle(tester, _key('discover-filters'));
+      await tester.tap(_key('open-see-all-origin'));
+      await settle(tester);
+      final scheme = Theme.of(tester.element(find.byType(TextField).last)).colorScheme;
+      expect(tester.widget<Icon>(find.byIcon(Icons.arrow_back).last).color, scheme.onSurface);
+      final field = tester.getRect(find.byType(TextField).last);
+      expect(field.height, greaterThan(48));
+      expect(tester.getCenter(find.text('Search')).dy, _near(field.center.dy));
+      while (tester.takeException() != null) {}
+    });
+
+    testWidgets('Variety in See all: same count, ordered without caring about capitals', (tester) async {
+      await pumpDiscover(tester, [
+        filterCoffee('v1', 'One', varieties: ['Pink Bourbon']),
+        filterCoffee('v2', 'Two', varieties: ['bourbon amarillo']),
+        filterCoffee('v3', 'Three', varieties: ['Caturra']),
+      ]);
+      await tapAndSettle(tester, _key('discover-filters'));
+      await tester.ensureVisible(_key('open-see-all-variety'));
+      await tester.pump();
+      await tester.tap(_key('open-see-all-variety'));
+      await settle(tester);
+      final names = [
+        for (final t in tester.widgetList<Text>(find.descendant(of: find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key! as ValueKey).value}'.startsWith('see-all-')), matching: find.byType(Text))))
+          if (t.data != null && t.data != '1') t.data!,
+      ];
+      final lower = names.map((n) => n.toLowerCase()).toList();
+      expect(lower, [...lower]..sort());
+      expect(names.length, 3);
+    });
+
+    testWidgets('the altitude line is 4 high and the stops are where the maths says', (tester) async {
+      await pumpDiscover(tester, _coffees);
+      await tapAndSettle(tester, _key('discover-filters'));
+      final slider = find.byType(RangeSlider);
+      await tester.ensureVisible(slider);
+      await tester.pump();
+      tester.widget<RangeSlider>(slider).onChanged!(const RangeValues(200, 1000));
+      await settle(tester);
+      final box = tester.getRect(slider);
+      final primary = Theme.of(tester.element(slider)).colorScheme.primary;
+      final image = await tester.runAsync(() async {
+        final boundary = harnessBoundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final img = await boundary.toImage();
+        return (img.width, (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!);
+      });
+      final (width, data) = image!;
+      bool isPrimary(int x, int y) {
+        final i = (y * width + x) * 4;
+        return (data.getUint8(i) - (primary.r * 255).round()).abs() < 6 &&
+            (data.getUint8(i + 1) - (primary.g * 255).round()).abs() < 6 &&
+            (data.getUint8(i + 2) - (primary.b * 255).round()).abs() < 6;
+      }
+
+      final cy = box.center.dy.round();
+      // Thickness of the active line between the stops: x = 100.
+      var thick = 0;
+      for (var y = cy - 12; y <= cy + 12; y++) {
+        if (isPrimary(100, y)) thick++;
+      }
+      expect(thick, 4);
+      // Centre of each stop by the ring, 8 under the line (the bars do not reach there).
+      bool dark(int x, int y) => data.getUint8((y * width + x) * 4 + 1) < 170;
+      double centre(int from, int to) {
+        final xs = [for (var x = from; x < to; x++) if (dark(x, cy + 8)) x];
+        expect(xs, isNotEmpty);
+        return (xs.first + xs.last + 1) / 2;
+      }
+
+      expect(centre(30, 70), closeTo(45.6, 0.6));
+      expect(centre(130, 170), closeTo(148, 0.6));
+    });
   });
 
   group('nothing overflows', () {

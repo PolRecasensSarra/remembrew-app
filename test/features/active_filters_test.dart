@@ -45,6 +45,14 @@ void main() {
     );
   });
 
+  test('varieties are ordered without caring about capitals', () {
+    final pills = activeFilters(
+      const CoffeeFilter(varieties: {'Bourbon Rojo', 'bourbon amarillo', 'Caturra'}),
+      names,
+    );
+    expect([for (final a in pills) a.value], ['bourbon amarillo', 'Bourbon Rojo', 'Caturra']);
+  });
+
   test('flags only on countries', () {
     final pills = activeFilters(const CoffeeFilter(countries: {'BR'}, decaf: true), names);
     expect(pills.first.flag, '🇧🇷');

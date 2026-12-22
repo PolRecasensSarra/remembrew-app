@@ -1,5 +1,6 @@
 import '../../domain/coffee_filter.dart';
 import '../../domain/countries.dart';
+import '../../domain/duplicate_keys.dart' show normalizeText;
 import '../../domain/enums.dart';
 import '../../domain/flavor_wheel.dart';
 
@@ -108,7 +109,7 @@ List<ActiveFilter> activeFilters(CoffeeFilter f, Map<String, String> roasterName
         label: f.decaf! ? 'Decaf' : 'No decaf',
         without: f.copyWith(decaf: null),
       ),
-    for (final v in f.varieties.toList()..sort())
+    for (final v in f.varieties.toList()..sort(_byName))
       ActiveFilter(
         group: 'variety',
         value: v,
@@ -130,4 +131,9 @@ List<ActiveFilter> activeFilters(CoffeeFilter f, Map<String, String> roasterName
         without: f.copyWith(minSca: null),
       ),
   ];
+}
+
+int _byName(String a, String b) {
+  final n = normalizeText(a).compareTo(normalizeText(b));
+  return n != 0 ? n : a.compareTo(b);
 }
