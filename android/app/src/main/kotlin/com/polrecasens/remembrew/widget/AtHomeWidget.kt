@@ -2,6 +2,7 @@ package com.polrecasens.remembrew.widget
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.widget.RemoteViewsCompat
@@ -100,7 +101,12 @@ class AtHomeWidget : BaseWidget() {
 
   private fun row(context: Context, bag: WidgetBag, images: WidgetImages): RemoteViews {
     val row = RemoteViews(context.packageName, R.layout.widget_at_home_row)
-    row.setImageViewBitmap(R.id.photo, images.photo(bag, 56f, 56f, Corners(12f), cover = true))
+    val photo = images.photo(bag, 56f, 56f, Corners(12f), cover = true)
+    if (Build.VERSION.SDK_INT >= 31) {
+      row.setImageViewBitmap(R.id.photo, photo)
+    } else {
+      row.setImageViewIcon(R.id.photo, images.compressed(photo))
+    }
     row.photoBackground(R.id.photo, bag, R.drawable.widget_photo_empty_12)
     row.text(context, R.id.name, bag.name, 15f)
     row.show(R.id.roaster, bag.roaster != null)

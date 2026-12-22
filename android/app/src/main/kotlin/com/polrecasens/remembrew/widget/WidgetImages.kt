@@ -14,8 +14,10 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.drawable.Icon
 import android.os.Build
 import com.polrecasens.remembrew.R
+import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.floor
@@ -83,6 +85,22 @@ class WidgetImages(private val context: Context) {
     val out = bitmap(source.width, source.height, Bitmap.Config.RGB_565)
     Canvas(out).drawBitmap(source, 0f, 0f, SMOOTH)
     return out
+  }
+
+  /**
+   * [photo] in few enough bytes for a list before Android 12: those are stored on disk, where a
+   * bitmap, or anything over 16 kB, cannot go.
+   */
+  @Suppress("DEPRECATION") // The other WebP formats are only for Android 11 or later.
+  fun compressed(photo: Bitmap): Icon {
+    val out = ByteArrayOutputStream()
+    var quality = 90
+    do {
+      out.reset()
+      photo.compress(Bitmap.CompressFormat.WEBP, quality, out)
+      quality -= 15
+    } while (out.size() > 15_000 && quality > 0)
+    return Icon.createWithData(out.toByteArray(), 0, out.size())
   }
 
   private fun decode(path: String, w: Int, h: Int): Bitmap? =
