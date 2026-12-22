@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
+import '../../core/remembrew_icons.dart';
 import '../../core/theme.dart';
 import '../../domain/catalog_coffee.dart';
+import '../../domain/enums.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/form_scaffold.dart';
@@ -86,7 +88,11 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     return v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
   }
 
+  /// The form shown as chosen: the coffee's own until the bag says otherwise.
+  CoffeeForm _formOf(Coffee? coffee) => p.form ?? coffee?.form ?? CoffeeForm.wholeBean;
+
   String _snapshot() => jsonEncode([
+    p.form?.name,
     p.date.millisecondsSinceEpoch,
     p.roastDate?.millisecondsSinceEpoch,
     p.openedDate?.millisecondsSinceEpoch,
@@ -112,13 +118,18 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
   void _prefillFromLastBag() {
     final id = widget.coffeeId;
     if (id == null) return;
-    final last = ref.read(coffeeDetailProvider(id)).value?.purchases.firstOrNull;
+    final detail = ref.read(coffeeDetailProvider(id)).value;
+    final last = detail?.purchases.firstOrNull;
     if (last == null) return;
+    p.form = last.form;
     p.currency = last.currency;
     if (last.price != null) _price.text = _priceText(last.price);
     if (last.weightG != null) _weight.text = '${last.weightG}';
     if (last.shop != null) _shop.text = last.shop!;
-    _prefilled = last.price != null || last.weightG != null || last.shop != null;
+    _prefilled = last.price != null ||
+        last.weightG != null ||
+        last.shop != null ||
+        _formOf(detail?.coffee) != detail?.coffee.form;
   }
 
   void _refresh() => setState(() {});
@@ -133,7 +144,13 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
 
   double? get _priceValue => double.tryParse(_price.text.replaceAll(',', '.').trim());
 
+  Coffee? get _coffee {
+    final id = widget.coffeeId;
+    return id == null ? _catalogCoffee : ref.read(coffeeDetailProvider(id)).value?.coffee;
+  }
+
   Future<void> _save() async {
+    p.form = _formOf(_coffee);
     p.price = _priceValue;
     p.weightG = int.tryParse(_weight.text.trim());
     p.shop = _shop.text.trim().isEmpty ? null : _shop.text.trim();
@@ -196,6 +213,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
         ? null
         : Freshness.of(
             coffee,
+            form: p.form,
             roastDate: p.roastDate,
             openedDate: p.openedDate,
             finishedDate: p.finishedDate,
@@ -225,11 +243,32 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
             prefilled: _prefilled,
           ),
           _Section(
-            icon: Icons.scale_outlined,
-            title: 'Bag size',
+            icon: Icons.inventory_2_outlined,
+            title: 'Format',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<CoffeeForm>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: CoffeeForm.wholeBean,
+                        icon: Icon(RemembrewIcons.wholeBean),
+                        label: Text('Whole bean'),
+                      ),
+                      ButtonSegment(
+                        value: CoffeeForm.ground,
+                        icon: Icon(RemembrewIcons.ground),
+                        label: Text('Ground'),
+                      ),
+                    ],
+                    selected: {_formOf(coffee)},
+                    onSelectionChanged: (s) => setState(() => p.form = s.first),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 ChipChoices<int>(
                   values: _bagSizes,
                   selected: _otherWeight ? null : weight,

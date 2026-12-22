@@ -186,7 +186,8 @@ Future<void> createCoreTables(DatabaseExecutor db) async {
         opened_date INTEGER,
         finished_date INTEGER,
         notes TEXT,
-        uuid TEXT
+        uuid TEXT,
+        form TEXT
       )''');
   batch.execute('CREATE INDEX idx_purchases_coffee ON purchases(coffee_id)');
   batch.execute('CREATE UNIQUE INDEX idx_purchases_uuid ON purchases(uuid)');

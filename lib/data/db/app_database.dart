@@ -20,7 +20,8 @@ class AppDatabase {
   /// v11: a Wishlist entry of the catalog keeps a copy of it.
   /// v12: cloud sync (outbox, triggers, cursor).
   /// v13: own photos in the cloud (photo ids, pending deletes).
-  static const int schemaVersion = 13;
+  /// v14: a bag is whole bean or ground.
+  static const int schemaVersion = 14;
   static const String fileName = 'remembrew.db';
 
   /// [legacyGrindMax] is the grinder range the user had configured in v1;
@@ -72,6 +73,7 @@ class AppDatabase {
           if (from < 11) await addColumnIfMissing(db, 'wishlist', 'catalog_snapshot', 'TEXT');
           if (from < 12) await migrateToV12(db);
           if (from < 13) await migrateToV13(db);
+          if (from < 14) await addColumnIfMissing(db, 'purchases', 'form', 'TEXT');
         },
       ),
     );

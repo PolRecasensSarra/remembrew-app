@@ -166,7 +166,7 @@ class CoffeeRepository {
         'WHEN p.opened_date IS NOT NULL THEN 0 ELSE 1 END';
     final rows = await db.rawQuery('''
       SELECT c.*, $_listColumns,
-        b.roast_date AS bag_roast, b.opened_date AS bag_opened,
+        b.roast_date AS bag_roast, b.opened_date AS bag_opened, b.form AS bag_form,
         CASE WHEN NOT ${atHomeBag('b')} THEN b.finished_date END AS bag_finished,
         CASE WHEN b.id IS NULL THEN 'none'
              WHEN NOT ${atHomeBag('b')} THEN 'finished'
@@ -187,22 +187,23 @@ class CoffeeRepository {
 
   Future<List<CoffeeListItem>> _atHome(CoffeeFilter filter) async {
     final clause = buildFilterClause(filter);
-    // One row per coffee and state. SQLite takes the bare roast_date from the
-    // row that gives the MAX / MIN: the last opened bag, the first bought
+    // One row per coffee and state. SQLite takes the bare roast_date and
+    // form from the row that gives the MAX / MIN: the last opened bag, the first bought
     // sealed one.
     final rows = await db.rawQuery('''
       SELECT c.*, $_listColumns,
-        h.roast AS bag_roast, h.opened AS bag_opened, NULL AS bag_finished,
+        h.roast AS bag_roast, h.opened AS bag_opened, h.form AS bag_form, NULL AS bag_finished,
         h.state AS bag_state, h.bag_count
       FROM coffees c
       JOIN (
         SELECT p.coffee_id, 'open' AS state, COUNT(*) AS bag_count,
-          MAX(p.opened_date) AS opened, p.roast_date AS roast, NULL AS first_bought
+          MAX(p.opened_date) AS opened, p.roast_date AS roast, p.form AS form,
+          NULL AS first_bought
         FROM purchases p
         WHERE ${atHomeBag('p')} AND p.opened_date IS NOT NULL
         GROUP BY p.coffee_id
         UNION ALL
-        SELECT p.coffee_id, 'unopened', COUNT(*), NULL, p.roast_date, MIN(p.date)
+        SELECT p.coffee_id, 'unopened', COUNT(*), NULL, p.roast_date, p.form, MIN(p.date)
         FROM purchases p
         WHERE ${atHomeBag('p')} AND p.opened_date IS NULL
         GROUP BY p.coffee_id
@@ -247,6 +248,7 @@ class CoffeeRepository {
           roastDate: _date(r['bag_roast']),
           openedDate: _date(r['bag_opened']),
           finishedDate: _date(r['bag_finished']),
+          bagForm: CoffeeForm.values.asNameMap()[r['bag_form']],
           state: BagState.values.byName(r['bag_state'] as String? ?? 'none'),
           bagCount: (r['bag_count'] as num?)?.toInt() ?? 0,
         ),

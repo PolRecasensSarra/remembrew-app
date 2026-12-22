@@ -288,6 +288,14 @@ class _BagSection extends ConsumerWidget {
     } else {
       final f = freshnessOfCurrent(detail);
       final opened = state == BagState.open;
+      final ground = (latest.form ?? detail.coffee.form) == CoffeeForm.ground;
+      final stateLine = [
+        if (ground) 'Ground',
+        if (opened)
+          '${ground ? 'opened' : 'Opened'} ${df.format(latest.openedDate!)}'
+        else
+          ground ? 'unopened' : 'Unopened',
+      ].join(' · ');
       // The stages of a bag's life, the current one lit. Grey while the roast
       // date is unknown, so the card keeps its shape either way.
       final stageBar = Row(key: const ValueKey('stage-bar'), children: [
@@ -308,8 +316,7 @@ class _BagSection extends ConsumerWidget {
       ]);
       body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (f == null) ...[
-          Text(opened ? 'Opened ${df.format(latest.openedDate!)}' : 'Unopened',
-              style: t.titleSmall),
+          Text(stateLine, style: t.titleSmall),
           const SizedBox(height: 12),
           stageBar,
           const SizedBox(height: 10),
@@ -333,7 +340,7 @@ class _BagSection extends ConsumerWidget {
           const SizedBox(height: 10),
           Text(
             [
-              opened ? 'Opened ${df.format(latest.openedDate!)}' : 'Unopened',
+              stateLine,
               'roasted ${df.format(f.roastDate)}',
               'best until ${df.format(f.bestUntil)}',
             ].join(' · '),

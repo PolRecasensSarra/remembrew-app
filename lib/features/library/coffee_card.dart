@@ -50,7 +50,8 @@ class CoffeeCard extends ConsumerWidget {
     // A Wishlist card shows the catalog sheet only: no freshness of a bag,
     // no tasting, just a discreet tag if it is at home or was bought before.
     final freshness = personal && item.state.atHome
-        ? Freshness.of(c, roastDate: item.roastDate, openedDate: item.openedDate)
+        ? Freshness.of(c,
+            form: item.bagForm, roastDate: item.roastDate, openedDate: item.openedDate)
         : null;
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;

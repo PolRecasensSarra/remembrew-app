@@ -94,7 +94,7 @@ final itemShapes = <String, ItemShape>{
     'purchases',
     [
       'date', 'price', 'currency', 'weight_g', 'shop', 'roast_date', 'opened_date',
-      'finished_date', 'notes',
+      'finished_date', 'notes', 'form',
     ],
     required: {'date'},
     defaults: {'currency': 'EUR'},

@@ -26,8 +26,9 @@ Map<String, Object?> widgetData({
   required Map<String, int> origins,
   required WidgetPhoto? Function(Coffee coffee) photoOf,
 }) {
-  Map<String, Object?> bag(Coffee c, DateTime? roastDate, DateTime? openedDate) {
-    final f = Freshness.of(c, roastDate: roastDate, openedDate: openedDate);
+  Map<String, Object?> bag(
+      Coffee c, CoffeeForm? form, DateTime? roastDate, DateTime? openedDate) {
+    final f = Freshness.of(c, form: form, roastDate: roastDate, openedDate: openedDate);
     final photo = photoOf(c);
     final roaster = c.roaster?.trim() ?? '';
     return {
@@ -40,7 +41,7 @@ Map<String, Object?> widgetData({
         final level? => _hex(AppTheme.roastColor(level).toARGB32()),
         null => null,
       },
-      'ground': c.form == CoffeeForm.ground,
+      'ground': (form ?? c.form) == CoffeeForm.ground,
       'roast': _day(f?.roastDate),
       'ready': _day(f?.readyOn),
       'useSoon': _day(f?.useSoonFrom),
@@ -50,10 +51,12 @@ Map<String, Object?> widgetData({
 
   return {
     'v': 1,
-    'openBags': [for (final o in openBags) bag(o.coffee, o.bag.roastDate, o.bag.openedDate)],
+    'openBags': [
+      for (final o in openBags) bag(o.coffee, o.bag.form, o.bag.roastDate, o.bag.openedDate),
+    ],
     'atHome': [
       for (final i in atHomeOrder(atHome))
-        {'open': i.state == BagState.open, ...bag(i.coffee, i.roastDate, i.openedDate)},
+        {'open': i.state == BagState.open, ...bag(i.coffee, i.bagForm, i.roastDate, i.openedDate)},
     ],
     'origins': origins,
   };
