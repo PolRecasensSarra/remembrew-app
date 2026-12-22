@@ -9,6 +9,7 @@ import '../data/coffee_repository.dart';
 import '../data/freshness_notifications.dart';
 import '../data/library_files.dart';
 import '../data/photo_storage.dart';
+import '../data/widgets/widget_updater.dart';
 import '../domain/account.dart';
 
 sealed class SessionState {
@@ -47,12 +48,17 @@ class SessionController extends ChangeNotifier {
     required this.accountApi,
     required this.files,
     required this.prefs,
+    this.clearWidgets = WidgetUpdater.clear,
   });
 
   final AuthService auth;
   final AccountApi accountApi;
   final LibraryFiles files;
   final SharedPreferences prefs;
+
+  /// Empties the home screen widgets: they must not keep showing the library
+  /// of someone who has left.
+  final Future<void> Function() clearWidgets;
 
   SessionState get state => _state;
   SessionState _state = const SessionLoading();
@@ -86,6 +92,7 @@ class SessionController extends ChangeNotifier {
       if (current is SignedIn) await _close(current.library);
       await files.finishPendingDelete();
       if (account == null) {
+        await clearWidgets();
         // Signed out by something else than the user: say so once.
         final unexpected = current is SignedIn && !_leaving;
         final notice =
@@ -111,6 +118,7 @@ class SessionController extends ChangeNotifier {
     _set(const SessionLoading());
     await FreshnessNotifications.reschedule(library, enabled: false);
     PhotoStorage.accountFolder = null;
+    await clearWidgets();
     await library.close();
   }
 

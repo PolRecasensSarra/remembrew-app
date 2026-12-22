@@ -256,6 +256,36 @@ void main() {
     expect(await repo.search(const CoffeeFilter(shelf: ShelfView.atHome, decaf: true)), isEmpty);
   });
 
+  test('openBags: every open bag at home, the last opened first, 8 at most', () async {
+    Future<int> coffee(String q) async =>
+        (await repo.search(CoffeeFilter(query: q))).first.coffee.id!;
+    final kieni = await coffee('kieni'), house = await coffee('house');
+    Future<void> bag(int id, int bought, int opened, {int? finished}) =>
+        repo.savePurchase(Purchase(
+            coffeeId: id,
+            date: DateTime(2026, 9, bought),
+            openedDate: DateTime(2026, 9, opened),
+            finishedDate: finished == null ? null : DateTime(2026, 9, finished)));
+    // Bought before a finished one: used up too, though nobody said so.
+    await bag(house, 1, 2);
+    await bag(house, 3, 4, finished: 9);
+    expect(await repo.openBags(), isEmpty);
+
+    await bag(house, 10, 12);
+    await bag(kieni, 10, 11);
+    await bag(kieni, 11, 13);
+    await repo.savePurchase(Purchase(coffeeId: kieni, date: DateTime(2026, 9, 20)));
+    expect([for (final o in await repo.openBags()) (o.coffee.name, o.bag.openedDate!.day)],
+        [('Kieni AA', 13), ('House Blend', 12), ('Kieni AA', 11)]);
+
+    for (var i = 0; i < 9; i++) {
+      await bag(kieni, 12, 14 + i);
+    }
+    final most = await repo.openBags();
+    expect(most, hasLength(8));
+    expect(most.first.bag.openedDate, DateTime(2026, 9, 22));
+  });
+
   test('spent only adds purchases in the selected currency', () async {
     final id = (await repo.search(const CoffeeFilter(query: 'kieni'))).first.coffee.id!;
     await repo.savePurchase(Purchase(coffeeId: id, price: 10, currency: 'EUR'));

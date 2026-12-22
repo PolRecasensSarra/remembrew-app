@@ -36,6 +36,7 @@ import 'data/library_files.dart';
 import 'data/sync/background_sync.dart';
 import 'data/sync/background_sync_task.dart';
 import 'data/sync/library_sync_api.dart';
+import 'data/widgets/widget_updater.dart';
 import 'features/auth/session_gate.dart';
 
 Future<void> main() async {
@@ -103,6 +104,7 @@ Future<void> main() async {
   final repo = CoffeeRepository(db);
   FreshnessNotifications.reschedule(repo,
       enabled: prefs.getBool(SettingsNotifier.freshnessNotificationsKey) ?? false);
+  WidgetUpdater.update(repo, null);
 
   runApp(ProviderScope(
     overrides: [
@@ -147,7 +149,10 @@ class RemembrewApp extends ConsumerWidget {
           enabled: s.freshnessNotifications);
     }
 
-    ref.listen(dataRevisionProvider, (_, _) => reschedule());
+    ref.listen(dataRevisionProvider, (_, _) {
+      reschedule();
+      WidgetUpdater.update(ref.read(repositoryProvider), ref.read(catalogPhotosProvider));
+    });
     ref.listen(settingsProvider.select((s) => s.freshnessNotifications),
         (_, _) => reschedule());
     return MaterialApp.router(

@@ -21,6 +21,7 @@ import '../../data/sync/library_store.dart';
 import '../../data/sync/library_sync.dart';
 import '../../data/sync/library_sync_api.dart';
 import '../../data/sync/photo_sync.dart';
+import '../../data/widgets/widget_updater.dart';
 import '../../main.dart';
 import 'welcome_screen.dart';
 
@@ -40,6 +41,7 @@ class SessionGate extends StatefulWidget {
     this.librarySync,
     this.backgroundSync = const NoBackgroundSync(),
     this.appVersion = '',
+    this.widgetRoutes,
   });
 
   final SessionController session;
@@ -68,6 +70,10 @@ class SessionGate extends StatefulWidget {
   /// A coffee the server refused is sent again by another version.
   final String appVersion;
 
+  /// The routes asked for from the home screen widgets; those of the phone by
+  /// default.
+  final Stream<String>? widgetRoutes;
+
   @override
   State<SessionGate> createState() => _SessionGateState();
 }
@@ -79,6 +85,10 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
   String? _uid;
 
   StreamSubscription<bool>? _network;
+  StreamSubscription<String>? _widgetRoutes;
+
+  /// Asked for from a widget, until the library is on screen.
+  String? _pendingRoute;
 
   /// Null until [SessionGate.network] has said.
   bool? _online;
@@ -101,12 +111,43 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     _session.addListener(_changed);
     _changed();
     _network = widget.network?.distinct().listen(_networkChanged);
+    _widgetRoutes = (widget.widgetRoutes ?? WidgetUpdater.routes)?.listen((route) {
+      _pendingRoute = route;
+      _openPending();
+    });
+  }
+
+  /// Opens what was tapped on a widget, once its library is on screen. Signed
+  /// out it is dropped: it was about somebody's library.
+  void _openPending() {
+    if (_pendingRoute == null) return;
+    final state = _session.state;
+    if (state is SignedOut) _pendingRoute = null;
+    if (state is! SignedIn || _restoring) return;
+    // After the frame: a new session goes to the first tab before.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final route = _pendingRoute;
+      if (!mounted || route == null || _session.state is! SignedIn || _restoring) return;
+      _pendingRoute = null;
+      if (appRouter.state.matchedLocation == route) return;
+      // Pushed, so going back returns to where the user was, a half-filled
+      // form included; Stats is a page of a tab.
+      if (route == '/you/stats') {
+        appRouter.go(route);
+      } else {
+        unawaited(appRouter.push(route));
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _networkChanged(bool online) {
     _online = online;
     // Nothing more will come now: in, with what there is.
-    if (!online && _restoring) setState(() => _restoring = false);
+    if (!online && _restoring) {
+      setState(() => _restoring = false);
+      _openPending();
+    }
     // The check after getting it back needs someone signed in.
     if (_session.state is SignedIn) unawaited(widget.catalog?.networkChanged(online: online));
     if (online) {
@@ -120,6 +161,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     _uploads?.dispose();
     _sync?.dispose();
     unawaited(_network?.cancel());
+    unawaited(_widgetRoutes?.cancel());
     _session.removeListener(_changed);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -137,7 +179,11 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused) unawaited(_sync?.request(SyncTrigger.paused));
     if (state != AppLifecycleState.resumed) return;
     _session.refresh();
-    if (_session.state is SignedIn) unawaited(widget.catalog?.syncIfStale());
+    if (_session.state case SignedIn(:final library)) {
+      unawaited(widget.catalog?.syncIfStale());
+      // Photos still missing, and the day.
+      unawaited(WidgetUpdater.update(library, widget.photos));
+    }
     unawaited(_uploads?.request(UploadTrigger.resumed));
     unawaited(_resumed());
   }
@@ -198,6 +244,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
       if (state is SignedIn) {
         _openUploads(state);
         _openSync(state);
+        unawaited(WidgetUpdater.update(state.library, widget.photos));
       }
     } else if (state is SignedIn && state.account.emailVerified && !_verified) {
       // Verified just now: what waited for it can go.
@@ -206,6 +253,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     _verified = state is SignedIn && state.account.emailVerified;
     _uid = uid;
     setState(() {});
+    _openPending();
   }
 
   void _openUploads(SignedIn state) {
@@ -270,6 +318,7 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
     }
     if (!mounted || sync != _sync || !_restoring) return;
     setState(() => _restoring = false);
+    _openPending();
   }
 
   @override

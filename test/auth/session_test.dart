@@ -48,6 +48,9 @@ class _App {
   final content = FakeContent();
   CatalogSync? catalog;
   final background = FakeBackgroundSync();
+
+  /// Times the home screen widgets were emptied.
+  var cleared = 0;
   var now = DateTime(2026, 12, 12);
   final requests = <http.Request>[];
 
@@ -92,6 +95,7 @@ class _App {
     )),
     files: files,
     prefs: prefs,
+    clearWidgets: () async => cleared++,
   );
 
   /// Lets file and database work finish between frames.
@@ -143,6 +147,7 @@ Future<_App> _start(
   Stream<bool>? network,
   bool uploads = false,
   FakeLibraryServer? cloud,
+  Stream<String>? widgetRoutes,
 }) async {
   await tester.binding.setSurfaceSize(const Size(500, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -183,6 +188,7 @@ Future<_App> _start(
     librarySync: cloud?.api(),
     backgroundSync: app.background,
     appVersion: '1',
+    widgetRoutes: widgetRoutes,
   ));
   await app.settle();
   return app;
@@ -236,6 +242,53 @@ void main() {
     // The add screen offers a message that dismisses itself.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a tap on a widget opens its coffee once signed in', (tester) async {
+    final routes = StreamController<String>();
+    addTearDown(routes.close);
+    final app = await _start(tester, widgetRoutes: routes.stream);
+    String at() => appRouter.state.matchedLocation;
+    app.auth.addUser('pol@example.com', _password);
+
+    // Signed out: it was about somebody's library, so it is dropped.
+    routes.add('/coffee/1');
+    await app.settle();
+    await app.signIn('pol@example.com');
+    expect(at(), '/');
+
+    await app.addCoffee('Kiamabara');
+    routes.add('/coffee/1');
+    await app.settle();
+    expect(at(), '/coffee/1');
+    // Tapped again: it is already there.
+    routes.add('/coffee/1');
+    await app.settle();
+    await app.tap(find.byType(BackButton));
+    expect(at(), '/');
+
+    routes.add('/you/stats');
+    await app.settle();
+    expect(at(), '/you/stats');
+
+    // Arrives while the library is still opening, as when the tap starts the app.
+    final before = app.cleared;
+    await tester.runAsync(app.session.signOut);
+    await app.settle();
+    expect(app.cleared, greaterThan(before));
+    await app.type('Email', 'pol@example.com');
+    await app.type('Password', _password);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    for (var i = 0; i < 200 && app.session.state is! SessionLoading; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1)));
+    }
+    expect(app.session.state, isA<SessionLoading>());
+    routes.add('/coffee/1');
+    await app.settle();
+    expect(app.session.state, isA<SignedIn>());
+    expect(at(), '/coffee/1');
+    await app.tap(find.byType(BackButton));
+    expect(at(), '/');
   });
 
   testWidgets('losing and getting back the network reaches the catalog', (tester) async {
