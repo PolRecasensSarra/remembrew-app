@@ -13,6 +13,7 @@ import 'recipes_section.dart';
 import 'tasting_screen.dart';
 import 'coffee_sheet_sections.dart';
 import 'purchase_sheet.dart';
+import 'rate_sheet.dart';
 import 'sensory_radar.dart';
 
 class CoffeeDetailScreen extends ConsumerStatefulWidget {
@@ -234,9 +235,15 @@ class _BagSection extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
 
     // Moves the bag on and offers to undo it.
-    Future<void> step(Purchase updated, String message, IconData icon) async {
+    Future<void> step(Purchase updated, String message, IconData icon,
+        {bool askRating = false}) async {
       await repo.savePurchase(updated);
       if (!context.mounted) return;
+      if (askRating) {
+        await showRateSheet(context, detail.coffee,
+            onRated: (v) => repo.saveCoffee(detail.coffee.copy()..rating = v));
+        if (!context.mounted) return;
+      }
       showAppMessage(context, message,
           icon: icon,
           actionLabel: 'Undo',
@@ -348,6 +355,7 @@ class _BagSection extends ConsumerWidget {
               Purchase.fromRow(latest.toRow())..finishedDate = DateTime.now(),
               'Bag finished. It stays in your library',
               Icons.check_circle_outline,
+              askRating: detail.coffee.rating == null,
             ),
             icon: const Icon(Icons.check_circle_outline, size: 18),
             label: const Text('Mark as finished'),

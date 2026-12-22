@@ -1,5 +1,6 @@
 package com.polrecasens.remembrew
 
+import android.os.Build
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -15,6 +16,15 @@ class MainActivity : FlutterActivity() {
                     val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                     if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
                     result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        // For the email that reports a problem.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "remembrew/device")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "name") {
+                    result.success("${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
                 } else {
                     result.notImplemented()
                 }

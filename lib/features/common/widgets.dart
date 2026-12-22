@@ -373,10 +373,19 @@ class RatingStars extends StatelessWidget {
 /// - Screen readers get it as an adjustable control ("4.5 of 5 stars";
 ///   swipe up/down to change by half a star).
 class RatingInput extends StatelessWidget {
-  const RatingInput({super.key, required this.value, required this.onChanged, this.size = 32});
+  const RatingInput({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.size = 32,
+    this.showValue = true,
+  });
   final double? value;
   final ValueChanged<double?> onChanged;
   final double size;
+
+  /// The number and "Clear" next to the stars, once there is a rating.
+  final bool showValue;
 
   static const _target = 48.0;
 
@@ -423,7 +432,7 @@ class RatingInput extends StatelessWidget {
             ]),
           ),
         ),
-        if (value != null) ...[
+        if (showValue && value != null) ...[
           const SizedBox(width: 4),
           Text(value!.toStringAsFixed(1), style: Theme.of(context).textTheme.titleMedium),
           TextButton(
