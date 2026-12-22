@@ -643,29 +643,5 @@ void main() {
       expect(await db.countries(), [('ET', 2), ('KE', 2), ('BR', 1)]);
       expect(await db.topCountries(2), ['ET', 'KE']);
     });
-
-    test('coverOfCountry: verified, photo, not discontinued, one origin of that country', () async {
-      final db = await _open();
-      Map<String, Object?> from(String id, List<String> codes, {bool discontinued = false}) =>
-          withPhoto(
-            id,
-            discontinued: discontinued,
-            extra: {
-              'origins': [
-                for (final c in codes) {'countryCode': c, 'varieties': <String>[]},
-              ],
-            },
-          );
-      await _fill(db, [
-        from('1', ['KE']),
-        from('2', ['KE']),
-        from('3', ['KE', 'ET']),
-        from('4', ['KE'], discontinued: true),
-        from('5', ['ET', 'KE']),
-      ]);
-      expect((await db.coverOfCountry('KE'))!.id, '2');
-      expect(await db.coverOfCountry('ET'), isNull);
-      expect(await db.coverOfCountry('BR'), isNull);
-    });
   });
 }

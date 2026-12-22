@@ -554,25 +554,6 @@ class CatalogDatabase {
     return [for (final code in _top(counts, counts.length, countryName)) (code, counts[code]!)];
   }
 
-  /// The newest verified coffee with a photo, not discontinued, that has one
-  /// origin only and it is in [code]; null when there is none.
-  Future<CatalogEntry?> coverOfCountry(String code) async {
-    final rows = await _run(
-      (db) => db.query(
-        'catalog_coffees',
-        columns: ['id'],
-        where: 'verified = 1 AND countries = ?',
-        whereArgs: [',$code,'],
-        orderBy: 'id DESC',
-      ),
-    );
-    for (final entry in await _inOrder([for (final r in rows) r['id'] as String])) {
-      final c = entry.coffee;
-      if (c.photo != null && !c.discontinued && c.origins.length == 1) return entry;
-    }
-    return null;
-  }
-
   /// The [n] varieties with the most coffees in the copy, then by name.
   Future<List<String>> topVarieties(int n) async {
     final (counts, names) = await _varietyCounts();

@@ -529,7 +529,7 @@ typedef DiscoverHome = ({
   List<CatalogEntry> popular,
   List<CatalogEntry> newest,
   List<DiscoverRoaster> roasters,
-  List<(String, int, CatalogEntry?)> origins,
+  List<(String, int)> origins,
   List<BrewTarget> methods,
 });
 
@@ -539,7 +539,7 @@ const _emptyDiscover = (
   popular: <CatalogEntry>[],
   newest: <CatalogEntry>[],
   roasters: <DiscoverRoaster>[],
-  origins: <(String, int, CatalogEntry?)>[],
+  origins: <(String, int)>[],
   methods: <BrewTarget>[],
 );
 
@@ -559,9 +559,11 @@ final discoverHomeProvider = FutureProvider.autoDispose<DiscoverHome>((ref) asyn
       if (!owned.contains(e.id)) e,
   ];
   final found = await database.coffees(viewed);
-  final origins = <(String, int, CatalogEntry?)>[];
-  for (final (code, count) in (await database.countries()).take(10)) {
-    origins.add((code, count, await database.coverOfCountry(code)));
+  final origins = <(String, int)>[];
+  for (final (code, _) in (await database.countries()).take(10)) {
+    // The number that shows once the card is touched.
+    final n = await database.search('', filter: CoffeeFilter(countries: {code}), limit: 1);
+    origins.add((code, n.verifiedCount > 0 ? n.verifiedCount : n.unverifiedCount));
   }
   final methods = <BrewTarget>[];
   for (final t in discoverMethods) {
@@ -577,6 +579,12 @@ final discoverHomeProvider = FutureProvider.autoDispose<DiscoverHome>((ref) asyn
     origins: origins,
     methods: methods,
   );
+});
+
+/// The catalog entries in the library, and whether an unopened bag is at home.
+final libraryCatalogBagsProvider = FutureProvider.autoDispose<Map<String, bool>>((ref) {
+  ref.watch(dataRevisionProvider);
+  return ref.watch(repositoryProvider).libraryCatalogBags();
 });
 
 /// Every roaster, for "See all".

@@ -10,28 +10,12 @@ import '../../core/providers.dart';
 import '../../data/catalog/catalog_sync.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
-import '../../domain/countries.dart';
-import '../../domain/enums.dart';
-import '../common/catalog_photo.dart';
-import '../common/catalog_tile.dart';
 import '../common/widgets.dart';
-import '../edit/tile_pickers.dart';
 import '../lookup/lookup_screen.dart';
 import 'active_filters.dart';
+import 'discover_cards.dart';
 import 'discover_filter_sheet.dart';
 import '../../data/db/catalog_database.dart';
-
-/// The origin cards, in turn. White text reads at 6.9:1 on each.
-const originColors = [
-  Color(0xFF74523B), // brown (seed)
-  Color(0xFF376435), // green
-  Color(0xFF8A4541), // red
-  Color(0xFF1D6365), // teal
-  Color(0xFF785209), // ochre
-  Color(0xFF7B4873), // plum
-  Color(0xFF4C5B69), // slate
-  Color(0xFF6E4C81), // violet
-];
 
 /// Looking at the Coffee DB without adding a coffee: rows of coffees, roasters,
 /// origins and brew methods, and a search.
@@ -54,7 +38,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   /// Null until the Coffee DB has answered.
   CatalogSearchResult? _result;
-  Set<String> _inLibrary = const {};
 
   /// Its own filters; neither these nor the text are kept.
   CoffeeFilter _filter = const CoffeeFilter();
@@ -180,12 +163,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final database = ref.read(catalogDatabaseProvider);
     if (database == null) return;
     final result = await database.search(q, filter: filter, limit: 1000);
-    final owned = await ref.read(repositoryProvider).libraryCatalogIds();
     if (!mounted || search != _search) return;
-    setState(() {
-      _result = result;
-      _inLibrary = owned;
-    });
+    setState(() => _result = result);
   }
 
   Widget? _filtersButton(BuildContext context) {
@@ -217,7 +196,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     scrollToTopOnReselect(ref, AppTab.discover, _scroll);
     // What was found can change under the screen.
     ref.listen(catalogStateProvider.select((s) => (s.revision, s.hasCopy)), (_, _) => _run());
-    ref.listen(dataRevisionProvider, (_, _) => _run());
+    // Kept while the rows give way to the results, so that no card blinks.
+    ref.listen(libraryCatalogBagsProvider, (_, _) {});
     // Always watched, so that it is not closed while the results show.
     final home = sync == null ? null : ref.watch(discoverHomeProvider).value;
 
@@ -396,10 +376,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _result_(entries[i], width),
+                  DiscoverCard(entries[i], width: width, result: true),
                   const SizedBox(width: 12),
                   if (i + 1 < entries.length)
-                    _result_(entries[i + 1], width)
+                    DiscoverCard(entries[i + 1], width: width, result: true)
                   else
                     SizedBox(width: width),
                 ],
@@ -410,29 +390,24 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     ];
   }
 
-  Widget _result_(CatalogEntry entry, double width) => _BagCard(
-    entry,
-    width: width,
-    photoHeight: width * 180 / 158,
-    result: true,
-    inLibrary: _inLibrary.contains(entry.id),
-  );
-
   List<Widget> _rows(BuildContext context, DiscoverHome? home) {
     if (home == null) return const [];
     return [
       if (home.forYou.isNotEmpty) ...[
-        const SectionHeader('For you'),
-        _CoffeeRow(home.forYou, large: true),
+        const DiscoverTitle('For you'),
+        _Row(
+          height: ForYouCard.heightOf(context),
+          children: [for (final e in home.forYou) ForYouCard(e)],
+        ),
       ],
       if (home.recent.isNotEmpty) ...[
-        const SectionHeader('Recently viewed'),
-        _CoffeeRow(home.recent),
+        const DiscoverTitle('Recently viewed'),
+        _CoffeeRow(home.recent, width: 128),
       ],
-      if (home.popular.isNotEmpty) ...[const SectionHeader('Popular'), _CoffeeRow(home.popular)],
-      if (home.newest.isNotEmpty) ...[const SectionHeader('New'), _CoffeeRow(home.newest)],
+      if (home.popular.isNotEmpty) ...[const DiscoverTitle('Popular'), _CoffeeRow(home.popular)],
+      if (home.newest.isNotEmpty) ...[const DiscoverTitle('New'), _CoffeeRow(home.newest)],
       if (home.roasters.isNotEmpty) ...[
-        SectionHeader(
+        DiscoverTitle(
           'Roasters',
           onSeeAll: () async {
             final picked = await context.push<DiscoverRoaster>('/discover/roasters');
@@ -442,7 +417,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           },
         ),
         _Row(
-          height: 164,
+          height: RoasterCard.heightOf(context),
           children: [
             for (final r in home.roasters)
               RoasterCard(
@@ -453,7 +428,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         ),
       ],
       if (home.origins.isNotEmpty) ...[
-        SectionHeader(
+        DiscoverTitle(
           'Origins',
           onSeeAll: () async {
             final picked = await context.push<String>('/discover/origins');
@@ -463,27 +438,26 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           },
         ),
         _Row(
-          height: 168,
+          height: OriginCard.heightOf(context),
           children: [
-            for (final (i, (code, _, cover)) in home.origins.indexed)
-              _OriginCard(code, cover, i, onTap: () => _quick(CoffeeFilter(countries: {code}))),
+            for (final (i, (code, count)) in home.origins.indexed)
+              OriginCard(
+                code,
+                count: count,
+                color: originColors[i % originColors.length],
+                onTap: () => _quick(CoffeeFilter(countries: {code})),
+              ),
           ],
         ),
       ],
       if (home.methods.isNotEmpty) ...[
-        const SectionHeader('Brew method'),
-        SizedBox(
-          height: 104,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-            itemCount: home.methods.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 6),
-            itemBuilder: (_, i) => _MethodItem(
-              home.methods[i],
-              onTap: () => _quick(CoffeeFilter(bestFor: {home.methods[i]})),
-            ),
-          ),
+        const DiscoverTitle('Brew method'),
+        _Row(
+          height: MethodCard.heightOf(context),
+          children: [
+            for (final t in home.methods)
+              MethodCard(t, onTap: () => _quick(CoffeeFilter(bestFor: {t}))),
+          ],
         ),
       ],
     ];
@@ -563,300 +537,22 @@ class _Row extends StatelessWidget {
   }
 }
 
-class _CoffeeRow extends StatelessWidget {
-  const _CoffeeRow(this.entries, {this.large = false});
+/// A row of [DiscoverCard]s, as high as its cards need.
+class _CoffeeRow extends ConsumerWidget {
+  const _CoffeeRow(this.entries, {this.width = 148});
   final List<CatalogEntry> entries;
-  final bool large;
-
-  @override
-  Widget build(BuildContext context) => _Row(
-    height: large ? 254 : 214,
-    children: [
-      for (final e in entries)
-        _BagCard(e, width: large ? 160 : 128, photoHeight: large ? 200 : 160),
-    ],
-  );
-}
-
-class _BagCard extends StatelessWidget {
-  const _BagCard(
-    this.entry, {
-    required this.width,
-    required this.photoHeight,
-    this.result = false,
-    this.inLibrary = false,
-  });
-  final CatalogEntry entry;
   final double width;
-  final double photoHeight;
-
-  /// A result of a search: with its tags, if it has any.
-  final bool result;
-  final bool inLibrary;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final c = entry.toCoffee();
-    final photo = entry.coffee.photo;
-    final drawing = CoffeeThumbDrawing(coffee: c);
-    return SizedBox(
-      width: width,
-      child: InkWell(
-        key: ValueKey('${result ? 'result' : 'bag'}-${entry.id}'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push('/catalog/${entry.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                width: width,
-                height: photoHeight,
-                child: ColoredBox(
-                  color: scheme.surfaceContainerLow,
-                  child: photo == null
-                      ? drawing
-                      : CatalogPhotoImage(
-                          path: photo.front,
-                          cacheWidth: (width * 3).round(),
-                          fallback: drawing,
-                        ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              c.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.titleSmall?.copyWith(fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              c.displayRoaster,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            if (result && inLibrary) ...[const SizedBox(height: 4), const InLibraryTag()],
-            if (result && !entry.coffee.verified) ...[
-              const SizedBox(height: 4),
-              const UnverifiedTag(),
-            ],
-          ],
-        ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final withStatus = ref.watch(
+      libraryCatalogBagsProvider.select(
+        (b) => entries.any((e) => b.value?.containsKey(e.id) ?? false),
       ),
     );
-  }
-}
-
-/// A roaster: four of its bags in a tile, and its name.
-class RoasterCard extends StatelessWidget {
-  const RoasterCard(this.roaster, {super.key, required this.onTap});
-  final DiscoverRoaster roaster;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return SizedBox(
-      width: 128,
-      child: InkWell(
-        key: ValueKey('roaster-${roaster.id}'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                width: 128,
-                height: 128,
-                child: ColoredBox(
-                  color: Theme.of(context).colorScheme.surface,
-                  child: GridView.count(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 2,
-                    crossAxisSpacing: 2,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    children: [
-                      for (var i = 0; i < 4; i++)
-                        i < roaster.covers.length
-                            ? CoffeeThumb(coffee: roaster.covers[i].toCoffee(), size: 63, radius: 0)
-                            : const CoffeeThumbDrawing(),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              roaster.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.titleSmall?.copyWith(fontWeight: FontWeight.w500),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _OriginCard extends StatelessWidget {
-  const _OriginCard(this.code, this.cover, this.index, {required this.onTap});
-  final String code;
-  final CatalogEntry? cover;
-  final int index;
-  final VoidCallback onTap;
-
-  static const _nameStyle = TextStyle(
-    color: Colors.white,
-    fontSize: 16,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.2,
-    height: 1.15,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final flag = countryByCode(code)?.flag ?? '';
-    final name = countryName(code);
-    final photo = cover?.coffee.photo;
-    const turn = 0.314; // 18°
-    final painter = TextPainter(
-      text: TextSpan(text: name, style: _nameStyle),
-      maxLines: 2,
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: 108);
-    final twoLines = painter.computeLineMetrics().length > 1;
-    painter.dispose();
-    return SizedBox(
-      width: 132,
-      height: 168,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Material(
-          color: originColors[index % originColors.length],
-          child: InkWell(
-            key: ValueKey('origin-$code'),
-            onTap: onTap,
-            child: Stack(
-              clipBehavior: Clip.hardEdge,
-              children: [
-                if (photo != null)
-                  Positioned(
-                    right: -18,
-                    bottom: twoLines ? -32 : -14,
-                    child: Transform.rotate(
-                      angle: turn,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x4D000000),
-                              blurRadius: 12,
-                              offset: Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: SizedBox(
-                            width: 92,
-                            height: 118,
-                            child: CatalogPhotoImage(
-                              path: photo.thumb,
-                              cacheWidth: 276,
-                              fallback: const SizedBox(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Positioned(
-                    right: -10,
-                    bottom: -14,
-                    child: Transform.rotate(
-                      angle: turn,
-                      child: Text(flag, style: const TextStyle(fontSize: 72)),
-                    ),
-                  ),
-                Positioned(
-                  left: 12,
-                  top: 10,
-                  child: SizedBox(
-                    height: 22,
-                    child: Text(flag, style: const TextStyle(fontSize: 18, height: 1.2)),
-                  ),
-                ),
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  top: 34,
-                  child: Text(
-                    name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: _nameStyle,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MethodItem extends StatelessWidget {
-  const _MethodItem(this.target, {required this.onTap});
-  final BrewTarget target;
-  final VoidCallback onTap;
-
-  Widget _icon(Color color) => Icon(brewTargetIcon(target), size: 28, color: color);
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      width: 76,
-      child: InkWell(
-        key: ValueKey('method-${target.name}'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Column(
-          children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(color: scheme.surfaceContainerHigh, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: _icon(scheme.primary),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              target.label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500, height: 1.2),
-            ),
-          ],
-        ),
-      ),
+    return _Row(
+      height: DiscoverCard.heightOf(context, width, withStatus: withStatus),
+      children: [for (final e in entries) DiscoverCard(e, width: width)],
     );
   }
 }

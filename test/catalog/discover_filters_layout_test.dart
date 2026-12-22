@@ -78,7 +78,7 @@ void main() {
     expect(tester.getCenter(cross).dy, _near(pillBox.center.dy));
     _sameCentre(tester, cross, label);
 
-    // Cards: x = 16 and x = 186, photo 158 x 180; 16 between rows.
+    // Cards: x = 16 and x = 186, photo 158 x 186.44; 16 between rows.
     final first = _key('result-BR0');
     expect(find.byKey(const ValueKey('result-BR0')), findsOneWidget);
     final cards = [
@@ -93,7 +93,7 @@ void main() {
     expect(cards[0].width, _near(158));
     final photo = find.descendant(of: first, matching: find.byType(ClipRRect)).first;
     final photoRect = tester.getRect(photo);
-    expect([photoRect.width, photoRect.height], [closeTo(158, 1), closeTo(180, 1)]);
+    expect([photoRect.width, photoRect.height], [closeTo(158, 1), closeTo(186.44, .01)]);
     // 16 between the end of a row and the photo of the next.
     final secondRowTop = cards.firstWhere((r) => r.top > cards[0].top + 1).top;
     final firstRowEnd = cards[0].bottom;
@@ -249,7 +249,9 @@ void main() {
       await pumpDiscover(tester, _coffees);
       await tapAndSettle(tester, _key('discover-filters'));
       expect(tester.getRect(find.text('Reset')).right, _near(340));
-      expect(tester.getRect(find.text('See all').first).right, _near(340));
+      expect(tester
+            .getRect(find.descendant(of: find.byType(BottomSheet), matching: find.text('See all')).first)
+            .right, _near(340));
       expect(tester.getSize(find.ancestor(of: find.text('Reset'), matching: find.byType(TextButton))).height, greaterThanOrEqualTo(48));
     });
 
@@ -385,8 +387,7 @@ void main() {
 
     testWidgets('with the text at 200 %', (tester) async {
       await pumpDiscover(tester, _coffees, textScale: 2);
-      // The rows of the home already overflow at this size; here it is the new screens that count.
-      while (tester.takeException() != null) {}
+      expect(tester.takeException(), isNull);
       await everything(tester, viaHome: false);
     });
   });

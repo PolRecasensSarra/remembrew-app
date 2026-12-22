@@ -18,7 +18,7 @@ import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/catalog/catalog_coffee_screen.dart';
 import 'package:remembrew/features/common/widgets.dart';
-import 'package:remembrew/features/discover/discover_screen.dart';
+import 'package:remembrew/features/discover/discover_cards.dart';
 import 'package:remembrew/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -138,9 +138,9 @@ List<String> _tiles(WidgetTester tester) {
         (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('result-'),
       )
       .evaluate()
-      .map((e) => e.widget as InkWell)
+      .map((e) => e.widget)
       .toList();
-  Offset at(InkWell w) => tester.getTopLeft(find.byWidget(w));
+  Offset at(Widget w) => tester.getTopLeft(find.byWidget(w));
   cards.sort((a, b) {
     final dy = at(a).dy.compareTo(at(b).dy);
     return dy != 0 ? dy : at(a).dx.compareTo(at(b).dx);
@@ -221,13 +221,13 @@ void main() {
       size: const Size(500, 2600),
     );
     final titles = [
-      'FOR YOU',
-      'RECENTLY VIEWED',
-      'POPULAR',
-      'NEW',
-      'ROASTERS',
-      'ORIGINS',
-      'BREW METHOD',
+      'For you',
+      'Recently viewed',
+      'Popular',
+      'New',
+      'Roasters',
+      'Origins',
+      'Brew method',
     ];
     final tops = [for (final t in titles) _top(tester, t)];
     expect(tops, orderedEquals([...tops]..sort()));
@@ -238,10 +238,10 @@ void main() {
 
   testWidgets('without a library there is no For you; without popular, no Popular', (tester) async {
     await _pump(tester, coffees: _basic, size: const Size(500, 2600));
-    expect(find.text('FOR YOU'), findsNothing);
-    expect(find.text('POPULAR'), findsNothing);
-    expect(find.text('RECENTLY VIEWED'), findsNothing);
-    expect(find.text('NEW'), findsOneWidget);
+    expect(find.text('For you'), findsNothing);
+    expect(find.text('Popular'), findsNothing);
+    expect(find.text('Recently viewed'), findsNothing);
+    expect(find.text('New'), findsOneWidget);
   });
 
   testWidgets('Roasters: See all lists them by name, one comes back as a filter, back goes back', (
@@ -269,7 +269,7 @@ void main() {
     await _settle(tester);
     expect(_location, '/discover');
     expect(_pills(tester), isEmpty);
-    expect(find.text('NEW'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
   });
 
   testWidgets('a roaster card puts its filter without opening another page', (tester) async {
@@ -356,7 +356,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, coffees: coffees);
-      expect(find.text('RECENTLY VIEWED'), findsNothing);
+      expect(find.text('Recently viewed'), findsNothing);
 
       for (final id in ['np1', 'np2']) {
         unawaited(appRouter.push('/catalog/$id'));
@@ -400,7 +400,7 @@ void main() {
       expect(find.byType(CatalogCoffeeScreen), findsOneWidget);
       Navigator.of(context).pop();
       await _settle(tester);
-      expect(find.text('RECENTLY VIEWED'), findsNothing);
+      expect(find.text('Recently viewed'), findsNothing);
     });
 
     test('keeps 20 at most, newest first, without repeats', () async {
@@ -458,11 +458,11 @@ void main() {
         },
       );
       await _type(tester, 'k');
-      expect(find.text('NEW'), findsOneWidget);
+      expect(find.text('New'), findsOneWidget);
       expect(_tiles(tester), isEmpty);
 
       await _type(tester, 'ki');
-      expect(find.text('NEW'), findsNothing);
+      expect(find.text('New'), findsNothing);
       expect(_tiles(tester), ['Kiamabara', 'Kiambu', 'Kii AA']);
       expect(find.text('In your library'), findsOneWidget);
       expect(
@@ -498,7 +498,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await _settle(tester);
       expect(_tiles(tester), isEmpty);
-      expect(find.text('NEW'), findsOneWidget);
+      expect(find.text('New'), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     });
   });
@@ -534,7 +534,7 @@ void main() {
     await _pump(tester, backend: false);
     expect(find.text('Coffees, roasters, origins'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text('NEW'), findsNothing);
+    expect(find.text('New'), findsNothing);
     expect(_filtersButton, findsNothing);
   });
 
@@ -580,7 +580,7 @@ void main() {
 
       await _tap(tester, _pill('origin', 'BR'));
       expect(_pills(tester), isEmpty);
-      expect(find.text('NEW'), findsOneWidget);
+      expect(find.text('New'), findsOneWidget);
     });
 
     testWidgets('only the filters that are on have a pill', (tester) async {
@@ -622,7 +622,7 @@ void main() {
       await _settle(tester);
       expect(_location, '/discover');
       expect(_pills(tester), isEmpty);
-      expect(find.text('NEW'), findsOneWidget);
+      expect(find.text('New'), findsOneWidget);
     });
 
     testWidgets('the cross of the text leaves the filters; the arrow takes both away', (tester) async {
@@ -639,7 +639,7 @@ void main() {
       await _tap(tester, find.byTooltip('Back'));
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
       expect(_pills(tester), isEmpty);
-      expect(find.text('NEW'), findsOneWidget);
+      expect(find.text('New'), findsOneWidget);
     });
 
     testWidgets('"N coffees" counts what is on screen, with and without the unverified', (tester) async {

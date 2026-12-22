@@ -560,6 +560,18 @@ class CoffeeRepository {
     return {for (final row in rows) row['catalog_id'] as String};
   }
 
+  /// The catalog entries the library has a coffee of, and whether an unopened
+  /// bag of it is at home.
+  Future<Map<String, bool>> libraryCatalogBags() async {
+    final rows = await db.rawQuery('''
+      SELECT c.catalog_id AS id, MAX(EXISTS(
+        SELECT 1 FROM purchases p WHERE p.coffee_id = c.id
+          AND p.opened_date IS NULL AND ${atHomeBag('p')})) AS unopened
+      FROM coffees c WHERE c.catalog_id IS NOT NULL GROUP BY c.catalog_id
+    ''');
+    return {for (final r in rows) r['id'] as String: r['unopened'] == 1};
+  }
+
   /// Adds the coffee of [entry] to the library, linked to it, and returns its
   /// id. One already linked is returned instead. Its Wishlist entry follows it.
   Future<int> addFromCatalog(CatalogEntry entry) async {
