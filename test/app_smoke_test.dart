@@ -21,6 +21,7 @@ void main() {
       overrides: [
         repositoryProvider.overrideWithValue(repo),
         sharedPrefsProvider.overrideWithValue(prefs),
+        wrappedClockProvider.overrideWithValue(() => DateTime(2026, 11, 15)),
       ],
       child: const RemembrewApp(),
     ));

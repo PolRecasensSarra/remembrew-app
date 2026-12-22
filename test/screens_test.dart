@@ -52,6 +52,8 @@ Future<CoffeeRepository> _pumpApp(WidgetTester tester,
     overrides: [
       repositoryProvider.overrideWithValue(repo),
       sharedPrefsProvider.overrideWithValue(prefs),
+      // Not in December or January, when You has one more card.
+      wrappedClockProvider.overrideWithValue(() => DateTime(2026, 11, 15)),
       if (openLink != null) openLinkProvider.overrideWithValue(openLink),
     ],
     child: const RemembrewApp(),

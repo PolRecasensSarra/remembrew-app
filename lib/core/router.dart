@@ -23,6 +23,7 @@ import '../features/stats/stats_lists_screen.dart';
 import '../features/stats/stats_screen.dart';
 import '../features/wishlist/wishlist_coffee_screen.dart';
 import '../features/wishlist/wishlist_screen.dart';
+import '../features/wrapped/wrapped_screen.dart';
 import '../features/you/you_screen.dart';
 import 'app_tabs.dart';
 import '../domain/models.dart';
@@ -130,6 +131,17 @@ final appRouter = GoRouter(
       path: '/add',
       builder: (_, state) =>
           CoffeeEditScreen(prefill: state.extra as Coffee?),
+    ),
+    GoRoute(
+      path: '/wrapped',
+      pageBuilder: (_, state) => CustomTransitionPage(
+        key: state.pageKey,
+        transitionDuration: const Duration(milliseconds: 200),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
+        child: const WrappedScreen(),
+      ),
     ),
     GoRoute(path: '/scan', builder: (_, _) => const ScannerScreen()),
     GoRoute(

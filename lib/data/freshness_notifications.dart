@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,8 @@ import 'package:timezone/timezone.dart' as tz;
 import '../domain/coffee_filter.dart';
 import '../domain/freshness.dart';
 import '../domain/models.dart';
+import '../domain/stats.dart';
+import '../domain/wrapped.dart';
 import 'coffee_repository.dart';
 
 /// Optional freshness reminders (local notifications, Android only).
@@ -29,6 +32,48 @@ class FreshnessNotifications {
     ),
   );
 
+  static const _wrappedDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'wrapped',
+      'Your year in coffee',
+      channelDescription: 'Once a year, when your year in coffee is ready',
+    ),
+  );
+
+  /// What the notification of the year in coffee carries.
+  static const _wrappedPayload = 'wrapped';
+
+  static final _tapped = StreamController<String>.broadcast();
+  static bool _launchRead = false;
+
+  static String? _routeOf(NotificationResponse? response) =>
+      response?.payload == _wrappedPayload ? '/wrapped' : null;
+
+  /// The routes asked for by tapping a notification, the one that opened the
+  /// app first and only once.
+  static Stream<String> openedRoutes() {
+    StreamSubscription<String>? taps;
+    late final StreamController<String> routes;
+    routes = StreamController(
+      onListen: () async {
+        taps = _tapped.stream.listen(routes.add);
+        if (_launchRead) return;
+        _launchRead = true;
+        try {
+          final launch = await _plugin.getNotificationAppLaunchDetails();
+          final route = _routeOf(launch?.notificationResponse);
+          if (launch != null && launch.didNotificationLaunchApp && route != null) {
+            if (!routes.isClosed) routes.add(route);
+          }
+        } catch (e) {
+          debugPrint('Opening notification not read: $e');
+        }
+      },
+      onCancel: () => taps?.cancel(),
+    );
+    return routes.stream;
+  }
+
   static Future<void> init() async {
     if (!supported || _ready) return;
     tzdata.initializeTimeZones();
@@ -36,6 +81,9 @@ class FreshnessNotifications {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
+      onDidReceiveNotificationResponse: (response) {
+        if (_routeOf(response) case final route?) _tapped.add(route);
+      },
     );
     _ready = true;
   }
@@ -66,15 +114,38 @@ class FreshnessNotifications {
 
     final atHome = await repo.search(const CoffeeFilter(shelf: ShelfView.atHome));
     for (final r in planReminders(atHome, DateTime.now())) {
-      await _plugin.zonedSchedule(
+      await _schedule(r, _details);
+    }
+    final wrapped = planWrapped(await repo.statsData(), DateTime.now());
+    if (wrapped != null) await _schedule(wrapped, _wrappedDetails);
+  }
+
+  static Future<void> _schedule(PlannedReminder r, NotificationDetails details) =>
+      _plugin.zonedSchedule(
         id: r.id,
         title: r.title,
         body: r.body,
         scheduledDate: tz.TZDateTime.from(r.when.toUtc(), tz.UTC),
-        notificationDetails: _details,
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: r.payload,
       );
-    }
+
+  /// The day the year in coffee comes out: 1 December at 10:00. Null once it
+  /// has passed, or when there will not be enough to show. Pure, like
+  /// [planReminders].
+  @visibleForTesting
+  static PlannedReminder? planWrapped(StatsData data, DateTime now) {
+    final when = DateTime(now.year, DateTime.december, 1, 10);
+    if (!when.isAfter(now) || computeWrapped(data, today: when) == null) return null;
+    return PlannedReminder(
+      // The ones about a bag end in 1–4 and start at 11.
+      id: 5,
+      when: when,
+      title: 'Your ${now.year} in coffee',
+      body: "It's ready to open.",
+      payload: _wrappedPayload,
+    );
   }
 
   /// The reminders to schedule for [items] (the At home ones: open and
@@ -111,9 +182,16 @@ class FreshnessNotifications {
 /// One local notification to schedule.
 class PlannedReminder {
   const PlannedReminder(
-      {required this.id, required this.when, required this.title, required this.body});
+      {required this.id,
+      required this.when,
+      required this.title,
+      required this.body,
+      this.payload});
   final int id;
   final DateTime when;
   final String title;
   final String body;
+
+  /// Says what to open when it is tapped; null only opens the app.
+  final String? payload;
 }

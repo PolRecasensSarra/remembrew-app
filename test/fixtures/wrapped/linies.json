@@ -1,0 +1,213 @@
+[
+ {
+  "args": [
+   "9.3 kg",
+   346,
+   132,
+   132
+  ],
+  "h": 118.8,
+  "lines": [
+   {
+    "text": "9.3 kg",
+    "size": 132,
+    "wdth": 95
+   }
+  ]
+ },
+ {
+  "args": [
+   "750 g",
+   346,
+   132,
+   132
+  ],
+  "h": 117.52,
+  "lines": [
+   {
+    "text": "750 g",
+    "size": 130.58,
+    "wdth": 110
+   }
+  ]
+ },
+ {
+  "args": [
+   "Hola Coffee",
+   346,
+   118,
+   253.2
+  ],
+  "h": 212.4,
+  "lines": [
+   {
+    "text": "Hola",
+    "size": 118,
+    "wdth": 125
+   },
+   {
+    "text": "Coffee",
+    "size": 118,
+    "wdth": 90
+   }
+  ]
+ },
+ {
+  "args": [
+   "D·Origen Coffee Roasters",
+   346,
+   118,
+   253.2
+  ],
+  "h": 253.2,
+  "lines": [
+   {
+    "text": "D·Origen",
+    "size": 94.23,
+    "wdth": 75
+   },
+   {
+    "text": "Coffee",
+    "size": 94.23,
+    "wdth": 90
+   },
+   {
+    "text": "Roasters",
+    "size": 92.88,
+    "wdth": 75
+   }
+  ]
+ },
+ {
+  "args": [
+   "Ciano Coffee",
+   346,
+   118,
+   253.2
+  ],
+  "h": 212.33,
+  "lines": [
+   {
+    "text": "Ciano",
+    "size": 117.93,
+    "wdth": 110
+   },
+   {
+    "text": "Coffee",
+    "size": 118,
+    "wdth": 90
+   }
+  ]
+ },
+ {
+  "args": [
+   "Chocomonkey",
+   346,
+   92,
+   168.8
+  ],
+  "h": 63.9,
+  "lines": [
+   {
+    "text": "Chocomonkey",
+    "size": 71,
+    "wdth": 75
+   }
+  ]
+ },
+ {
+  "args": [
+   "Finca La Esperanza",
+   346,
+   92,
+   168.8
+  ],
+  "h": 165.03,
+  "lines": [
+   {
+    "text": "Finca La",
+    "size": 92,
+    "wdth": 95
+   },
+   {
+    "text": "Esperanza",
+    "size": 91.37,
+    "wdth": 80
+   }
+  ]
+ },
+ {
+  "args": [
+   "Kigezi Valley",
+   346,
+   92,
+   168.8
+  ],
+  "h": 165.6,
+  "lines": [
+   {
+    "text": "Kigezi",
+    "size": 92,
+    "wdth": 125
+   },
+   {
+    "text": "Valley",
+    "size": 92,
+    "wdth": 125
+   }
+  ]
+ },
+ {
+  "args": [
+   "Milk chocolate",
+   346,
+   78,
+   120
+  ],
+  "h": 120,
+  "lines": [
+   {
+    "text": "Milk",
+    "size": 66.67,
+    "wdth": 125
+   },
+   {
+    "text": "chocolate",
+    "size": 66.66,
+    "wdth": 95
+   }
+  ]
+ },
+ {
+  "args": [
+   "Orange",
+   346,
+   78,
+   150
+  ],
+  "h": 70.2,
+  "lines": [
+   {
+    "text": "Orange",
+    "size": 78,
+    "wdth": 125
+   }
+  ]
+ },
+ {
+  "args": [
+   "Jasmine",
+   346,
+   40,
+   60
+  ],
+  "h": 36,
+  "lines": [
+   {
+    "text": "Jasmine",
+    "size": 40,
+    "wdth": 125
+   }
+  ]
+ }
+]

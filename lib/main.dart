@@ -1,9 +1,10 @@
 import 'dart:io' show Directory, Platform;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show appFlavor;
+import 'package:flutter/services.dart' show appFlavor, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -41,6 +42,11 @@ import 'features/auth/session_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'Mona Sans',
+    ], await rootBundle.loadString('assets/fonts/MonaSans-OFL.txt'));
+  });
   final env = AppEnv.fromFlavor(appFlavor);
   await startFirebase(env);
   // sqflite only has a native factory on Android/iOS. Desktop (Windows, Linux,

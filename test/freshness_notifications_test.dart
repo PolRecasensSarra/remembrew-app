@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/data/freshness_notifications.dart';
 import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/models.dart';
+import 'package:remembrew/domain/stats.dart';
 
 void main() {
   final roast = DateTime(2026, 11, 1);
@@ -80,5 +81,36 @@ void main() {
     final ids = plan(items, roast).map((e) => e.id).toList();
     expect(ids.toSet().length, ids.length);
     expect(ids.length, 6);
+  });
+
+  group('the year in coffee', () {
+    PlannedReminder? plan(DateTime now, {int coffees = 3}) => FreshnessNotifications.planWrapped(
+          StatsData(
+            coffees: [for (var i = 1; i <= coffees; i++) Coffee(id: i, name: 'C$i')],
+            purchases: [
+              for (var i = 1; i <= coffees; i++)
+                Purchase(id: i, coffeeId: i, date: DateTime(2026, i)),
+            ],
+          ),
+          now,
+        );
+
+    test('is announced once, on 1 December at 10:00', () {
+      final r = plan(DateTime(2026, 8, 3))!;
+      expect(r.id, 5);
+      expect(r.when, DateTime(2026, 12, 1, 10));
+      expect(r.title, 'Your 2026 in coffee');
+      expect(r.body, "It's ready to open.");
+      expect(r.payload, 'wrapped');
+      expect(plan(DateTime(2026, 12, 1, 9, 59)), isNotNull);
+      expect(plan(DateTime(2026, 12, 1, 10)), isNull);
+      expect(plan(DateTime(2026, 12, 1, 10, 1)), isNull);
+      // The bags of 2026 say nothing about 2027.
+      expect(plan(DateTime(2027, 1, 10)), isNull);
+    });
+
+    test('needs three coffees', () {
+      expect(plan(DateTime(2026, 8, 3), coffees: 2), isNull);
+    });
   });
 }

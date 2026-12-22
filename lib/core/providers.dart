@@ -27,6 +27,7 @@ import '../domain/for_you.dart';
 import '../domain/equipment.dart';
 import '../domain/models.dart';
 import '../domain/stats.dart';
+import '../domain/wrapped.dart';
 import 'session.dart';
 
 /// Overridden in main() once the database is open.
@@ -517,6 +518,22 @@ final youStatsProvider =
   final data = await ref.watch(repositoryProvider).statsData();
   final stats = computeStats(data, StatsPeriod.all, currency: currency, now: DateTime.now());
   return (stats: stats, covers: youCovers(stats, data.coffees));
+});
+
+const _fakeToday = String.fromEnvironment('WRAPPED_TODAY');
+
+/// The clock of Wrapped. A build can pretend to be on another day:
+/// --dart-define=WRAPPED_TODAY=2027-01-31
+final wrappedClockProvider = Provider<DateTime Function()>(
+  (_) => _fakeToday.isEmpty ? DateTime.now : () => DateTime.parse(_fakeToday),
+);
+
+/// The year in coffee, or null when there is none to show today.
+final wrappedProvider = FutureProvider<WrappedData?>((ref) async {
+  ref.watch(dataRevisionProvider);
+  final today = ref.watch(wrappedClockProvider)();
+  if (wrappedYear(today) == null) return null;
+  return computeWrapped(await ref.watch(repositoryProvider).statsData(), today: today);
 });
 
 // ----------------------------------------------------------------- discover
