@@ -76,16 +76,6 @@ Country? countryByCode(String? code) =>
 String countryName(String? code) =>
     code == null ? 'Unknown country' : countryByCode(code)?.name ?? code;
 
-/// Codes of countries whose name contains [query] (case insensitive).
-List<String> countryCodesMatching(String query) {
-  final q = query.trim().toLowerCase();
-  if (q.length < 3) return const [];
-  return [
-    for (final c in coffeeCountries)
-      if (c.name.toLowerCase().contains(q)) c.code,
-  ];
-}
-
 /// Tries to detect a country from free text (e.g. an origins line).
 List<String> detectCountries(String text) {
   final lower = text.toLowerCase();

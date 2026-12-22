@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import '../../domain/coffee_filter.dart';
-import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 
 /// SQL WHERE clause plus positional arguments.
@@ -21,7 +20,8 @@ String atHomeBag(String p) => '($p.finished_date IS NULL AND NOT EXISTS ('
     'AND q.finished_date IS NOT NULL '
     'AND (q.date > $p.date OR (q.date = $p.date AND q.id > $p.id))))';
 
-/// Translates a [CoffeeFilter] into SQL over the `coffees c` table.
+/// Translates a [CoffeeFilter] into SQL over the `coffees c` table. The text is
+/// not a condition here: SQLite cannot ignore accents (see `CoffeeSearch`).
 SqlClause buildFilterClause(CoffeeFilter f) {
   final conds = <String>[];
   final args = <Object?>[];
@@ -30,38 +30,6 @@ SqlClause buildFilterClause(CoffeeFilter f) {
     if (values.isEmpty) return;
     conds.add('$column IN (${_placeholders(values.length)})');
     args.addAll(values);
-  }
-
-  final q = f.query.trim().toLowerCase();
-  if (q.isNotEmpty) {
-    final like = '%$q%';
-    final codes = countryCodesMatching(q);
-    final textCols = [
-      'c.name',
-      'c.roaster',
-      'c.edition',
-      'c.importer',
-      'c.roaster_notes',
-      'c.flavor_tags',
-      'c.aroma_tags',
-      'c.flavor_notes',
-      'c.aroma_notes',
-      'c.personal_notes',
-    ];
-    const originTextCols = ['region', 'producer', 'washing_station', 'varieties'];
-    final parts = <String>[
-      for (final col in textCols) "LOWER(IFNULL($col, '')) LIKE ?",
-      'EXISTS (SELECT 1 FROM coffee_packages k WHERE k.coffee_id = c.id AND k.barcode = ?)',
-      'EXISTS (SELECT 1 FROM coffee_origins o WHERE o.coffee_id = c.id AND ('
-          '${[for (final col in originTextCols) "LOWER(IFNULL(o.$col, '')) LIKE ?"].join(' OR ')}'
-          '${codes.isEmpty ? '' : ' OR o.country_code IN (${_placeholders(codes.length)})'}))',
-    ];
-    args
-      ..addAll(List.filled(textCols.length, like))
-      ..add(f.query.trim())
-      ..addAll(List.filled(originTextCols.length, like))
-      ..addAll(codes);
-    conds.add('(${parts.join(' OR ')})');
   }
 
   if (f.countries.isNotEmpty) {

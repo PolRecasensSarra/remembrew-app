@@ -150,12 +150,6 @@ void main() {
       }
     });
 
-    test('the text query is passed as an argument, never inlined', () {
-      final c = buildFilterClause(const CoffeeFilter(query: "o'brien; DROP TABLE coffees"));
-      expect(c.where, isNot(contains('DROP')));
-      expect(c.args, contains("%o'brien; drop table coffees%"));
-    });
-
     test('order by for every sort option and direction', () {
       expect(orderByFor(SortOption.recent), 'c.created_at DESC');
       expect(orderByFor(SortOption.recent, reversed: true), 'c.created_at ASC');
