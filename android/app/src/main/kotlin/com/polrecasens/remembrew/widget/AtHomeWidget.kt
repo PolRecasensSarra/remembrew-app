@@ -69,12 +69,13 @@ class AtHomeWidget : BaseWidget() {
   ): RemoteViews {
     val content = RemoteViews(context.packageName, R.layout.widget_at_home_tall)
     content.text(context, R.id.title, context.getString(R.string.widget_at_home), 18f)
+    content.setOnClickPendingIntent(android.R.id.background, open(context))
     content.setOnClickPendingIntent(R.id.scan, open(context, "/scan"))
     content.show(R.id.list, bags.isNotEmpty())
     content.show(R.id.empty, bags.isEmpty())
     if (bags.isEmpty()) {
       content.text(context, R.id.empty_text, context.getString(R.string.widget_at_home_none), 15f)
-      return framed(context, content)
+      return content
     }
     val items = RemoteViewsCompat.RemoteCollectionItems.Builder()
     items.setHasStableIds(true).setViewTypeCount(2)
@@ -89,7 +90,7 @@ class AtHomeWidget : BaseWidget() {
     }
     RemoteViewsCompat.setRemoteAdapter(context, content, appWidgetId, R.id.list, items.build())
     content.setPendingIntentTemplate(R.id.list, openTemplate(context))
-    return framed(context, content)
+    return content
   }
 
   private fun title(context: Context, text: Int): RemoteViews {

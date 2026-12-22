@@ -27,6 +27,8 @@ class OpenBagWidget : BaseWidget() {
       val views = RemoteViews(context.packageName, R.layout.widget_frame)
       val page = page(context, bags.first(), size, images)
       page.setOnClickPendingIntent(R.id.page, open(context, route(bags.first())))
+      // The frame has the same colour, and round corners also before Android 12.
+      page.setInt(R.id.page, "setBackgroundResource", 0)
       views.removeAllViews(android.R.id.background)
       views.addView(android.R.id.background, page)
       return views
