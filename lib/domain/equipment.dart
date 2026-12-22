@@ -428,6 +428,17 @@ Map<String, Object?> recipeStartValues(Equipment e, String drink) {
   return values;
 }
 
+/// The last recipe of [drink] made with [e] that says something, whatever the
+/// coffee: where the next one starts from.
+Recipe? lastRecipeOf(Equipment e, String drink, Iterable<Recipe> recipes) {
+  Recipe? last;
+  for (final r in recipes) {
+    if (r.equipmentId != e.id || r.drink != drink || r.values.isEmpty) continue;
+    if (last == null || r.updatedAt.isAfter(last.updatedAt)) last = r;
+  }
+  return last;
+}
+
 /// The user's original machine, recreated when migrating old data.
 Equipment magnificaStartPreset({int grindMax = 13}) => Equipment(
       name: 'Magnifica Start',

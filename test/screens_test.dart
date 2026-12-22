@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:remembrew/features/detail/coffee_detail_screen.dart';
+import 'package:remembrew/features/detail/recipes_section.dart';
+import 'package:remembrew/features/detail/tasting_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -2392,5 +2396,90 @@ void main() {
       final saved = (await tester.runAsync(() => repo.getEquipment(id)))!;
       expect(saved.drinkVolumes['Espresso'], 55);
     });
+  });
+
+  testWidgets('My tasting: notes are written, shown and cleared', (tester) async {
+    late int id;
+    final repo = await _pumpApp(tester, seed: (r) async {
+      id = await r.saveCoffee(Coffee(name: 'Kieni', rating: 4));
+    });
+    Future<String?> saved() async =>
+        (await tester.runAsync(() => repo.getCoffee(id)))!.personalNotes;
+    Future<void> write(String text) async {
+      final coffee = (await tester.runAsync(() => repo.getCoffee(id)))!;
+      unawaited(showTastingEditor(tester.element(find.byType(CoffeeDetailScreen)), coffee));
+      await _settle(tester);
+      final field = find.byKey(const ValueKey('personal-notes'));
+      await tester.scrollUntilVisible(field, 200, scrollable: find.byType(Scrollable).last);
+      await tester.enterText(field, text);
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+    }
+
+    appRouter.push('/coffee/$id');
+    await _settle(tester);
+    await write('  Better with milk\nLess hot ');
+    expect(await saved(), 'Better with milk\nLess hot');
+    expect(find.text('Better with milk\nLess hot', skipOffstage: false), findsOneWidget);
+    await write(' ');
+    expect(await saved(), isNull);
+  });
+
+  testWidgets('a new recipe starts from the last one of that drink and equipment',
+      (tester) async {
+    late int fresh;
+    await _pumpApp(tester, seed: (r) async {
+      final equipment = await r.saveEquipment(magnificaStartPreset());
+      final old = await r.saveCoffee(Coffee(name: 'Old'));
+      fresh = await r.saveCoffee(Coffee(name: 'Fresh'));
+      await r.saveRecipe(Recipe(coffeeId: old, equipmentId: equipment, drink: 'Espresso',
+          values: {'grind': 4, 'volume': 47}));
+    });
+    appRouter.push('/coffee/$fresh');
+    await _settle(tester);
+    unawaited(showRecipeEditor(tester.element(find.byType(CoffeeDetailScreen)), coffeeId: fresh));
+    await _settle(tester);
+    expect(find.text('Starting from your last recipe for Espresso.'), findsOneWidget);
+    expect(find.text('47'), findsOneWidget);
+    // A drink never made there: the standard values, as always.
+    await tester.tap(find.text('Espresso'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Long').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Starting from standard values for Long.'), findsOneWidget);
+    expect(find.text('47'), findsNothing);
+  });
+
+  testWidgets('the screen stays on only while a recipe is on top', (tester) async {
+    final asked = <Object?>[];
+    const channel = MethodChannel('remembrew/screen');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => asked.add(call.arguments));
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    late int coffee, first, second;
+    await _pumpApp(tester, seed: (r) async {
+      final equipment = await r.saveEquipment(magnificaStartPreset());
+      coffee = await r.saveCoffee(Coffee(name: 'Kieni'));
+      Future<int> recipe(String drink) =>
+          r.saveRecipe(Recipe(coffeeId: coffee, equipmentId: equipment, drink: drink));
+      first = await recipe('Espresso');
+      second = await recipe('Long');
+    });
+    appRouter.push('/recipe/$first');
+    await _settle(tester);
+    expect(asked, [true]);
+    // Another recipe takes its place: still on.
+    appRouter.pushReplacement('/recipe/$second');
+    await _settle(tester);
+    expect(asked.last, isTrue);
+    appRouter.push('/coffee/$coffee');
+    await _settle(tester);
+    expect(asked.last, isFalse);
+    appRouter.pop();
+    await _settle(tester);
+    expect(asked.last, isTrue);
+    appRouter.pop();
+    await _settle(tester);
+    expect(asked.last, isFalse);
   });
 }
