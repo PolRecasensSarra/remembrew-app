@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -5,12 +7,15 @@ import '../../domain/freshness.dart';
 import '../common/widgets.dart';
 
 /// A bag's freshness timeline: resting → at its best → use soon → past,
-/// each segment as long as it lasts, with a marker on today.
+/// each segment as long as it lasts, with a marker on today. The bar ends on
+/// the best-until day, or on today once that day has come.
 class FreshnessTimeline extends StatelessWidget {
   const FreshnessTimeline({super.key, required this.freshness});
   final Freshness freshness;
 
-  static int _days(DateTime a, DateTime b) => b.difference(a).inDays;
+  /// Calendar days: in UTC, so a clock change does not lose one.
+  static int _days(DateTime a, DateTime b) =>
+      DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
   @override
   Widget build(BuildContext context) {
@@ -22,10 +27,12 @@ class FreshnessTimeline extends StatelessWidget {
     final rest = _days(f.roastDate, f.readyOn);
     final peak = _days(f.readyOn, f.useSoonFrom);
     final soon = _days(f.useSoonFrom, f.bestUntil);
-    const past = 10; // a short tail, so "past its best" is visible
-    final total = rest + peak + soon + past;
-    final today = DateTime(f.now.year, f.now.month, f.now.day);
-    final at = (_days(f.roastDate, today) / total).clamp(0.0, 1.0);
+    final total = rest + peak + soon;
+    // At least a day, as the best-until day is already past; at most as long as
+    // the rest, so an old bag does not squash it.
+    final int past =
+        f.stage == FreshnessStage.past ? _days(f.bestUntil, f.now).clamp(1, max(1, total)) : 0;
+    final at = past > 0 ? 1.0 : (_days(f.roastDate, f.now) / total).clamp(0.0, 1.0);
 
     final segments = [
       (FreshnessStage.resting, rest),
@@ -43,7 +50,7 @@ class FreshnessTimeline extends StatelessWidget {
           height: 18,
           child: LayoutBuilder(
             builder: (context, c) {
-              final x = (c.maxWidth * at).clamp(0.0, c.maxWidth - 4);
+              final x = (c.maxWidth - 4) * at;
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -95,7 +102,7 @@ class FreshnessTimeline extends StatelessWidget {
           children: [
             Text('Roasted ${df.format(f.roastDate)}', style: t.bodySmall),
             const Spacer(),
-            Text('Best until ${df.format(f.bestUntil)}', style: t.bodySmall),
+            Text(past > 0 ? 'Today' : 'Best until ${df.format(f.bestUntil)}', style: t.bodySmall),
           ],
         ),
       ],

@@ -96,6 +96,18 @@ void main() {
       expect(x.roastDate, roast);
     });
 
+    test('a clock change moves no date (Spain: 25 October and 28 March)', () {
+      final autumn = Freshness.of(espresso,
+          roastDate: DateTime(2026, 10, 20), now: DateTime(2026, 10, 27))!;
+      expect(autumn.readyOn, DateTime(2026, 10, 30));
+      expect(autumn.bestUntil, DateTime(2026, 12, 1));
+      expect(autumn.summary, 'Resting · ready in 3 days');
+      final spring = Freshness.of(espresso,
+          roastDate: DateTime(2027, 3, 20), now: DateTime(2027, 3, 27))!;
+      expect(spring.bestUntil, DateTime(2027, 5, 1));
+      expect(spring.summary, 'Resting · ready in 3 days');
+    });
+
     test('no roast date or a finished bag: no freshness', () {
       expect(Freshness.of(Coffee(name: 'X'), roastDate: null), isNull);
       expect(Freshness.of(espresso, roastDate: roast, finishedDate: roast), isNull);

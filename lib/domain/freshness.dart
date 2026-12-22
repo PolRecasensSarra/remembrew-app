@@ -50,8 +50,12 @@ class Freshness {
 
   int get daysSinceRoast => _days(roastDate, now);
 
-  static int _days(DateTime from, DateTime to) =>
-      DateTime(to.year, to.month, to.day).difference(DateTime(from.year, from.month, from.day)).inDays;
+  /// Calendar days: in UTC, as a day of a clock change has no 24 hours.
+  static int _days(DateTime from, DateTime to) => DateTime.utc(to.year, to.month, to.day)
+      .difference(DateTime.utc(from.year, from.month, from.day))
+      .inDays;
+
+  static DateTime _add(DateTime day, int days) => DateTime(day.year, day.month, day.day + days);
 
   static DateTime _min(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
 
@@ -80,14 +84,14 @@ class Freshness {
     final today = now ?? DateTime.now();
     final roast = DateTime(roastDate.year, roastDate.month, roastDate.day);
     final ground = coffee.form == CoffeeForm.ground;
-    final readyOn = roast.add(Duration(days: restDaysFor(coffee)));
-    var bestUntil = roast.add(Duration(days: ground ? 30 : 42));
+    final readyOn = _add(roast, restDaysFor(coffee));
+    var bestUntil = _add(roast, ground ? 30 : 42);
     if (openedDate != null) {
       final opened = DateTime(openedDate.year, openedDate.month, openedDate.day);
-      bestUntil = _min(bestUntil, opened.add(Duration(days: ground ? 7 : 30)));
+      bestUntil = _min(bestUntil, _add(opened, ground ? 7 : 30));
     }
     if (bestUntil.isBefore(readyOn)) bestUntil = readyOn;
-    var useSoonFrom = bestUntil.subtract(const Duration(days: 7));
+    var useSoonFrom = _add(bestUntil, -7);
     if (useSoonFrom.isBefore(readyOn)) useSoonFrom = readyOn;
 
     final day = DateTime(today.year, today.month, today.day);
