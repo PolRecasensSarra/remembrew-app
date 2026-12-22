@@ -8,7 +8,6 @@ import '../features/compare/compare_screen.dart';
 import '../features/detail/coffee_detail_screen.dart';
 import '../features/discover/all_origins_screen.dart';
 import '../features/discover/all_roasters_screen.dart';
-import '../features/discover/discover_list_screen.dart';
 import '../features/discover/discover_screen.dart';
 import '../domain/equipment.dart';
 import '../features/edit/coffee_edit_screen.dart';
@@ -52,21 +51,6 @@ final appRouter = GoRouter(
                 GoRoute(
                   path: 'origins',
                   builder: (_, _) => const AllOriginsScreen(),
-                ),
-                GoRoute(
-                  path: 'roaster/:id',
-                  builder: (_, state) =>
-                      DiscoverListScreen.roaster(state.pathParameters['id']!),
-                ),
-                GoRoute(
-                  path: 'origin/:code',
-                  builder: (_, state) =>
-                      DiscoverListScreen.origin(state.pathParameters['code']!),
-                ),
-                GoRoute(
-                  path: 'method/:name',
-                  builder: (_, state) =>
-                      DiscoverListScreen.method(state.pathParameters['name']!),
                 ),
               ],
             ),

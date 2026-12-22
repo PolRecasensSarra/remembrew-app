@@ -19,8 +19,6 @@ class CatalogCoffeeTile extends StatelessWidget {
     final c = entry.toCoffee();
     final verified = entry.coffee.verified;
     final countries = {for (final o in c.origins) ?o.countryCode}.map(countryName).join('/');
-    final scheme = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
     final subtitle = Text(
       [c.displayRoaster, if (countries.isNotEmpty) countries, ?c.processLabel].join(' · '),
       maxLines: 2,
@@ -43,30 +41,38 @@ class CatalogCoffeeTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   subtitle,
-                  if (inLibrary) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.check_circle, size: 15, color: scheme.primary),
-                        const SizedBox(width: 4),
-                        Text(
-                          'In your library',
-                          style: t.labelSmall?.copyWith(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  if (inLibrary) ...[const SizedBox(height: 4), const InLibraryTag()],
                   if (!verified) ...[const SizedBox(height: 4), const UnverifiedTag()],
                 ],
               ),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,
       ),
+    );
+  }
+}
+
+/// "In your library": the check and the words, in the colour of the app.
+class InLibraryTag extends StatelessWidget {
+  const InLibraryTag({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.check_circle, size: 15, color: scheme.primary),
+        const SizedBox(width: 4),
+        Text(
+          'In your library',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: scheme.primary,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ],
     );
   }
 }

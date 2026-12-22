@@ -17,7 +17,6 @@ import 'package:remembrew/domain/catalog_coffee.dart';
 import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/catalog/catalog_coffee_screen.dart';
-import 'package:remembrew/features/common/catalog_tile.dart';
 import 'package:remembrew/features/common/widgets.dart';
 import 'package:remembrew/features/discover/discover_screen.dart';
 import 'package:remembrew/main.dart';
@@ -33,6 +32,7 @@ Map<String, Object?> _coffee(
   String id,
   String name, {
   String country = 'KE',
+  String process = 'washed',
   String roaster = 'r1',
   bool verified = true,
   bool photo = true,
@@ -45,7 +45,7 @@ Map<String, Object?> _coffee(
   verified: verified,
   extra: {
     'origins': [
-      {'countryCode': country, 'process': 'washed', 'varieties': <String>[]},
+      {'countryCode': country, 'process': process, 'varieties': <String>[]},
     ],
     'bestFor': bestFor,
     'roasterNotes': notes,
@@ -131,11 +131,38 @@ Future<void> _settle(WidgetTester tester) async {
 
 String get _location => appRouter.routerDelegate.currentConfiguration.last.matchedLocation;
 
-/// The names of the coffee tiles on screen, in order.
-List<String> _tiles(WidgetTester tester) => [
-  for (final tile in tester.widgetList<CatalogCoffeeTile>(find.byType(CatalogCoffeeTile)))
-    tile.entry.coffee.name,
+/// The names of the result cards on screen, in order (rows, then left to right).
+List<String> _tiles(WidgetTester tester) {
+  final cards = find
+      .byWidgetPredicate(
+        (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('result-'),
+      )
+      .evaluate()
+      .map((e) => e.widget as InkWell)
+      .toList();
+  Offset at(InkWell w) => tester.getTopLeft(find.byWidget(w));
+  cards.sort((a, b) {
+    final dy = at(a).dy.compareTo(at(b).dy);
+    return dy != 0 ? dy : at(a).dx.compareTo(at(b).dx);
+  });
+  return [
+    for (final c in cards)
+      (tester.widget<Text>(find.descendant(of: find.byWidget(c), matching: find.byType(Text)).first)).data!,
+  ];
+}
+
+Finder _pill(String group, String value) => find.byKey(ValueKey('active-$group-$value'));
+
+List<String> _pills(WidgetTester tester) => [
+  for (final e in find
+      .byWidgetPredicate(
+        (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('active-'),
+      )
+      .evaluate())
+    (e.widget.key! as ValueKey<String>).value,
 ];
+
+Finder get _filtersButton => find.byKey(const ValueKey('discover-filters'));
 
 double _top(WidgetTester tester, String text) => tester.getTopLeft(find.text(text)).dy;
 
@@ -217,7 +244,9 @@ void main() {
     expect(find.text('NEW'), findsOneWidget);
   });
 
-  testWidgets('Roasters: See all lists them by name, each opens its coffees, back goes back', (tester) async {
+  testWidgets('Roasters: See all lists them by name, one comes back as a filter, back goes back', (
+    tester,
+  ) async {
     await _pump(tester, coffees: _basic, size: const Size(500, 2600));
     final all = find.widgetWithText(TextButton, 'See all');
     await _tap(tester, all.first);
@@ -228,14 +257,39 @@ void main() {
     expect(_top(tester, 'Nomad') < _top(tester, 'Zed'), isTrue);
 
     await _tap(tester, find.text('Alpha'));
-    expect(_location, '/discover/roaster/r2');
-    expect(find.widgetWithText(AppBar, 'Alpha'), findsOneWidget);
+    expect(_location, '/discover');
+    expect(_pills(tester), ['active-roaster-r2']);
+    expect(find.descendant(of: _pill('roaster', 'r2'), matching: find.text('Alpha')), findsOneWidget);
+    expect(find.text('2 coffees'), findsOneWidget);
     expect(_tiles(tester), ['Karatina', 'Kiambu']);
     expect(find.byType(NavigationBar), findsOneWidget);
 
+    // Back goes to the rows.
     await tester.binding.handlePopRoute();
     await _settle(tester);
-    expect(_location, '/discover/roasters');
+    expect(_location, '/discover');
+    expect(_pills(tester), isEmpty);
+    expect(find.text('NEW'), findsOneWidget);
+  });
+
+  testWidgets('a roaster card puts its filter without opening another page', (tester) async {
+    await _pump(
+      tester,
+      coffees: _basic,
+      seed: (r) async {
+        await r.saveCoffee(Coffee(name: 'Karatina', roaster: 'Alpha', catalogId: 'd'));
+      },
+      size: const Size(500, 2600),
+    );
+    await _tap(tester, find.byKey(const ValueKey('roaster-r2')));
+    expect(_location, '/discover');
+    expect(_pills(tester), ['active-roaster-r2']);
+    expect(_tiles(tester), ['Karatina', 'Kiambu']);
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('result-d')), matching: find.text('In your library')),
+      findsOneWidget,
+    );
+    expect(find.text('In your library'), findsOneWidget);
   });
 
   group('Origins', () {
@@ -285,8 +339,8 @@ void main() {
       expect(_top(tester, 'Kenya') < _top(tester, 'Ethiopia'), isTrue);
 
       await _tap(tester, find.text('Kenya'));
-      expect(_location, '/discover/origin/KE');
-      expect(find.widgetWithText(AppBar, 'Kenya'), findsOneWidget);
+      expect(_location, '/discover');
+      expect(_pills(tester), ['active-origin-KE']);
       expect(_tiles(tester), unorderedEquals(['Coffee KE', 'Second KE', 'Third KE']));
     });
   });
@@ -374,8 +428,8 @@ void main() {
       expect(find.text(other), findsNothing, reason: other);
     }
     await _tap(tester, find.text('Espresso'));
-    expect(_location, '/discover/method/espresso');
-    expect(find.widgetWithText(AppBar, 'Espresso'), findsOneWidget);
+    expect(_location, '/discover');
+    expect(_pills(tester), ['active-method-espresso']);
     expect(_tiles(tester), ['Kiamabara']);
   });
 
@@ -390,14 +444,8 @@ void main() {
     expect(find.text('Omni'), findsNothing);
     expect(find.text('Espresso'), findsOneWidget);
     await _tap(tester, find.text('Espresso'));
+    expect(_location, '/discover');
     expect(_tiles(tester), ['Kiamabara']);
-  });
-
-  testWidgets('a method that does not exist has an empty list', (tester) async {
-    await _pump(tester, coffees: _basic);
-    appRouter.go('/discover/method/omni');
-    await _settle(tester);
-    expect(find.text('No coffees'), findsOneWidget);
   });
 
   group('searching', () {
@@ -418,10 +466,7 @@ void main() {
       expect(_tiles(tester), ['Kiamabara', 'Kiambu', 'Kii AA']);
       expect(find.text('In your library'), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.widgetWithText(CatalogCoffeeTile, 'Kiamabara'),
-          matching: find.text('In your library'),
-        ),
+        find.descendant(of: find.byKey(const ValueKey('result-a')), matching: find.text('In your library')),
         findsOneWidget,
       );
 
@@ -435,21 +480,14 @@ void main() {
       expect(find.text('No coffees match'), findsOneWidget);
     });
 
-    testWidgets('the Filters chip is there while searching or with the field focused; filters alone search', (
-      tester,
-    ) async {
+    testWidgets('the filters button is always in the field; filters alone search', (tester) async {
       await _pump(tester, coffees: _basic);
-      expect(find.byType(FiltersChip), findsNothing);
-      await tester.tap(find.byType(TextField));
-      await _settle(tester);
-      expect(find.byType(FiltersChip), findsOneWidget);
-      await _tap(tester, find.byType(FiltersChip));
-      final kenya = find.widgetWithText(FilterChip, '🇰🇪 Kenya');
-      await tester.scrollUntilVisible(kenya, 200, scrollable: find.byType(Scrollable).last);
-      await tester.tap(kenya);
-      await tester.pump();
-      await _tap(tester, find.textContaining('Apply 1 filter'));
-      expect(find.text('Filters · 1'), findsOneWidget);
+      expect(_filtersButton, findsOneWidget);
+      await _tap(tester, _filtersButton);
+      await _tap(tester, find.byKey(const ValueKey('filter-origin-KE')));
+      await _tap(tester, find.text('Show 4 coffees'));
+      expect(_pills(tester), ['active-origin-KE']);
+      expect(find.text('4 coffees'), findsOneWidget);
       expect(_tiles(tester), unorderedEquals(['Kiamabara', 'Kii AA', 'Kiambu', 'Gachatha']));
     });
 
@@ -462,7 +500,6 @@ void main() {
       expect(_tiles(tester), isEmpty);
       expect(find.text('NEW'), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
-      expect(find.byType(FiltersChip), findsNothing);
     });
   });
 
@@ -498,19 +535,180 @@ void main() {
     expect(find.text('Coffees, roasters, origins'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('NEW'), findsNothing);
+    expect(_filtersButton, findsNothing);
   });
 
-  testWidgets('a coffee with its library sheet marks "In your library" in a list', (tester) async {
-    await _pump(
-      tester,
-      coffees: _basic,
-      seed: (r) async {
-        await r.saveCoffee(Coffee(name: 'Karatina', roaster: 'Alpha', catalogId: 'd'));
-      },
-    );
-    appRouter.go('/discover/roaster/r2');
-    await _settle(tester);
-    expect(find.text('In your library'), findsOneWidget);
+  testWidgets('the filters button is there from the start; not without a copy or a backend', (tester) async {
+    await _pump(tester, coffees: _basic);
+    expect(_filtersButton, findsOneWidget);
+    expect(find.byTooltip('Filters'), findsOneWidget);
+    final size = tester.getSize(_filtersButton);
+    expect([size.width, size.height], [40, 40]);
+  });
+
+  testWidgets('without a copy there is no filters button', (tester) async {
+    await _pump(tester);
+    expect(_filtersButton, findsNothing);
+  });
+
+
+  group('filters that add up', () {
+    final brazil = [
+      _coffee('b1', 'Brasil Natural', country: 'BR', process: 'natural'),
+      _coffee('b2', 'Brasil Natural 2', country: 'BR', process: 'natural'),
+      _coffee('b3', 'Brasil Washed', country: 'BR'),
+      _coffee('k1', 'Kenya Washed'),
+      _coffee('e1', 'Ethiopia Natural', country: 'ET', process: 'natural'),
+    ];
+
+    testWidgets("Pol's case: Brazil, then Natural from the menu, then take them away", (tester) async {
+      await _pump(tester, coffees: brazil, size: const Size(500, 2600));
+      await _tap(tester, find.byKey(const ValueKey('origin-BR')));
+      expect(_location, '/discover');
+      expect(_pills(tester), ['active-origin-BR']);
+      expect(_tiles(tester), unorderedEquals(['Brasil Natural', 'Brasil Natural 2', 'Brasil Washed']));
+
+      await _tap(tester, _filtersButton);
+      await _tap(tester, find.byKey(const ValueKey('process-natural')));
+      await _tap(tester, find.text('Show 2 coffees'));
+      expect(_pills(tester), ['active-origin-BR', 'active-process-natural']);
+      expect(_tiles(tester), unorderedEquals(['Brasil Natural', 'Brasil Natural 2']));
+
+      await _tap(tester, _pill('process', 'natural'));
+      expect(_pills(tester), ['active-origin-BR']);
+      expect(_tiles(tester), unorderedEquals(['Brasil Natural', 'Brasil Natural 2', 'Brasil Washed']));
+
+      await _tap(tester, _pill('origin', 'BR'));
+      expect(_pills(tester), isEmpty);
+      expect(find.text('NEW'), findsOneWidget);
+    });
+
+    testWidgets('only the filters that are on have a pill', (tester) async {
+      await _pump(tester, coffees: brazil, size: const Size(500, 2600));
+      expect(_pills(tester), isEmpty);
+      await _type(tester, 'bra');
+      expect(_pills(tester), isEmpty);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      await _tap(tester, find.byKey(const ValueKey('origin-BR')));
+      expect(_pills(tester), hasLength(1));
+      // The button is filled with a filter on, and shows no number.
+      final button = tester.widget<Material>(_filtersButton);
+      expect(button.color, isNot(Colors.transparent));
+      expect(find.descendant(of: _filtersButton, matching: find.byType(Text)), findsNothing);
+    });
+
+    testWidgets('going to the results scrolls to the top; back brings the scroll back', (tester) async {
+      await _pump(tester, coffees: brazil, size: const Size(500, 600));
+      final list = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('origin-BR')), 100, scrollable: list);
+      await tester.ensureVisible(find.byKey(const ValueKey('origin-BR')));
+      await tester.pump();
+      double offset() => tester.state<ScrollableState>(list).position.pixels;
+      final before = offset();
+      expect(before, greaterThan(0));
+      await _tap(tester, find.byKey(const ValueKey('origin-BR')));
+      expect(offset(), 0);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(offset(), before);
+    });
+
+    testWidgets('coming back from See all without choosing puts nothing', (tester) async {
+      await _pump(tester, coffees: brazil, size: const Size(500, 2600));
+      await _tap(tester, find.widgetWithText(TextButton, 'See all').last);
+      expect(_location, '/discover/origins');
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(_location, '/discover');
+      expect(_pills(tester), isEmpty);
+      expect(find.text('NEW'), findsOneWidget);
+    });
+
+    testWidgets('the cross of the text leaves the filters; the arrow takes both away', (tester) async {
+      await _pump(tester, coffees: brazil, size: const Size(500, 2600));
+      await _tap(tester, find.byKey(const ValueKey('origin-BR')));
+      await _type(tester, 'natural');
+      expect(_tiles(tester), unorderedEquals(['Brasil Natural', 'Brasil Natural 2']));
+      await _tap(tester, find.byTooltip('Clear'));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      expect(_pills(tester), ['active-origin-BR']);
+      expect(_tiles(tester), hasLength(3));
+
+      await _type(tester, 'natural');
+      await _tap(tester, find.byTooltip('Back'));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      expect(_pills(tester), isEmpty);
+      expect(find.text('NEW'), findsOneWidget);
+    });
+
+    testWidgets('"N coffees" counts what is on screen, with and without the unverified', (tester) async {
+      await _pump(
+        tester,
+        coffees: [..._basic, _coffee('u', 'Unknown KE', verified: false)],
+        size: const Size(500, 2600),
+      );
+      await _tap(tester, find.byKey(const ValueKey('origin-KE')));
+      expect(find.text('4 coffees'), findsOneWidget);
+      expect(_tiles(tester), hasLength(4));
+      await _tap(tester, find.text('Include unverified · 1'));
+      expect(find.text('5 coffees'), findsOneWidget);
+      expect(_tiles(tester), hasLength(5));
+      expect(find.text('Unverified'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('result-u')), matching: find.text('Unverified')),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('Include unverified · 1'));
+      expect(find.text('4 coffees'), findsOneWidget);
+    });
+
+    testWidgets('an odd number leaves the last card on the left, as wide as the others', (tester) async {
+      await _pump(
+        tester,
+        coffees: [
+          _coffee('b1', 'Alfa', country: 'BR'),
+          _coffee('b2', 'Bravo', country: 'BR'),
+          _coffee('b3', 'Charlie', country: 'BR'),
+        ],
+        size: const Size(500, 2600),
+      );
+      await _tap(tester, find.byKey(const ValueKey('origin-BR')));
+      expect(find.text('3 coffees'), findsOneWidget);
+      Rect card(String id) => tester.getRect(find.byKey(ValueKey('result-$id')));
+      final first = card('b1');
+      final third = card('b3');
+      expect(third.left, first.left);
+      expect(third.width, first.width);
+      expect(third.top > first.top, isTrue);
+      final second = card('b2');
+      expect(second.left, first.right + 12);
+      expect(second.width, first.width);
+    });
+
+    testWidgets('a coffee without a photo has its drawing', (tester) async {
+      await _pump(
+        tester,
+        coffees: [
+          _coffee('a', 'Kiamabara'),
+          _coffee('np', 'No photo', photo: false),
+        ],
+        size: const Size(500, 2600),
+      );
+      await _tap(tester, find.byKey(const ValueKey('origin-KE')));
+      expect(_tiles(tester), unorderedEquals(['Kiamabara', 'No photo']));
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('result-np')), matching: find.byType(CoffeeThumbDrawing)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('no coffees match says so without a count', (tester) async {
+      await _pump(tester, coffees: _basic, size: const Size(500, 2600));
+      await _type(tester, 'zzzz');
+      expect(find.text('No coffees match'), findsOneWidget);
+      expect(find.text('0 coffees'), findsNothing);
+    });
   });
 }
 

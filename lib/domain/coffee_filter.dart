@@ -41,11 +41,13 @@ class CoffeeFilter {
     this.bestFor = const {},
     this.minSca,
     this.minAltitude,
+    this.maxAltitude,
     this.minRating,
     this.flavorCategories = const {},
     this.decaf,
     this.composition,
     this.roasters = const {},
+    this.roasterIds = const {},
     this.equipmentIds = const {},
     this.favoritesOnly = false,
     this.wouldBuyAgainOnly = false,
@@ -66,11 +68,17 @@ class CoffeeFilter {
   final Set<BrewTarget> bestFor;
   final double? minSca;
   final int? minAltitude;
+
+  /// Highest altitude asked for. Only Discover uses it.
+  final int? maxAltitude;
   final double? minRating;
   final Set<FlavorCategory> flavorCategories;
   final bool? decaf;
   final Composition? composition;
   final Set<String> roasters;
+
+  /// Roasters of the Coffee DB, by id. Only Discover uses it.
+  final Set<String> roasterIds;
 
   /// Coffees with at least one recipe on any of these pieces of equipment.
   final Set<int> equipmentIds;
@@ -96,12 +104,13 @@ class CoffeeFilter {
         forms.isNotEmpty,
         bestFor.isNotEmpty,
         minSca != null,
-        minAltitude != null,
+        minAltitude != null || maxAltitude != null,
         minRating != null,
         flavorCategories.isNotEmpty,
         decaf != null,
         composition != null,
         roasters.isNotEmpty,
+        roasterIds.isNotEmpty,
         equipmentIds.isNotEmpty,
         favoritesOnly,
         wouldBuyAgainOnly,
@@ -129,11 +138,13 @@ class CoffeeFilter {
     Set<BrewTarget>? bestFor,
     Object? minSca = _keep,
     Object? minAltitude = _keep,
+    Object? maxAltitude = _keep,
     Object? minRating = _keep,
     Set<FlavorCategory>? flavorCategories,
     Object? decaf = _keep,
     Object? composition = _keep,
     Set<String>? roasters,
+    Set<String>? roasterIds,
     Set<int>? equipmentIds,
     bool? favoritesOnly,
     bool? wouldBuyAgainOnly,
@@ -157,6 +168,9 @@ class CoffeeFilter {
         minAltitude: identical(minAltitude, _keep)
             ? this.minAltitude
             : minAltitude as int?,
+        maxAltitude: identical(maxAltitude, _keep)
+            ? this.maxAltitude
+            : maxAltitude as int?,
         minRating:
             identical(minRating, _keep) ? this.minRating : minRating as double?,
         flavorCategories: flavorCategories ?? this.flavorCategories,
@@ -165,6 +179,7 @@ class CoffeeFilter {
             ? this.composition
             : composition as Composition?,
         roasters: roasters ?? this.roasters,
+        roasterIds: roasterIds ?? this.roasterIds,
         equipmentIds: equipmentIds ?? this.equipmentIds,
         favoritesOnly: favoritesOnly ?? this.favoritesOnly,
         wouldBuyAgainOnly: wouldBuyAgainOnly ?? this.wouldBuyAgainOnly,

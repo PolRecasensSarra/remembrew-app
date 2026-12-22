@@ -18,11 +18,13 @@ const _everything = CoffeeFilter(
   bestFor: {BrewTarget.filter},
   minSca: 85,
   minAltitude: 1500,
+  maxAltitude: 2000,
   minRating: 4,
   flavorCategories: {FlavorCategory.fruity},
   decaf: false,
   composition: Composition.singleOrigin,
   roasters: {'Nomad'},
+  roasterIds: {'r1'},
   equipmentIds: {1},
   favoritesOnly: true,
   wouldBuyAgainOnly: true,
@@ -56,7 +58,7 @@ void main() {
     });
 
     test('activeCount counts every criterion but not query, sort or shelf', () {
-      expect(_everything.activeCount, 19);
+      expect(_everything.activeCount, 20);
       expect(const CoffeeFilter(query: 'x', sort: SortOption.name, shelf: ShelfView.atHome)
           .activeCount, 0);
       expect(const CoffeeFilter(specialty: false, decaf: false).activeCount, 2);
@@ -73,7 +75,7 @@ void main() {
 
     test('copyWith without arguments keeps everything', () {
       final c = _everything.copyWith();
-      expect(c.activeCount, 19);
+      expect(c.activeCount, 20);
       expect(c.varieties, {'Geisha'});
       expect(c.specialty, isTrue);
       expect(c.minSca, 85);
@@ -89,6 +91,7 @@ void main() {
         specialty: null,
         minSca: null,
         minAltitude: null,
+        maxAltitude: null,
         minRating: null,
         decaf: null,
         composition: null,
@@ -96,10 +99,17 @@ void main() {
       expect(c.specialty, isNull);
       expect(c.minSca, isNull);
       expect(c.minAltitude, isNull);
+      expect(c.maxAltitude, isNull);
       expect(c.minRating, isNull);
       expect(c.decaf, isNull);
       expect(c.composition, isNull);
-      expect(c.activeCount, 13);
+      expect(c.activeCount, 14);
+    });
+
+    test('the altitude counts once, with one limit or with both', () {
+      expect(const CoffeeFilter(minAltitude: 200).activeCount, 1);
+      expect(const CoffeeFilter(maxAltitude: 800).activeCount, 1);
+      expect(const CoffeeFilter(minAltitude: 200, maxAltitude: 800).activeCount, 1);
     });
 
     test('copyWith replaces values', () {
