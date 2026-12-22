@@ -255,6 +255,41 @@ void main() {
     });
   }
 
+  test("past the day's maximum it still downloads, and uploads later", () async {
+    await addCoffee(b, 'From the other phone');
+    await b.run();
+    await addCoffee(a, 'Waits');
+    server.limited = true;
+    await a.run();
+    expect(
+      (await a.coffees()).map((c) => c.name),
+      unorderedEquals(['From the other phone', 'Waits']),
+    );
+    expect(await a.count('sync_outbox'), 1);
+    expect(
+      a.waiting.where((t) => t.duration == LibrarySync.firstPause),
+      hasLength(1),
+    );
+
+    server.limited = false;
+    await a.run(SyncTrigger.resumed);
+    expect(await a.count('sync_outbox'), 0);
+    await b.run();
+    expect(await b.count('coffees'), 2);
+  });
+
+  test("a full download past the day's maximum keeps what is unsent", () async {
+    await addCoffee(b, 'Cloud');
+    await b.run();
+    await a.run();
+    await addCoffee(a, 'Waits');
+    server.now += FakeLibraryServer.tombstoneMs + 1000;
+    server.limited = true;
+    await a.run();
+    expect(await a.count('coffees'), 2);
+    expect(await a.count('sync_outbox'), 1);
+  });
+
   test('a change goes 2 seconds after the last one', () async {
     await addCoffee(a, 'One');
     await addCoffee(a, 'Two');
