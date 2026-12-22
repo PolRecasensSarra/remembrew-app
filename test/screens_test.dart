@@ -1980,44 +1980,87 @@ void main() {
       expect(find.text('See all stats'), findsNothing);
     });
 
-    testWidgets('with data: the six numbers and a way to every stat', (tester) async {
-      await _pumpApp(tester, location: '/you', seed: _seedTwo);
-      expect(find.text('On this phone'), findsOneWidget);
-      for (final label in ['Coffees', 'Specialty', 'Purchases', 'Spent (EUR)',
-          'Coffee bought', 'Avg. rating']) {
-        expect(find.text(label), findsWidgets, reason: label);
-      }
-      // Every purchase is in euros: nothing left out of Spent.
-      expect(find.textContaining('counted in Spent'), findsNothing);
-      // The charts are on their own screen.
-      expect(find.text('ORIGINS TRIED'), findsNothing);
+    testWidgets('with data: the numbers of all time and a way to every stat', (tester) async {
+      final now = DateTime.now();
+      await _pumpApp(tester, location: '/you', seed: (r) async {
+        final kenya = await r.saveCoffee(Coffee(
+            name: 'Kenya Nyeri', roaster: 'Nomad', rating: 4.5,
+            origins: [Origin(countryCode: 'KE')]));
+        final brazil = await r.saveCoffee(Coffee(
+            name: 'Brazil Cerrado', roaster: 'Right Side', rating: 4,
+            origins: [Origin(countryCode: 'BR')]));
+        await r.savePurchase(Purchase(coffeeId: kenya, date: now, price: 14, weightG: 250));
+        await r.savePurchase(Purchase(coffeeId: kenya, date: now, price: 14, weightG: 250));
+        // Older than the 12 months Stats opens on: it counts here all the same.
+        await r.savePurchase(Purchase(
+            coffeeId: brazil, date: DateTime(now.year - 3), price: 12, weightG: 1000));
+      });
+      final you = find.byType(YouScreen);
+      Finder shown(String t) => find.descendant(of: you, matching: find.text(t));
+      expect(shown('coffees'), findsOneWidget);
+      expect(shown('3 bags · 1.5 kg'), findsOneWidget);
+      expect(shown('2'), findsNWidgets(3)); // coffees, roasters, origins
+      expect(shown('Roasters'), findsOneWidget);
+      expect(shown('Origins'), findsOneWidget);
+      expect(shown('4.3'), findsOneWidget);
+      expect(shown('Avg. rating'), findsOneWidget);
+      expect(find.descendant(of: you, matching: find.byType(CoffeeThumb)), findsNWidgets(2));
+      // What was spent is only on Stats.
+      expect(find.textContaining('€'), findsNothing);
+      expect(shown('Specialty'), findsNothing);
 
       await tester.tap(find.text('See all stats'));
       await _settle(tester);
       expect(find.widgetWithText(AppBar, 'Stats'), findsOneWidget);
       // Stats lives inside the You tab: the bar stays.
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.text('Spent (EUR)').hitTestable(), findsNothing);
     });
 
-    testWidgets('purchases in other currencies are pointed out', (tester) async {
+    testWidgets('one coffee without a bag: in the singular, without the line of bags',
+        (tester) async {
       await _pumpApp(tester, location: '/you', seed: (r) async {
-        final id = await r.saveCoffee(Coffee(name: 'Kenya Nyeri'));
-        await r.savePurchase(Purchase(coffeeId: id, price: 14, currency: 'EUR'));
-        await r.savePurchase(Purchase(coffeeId: id, price: 20, currency: 'USD'));
-        await r.savePurchase(Purchase(coffeeId: id, price: 22, currency: 'USD'));
+        await r.saveCoffee(Coffee(name: 'Kenya Nyeri', origins: [Origin(countryCode: 'KE')]));
       });
-      expect(find.text("2 purchases in USD aren't counted in Spent."), findsOneWidget);
-      // Spent adds up the euros only.
-      expect(find.text('€14.00'), findsOneWidget);
+      expect(find.text('coffee'), findsOneWidget);
+      expect(find.textContaining('bag'), findsNothing);
+      expect(find.text('Roasters'), findsOneWidget); // 0
+      expect(find.text('Origin'), findsOneWidget); // 1
+      expect(find.text('–'), findsOneWidget);
+      expect(find.descendant(of: find.byType(YouScreen), matching: find.byType(CoffeeThumb)),
+          findsOneWidget);
     });
 
-    test('the note on purchases left out of Spent reads well', () {
-      expect(uncountedPurchasesNote({'USD': 1}), "1 purchase in USD isn't counted in Spent.");
-      expect(uncountedPurchasesNote({'GBP': 1, 'USD': 2}),
-          "1 purchase in GBP and 2 in USD aren't counted in Spent.");
-      expect(uncountedPurchasesNote({'CHF': 1, 'GBP': 1, 'USD': 3}),
-          "1 purchase in CHF, 1 in GBP and 3 in USD aren't counted in Spent.");
+    testWidgets('nothing overflows on a narrow phone with the text at 200%', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pumpApp(tester, location: '/you', seed: _seedLong);
+      await tester.binding.setSurfaceSize(const Size(320, 1400));
+      await _settle(tester);
+      expect(find.text('26'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the cards and the photos are where the design has them', (tester) async {
+      await _pumpApp(tester, location: '/you', seed: _seedLong);
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      await _settle(tester);
+      Finder inYou(Type t) => find.descendant(of: find.byType(YouScreen), matching: find.byType(t));
+      Rect card(int i) => tester.getRect(inYou(Card).at(i));
+      // Account, coffees, three numbers, See all stats: 12 between them.
+      for (final (a, b) in [(0, 1), (1, 2), (4, 5)]) {
+        expect(card(b).top - card(a).bottom, 12, reason: '$a and $b');
+      }
+      expect(card(1).left, 16);
+      expect(card(1).right, 396);
+      expect(card(3).left - card(2).right, closeTo(12, 0.01));
+      expect(card(4).right, closeTo(396, 0.01));
+      expect({for (final i in [2, 3, 4]) card(i).height}, hasLength(1));
+      final photos = [for (final e in inYou(CoffeeThumb).evaluate()) tester.getRect(find.byWidget(e.widget))]
+        ..sort((a, b) => a.left.compareTo(b.left));
+      expect([for (final p in photos) p.left], [230, 270, 310]);
+      expect(photos.last.right, 380); // 16 from the edge of the card
+      expect(photos.first.size, const Size(70, 84));
+      expect(photos.first.center.dy, card(1).center.dy);
     });
 
     testWidgets('the gear opens Settings over the bottom bar', (tester) async {

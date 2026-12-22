@@ -178,19 +178,28 @@ class LibrarySync {
       }
       // Items that do not fit stay noted and are not tried again in this pass.
       final tooLarge = <(String, String)>{};
+      // Past the day's maximum of uploads: this pass only downloads.
+      ApiRateLimited? limited;
       var more = true;
       while (more) {
         if (_disposed) return;
-        final batch = await _batch(tooLarge);
+        final batch = limited == null ? await _batch(tooLarge) : <(SyncItem, int)>[];
         final cursor = await readMeta(repository.db, 'cursor');
-        final page = await api.sync(cursor, [for (final (item, _) in batch) item]);
+        final SyncPage page;
+        try {
+          page = await api.sync(cursor, [for (final (item, _) in batch) item]);
+        } on ApiRateLimited catch (e) {
+          if (batch.isEmpty) rethrow;
+          limited = e;
+          continue;
+        }
         if (_disposed) return;
         await _store(page, batch);
         if (_disposed) return;
         await _lock();
         final left = await repository.db.query('sync_outbox');
         more = page.more ||
-            left.any((r) => !tooLarge.contains((r['kind'], r['uuid'])));
+            limited == null && left.any((r) => !tooLarge.contains((r['kind'], r['uuid'])));
       }
       if (photos case final photos? when !(_photosAfter?.isAfter(_now()) ?? false)) {
         final round = await photos.run(_lock);
@@ -210,6 +219,8 @@ class LibrarySync {
         }
         if (noted || (round == PhotoRound.more && !_once)) _again = true;
       }
+      // What is unsent stays noted and is tried again after a pause.
+      if (limited != null) throw limited;
       _ok = true;
       _pause = null;
       _pausedUntil = null;

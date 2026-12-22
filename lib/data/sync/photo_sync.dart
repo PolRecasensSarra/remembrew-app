@@ -14,8 +14,8 @@ import 'library_store.dart';
 enum PhotoRound { done, more, failed }
 
 /// Moves the user's own coffee photos between this phone and the cloud (card
-/// BumxdFXf): deletes, uploads of new photos and downloads of the ones this
-/// phone lacks. Only with the app open. A photo never makes the sync of the
+/// BumxdFXf): deletes, downloads of the ones this phone lacks and uploads of
+/// new photos. Only with the app open. A photo never makes the sync of the
 /// library fail.
 class PhotoSync {
   PhotoSync({
@@ -57,15 +57,16 @@ class PhotoSync {
     return (await _uploads()).isNotEmpty;
   }
 
-  /// One round of deletes, uploads and downloads. [renew] keeps the sync
+  /// One round of deletes, downloads and uploads. [renew] keeps the sync
   /// lock; when it says false, stop (`more`). A photo that gives an error
   /// (not a 404 or a 409) ends the round as `failed`; a lost session is thrown.
   Future<PhotoRound> run(Future<bool> Function() renew) async {
     var more = false;
     try {
       more = await _deletes(renew) | more;
-      more = await _upload(renew) | more;
+      // Uploads last: the cloud limits them, and that must not stop the rest.
       more = await _download(renew) | more;
+      more = await _upload(renew) | more;
     } on _Stop {
       return PhotoRound.more;
     } on SessionExpired {

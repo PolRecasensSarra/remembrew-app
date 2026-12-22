@@ -251,6 +251,16 @@ void main() {
       expect(cloud.calls, ['download ${coffee.uuid}']);
     });
 
+    test('come even when the cloud takes no more uploads today', () async {
+      final waiting = await pending('A');
+      final coffee = await remote();
+      cloud.uploadError = const ApiRateLimited();
+      expect(await sync.run(keep), PhotoRound.failed);
+      expect((await row(coffee))['photo_local_id'], _id1);
+      expect((await row(waiting))['photo_local_id'], isNull);
+      expect(await sync.hasPending(), isTrue);
+    });
+
     test('replace the old photo, which is deleted', () async {
       final old = file('old.webp');
       final coffee = await remote(path: old);
