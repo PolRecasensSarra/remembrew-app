@@ -19,6 +19,7 @@ import android.os.Build
 import com.polrecasens.remembrew.R
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.ShortBuffer
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -80,11 +81,34 @@ class WidgetImages(private val context: Context) {
         }
       }
 
-  /** The same with half the memory; dithered only at the end, or plain colours turn green. */
+  /**
+   * The same with half the memory. The rounding is spread over blocks of 8 x 8 pixels, so that the
+   * colour of a plain background stays the same: Android's own dithering turns it pink or green.
+   */
   private fun light(source: Bitmap): Bitmap {
-    val out = bitmap(source.width, source.height, Bitmap.Config.RGB_565)
-    Canvas(out).drawBitmap(source, 0f, 0f, SMOOTH)
-    return out
+    val w = source.width
+    val pixels = IntArray(w * source.height)
+    source.getPixels(pixels, 0, w, 0, 0, w, source.height)
+    val out = ShortArray(pixels.size)
+    for (i in pixels.indices) {
+      val x = i % w
+      val y = i / w
+      var step = 0
+      for (bit in 0..2) {
+        val a = (x shr bit) and 1
+        val b = (y shr bit) and 1
+        step = (step shl 2) or ((a xor b) shl 1) or b
+      }
+      val add = (2 * step + 1) * 255 / 128
+      val c = pixels[i]
+      val red = (Color.red(c) * 31 + add) / 255
+      val green = (Color.green(c) * 63 + add) / 255
+      val blue = (Color.blue(c) * 31 + add) / 255
+      out[i] = ((red shl 11) or (green shl 5) or blue).toShort()
+    }
+    return bitmap(w, source.height, Bitmap.Config.RGB_565).apply {
+      copyPixelsFromBuffer(ShortBuffer.wrap(out))
+    }
   }
 
   /**
