@@ -34,13 +34,7 @@ class TagEditor extends StatelessWidget {
           avatar: const Icon(Icons.add, size: 18),
           label: Text(addLabel),
           onPressed: () async {
-            final result = await showModalBottomSheet<List<String>>(
-              context: context,
-              isScrollControlled: true,
-              showDragHandle: true,
-              useSafeArea: true,
-              builder: (_) => _TagPickerSheet(initial: tags, title: title),
-            );
+            final result = await pickTags(context, initial: tags, title: title);
             if (result != null) onChanged(result);
           },
         ),
@@ -48,6 +42,20 @@ class TagEditor extends StatelessWidget {
     );
   }
 }
+
+/// The sheet with every note to choose from, or to type one; null when it is
+/// closed without "Done".
+Future<List<String>?> pickTags(
+  BuildContext context, {
+  required List<String> initial,
+  required String title,
+}) => showModalBottomSheet<List<String>>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+  builder: (_) => _TagPickerSheet(initial: initial, title: title),
+);
 
 class _TagPickerSheet extends StatefulWidget {
   const _TagPickerSheet({required this.initial, required this.title});
@@ -268,49 +276,6 @@ class _ListPickerState<T> extends State<_ListPicker<T>> {
   }
 }
 
-/// 0..5 slider where 0 means "not rated".
-class ScaleSlider extends StatelessWidget {
-  const ScaleSlider({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    this.low = 'Low',
-    this.high = 'High',
-  });
-  final String label;
-  final int? value;
-  final ValueChanged<int?> onChanged;
-  final String low;
-  final String high;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        SizedBox(width: 96, child: Text(label)),
-        Text(low, style: t.labelSmall),
-        Expanded(
-          child: Slider(
-            value: (value ?? 0).toDouble(),
-            min: 0,
-            max: 5,
-            divisions: 5,
-            label: value == null ? 'Not set' : '$value',
-            onChanged: (v) => onChanged(v == 0 ? null : v.round()),
-          ),
-        ),
-        Text(high, style: t.labelSmall),
-        SizedBox(
-            width: 24,
-            child: Text(value == null ? '–' : '$value',
-                textAlign: TextAlign.right, style: t.labelLarge)),
-      ],
-    );
-  }
-}
-
 /// Text field with suggestions from previously used values.
 class SuggestField extends StatefulWidget {
   const SuggestField({
@@ -450,11 +415,13 @@ class FormSection extends StatelessWidget {
               Row(children: [
                 Icon(icon, size: 20, color: scheme.primary),
                 const SizedBox(width: 8),
-                Text(title,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700, color: scheme.primary)),
+                Flexible(
+                  child: Text(title,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700, color: scheme.primary)),
+                ),
               ]),
               Divider(height: 24, color: scheme.outlineVariant),
               ...children,
