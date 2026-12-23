@@ -173,7 +173,7 @@ class CoffeeCard extends ConsumerWidget {
                               style: t.labelSmall?.copyWith(color: scheme.tertiary)),
                           const SizedBox(width: 8),
                         ],
-                        // Takes the remaining width; the stars shrink instead of
+                        // Takes the remaining width; the rating shrinks instead of
                         // overflowing on narrow phones.
                         if (badge != null) ...[
                           const Spacer(),
@@ -193,7 +193,7 @@ class CoffeeCard extends ConsumerWidget {
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerRight,
-                              child: RatingStars(rating: c.rating, size: 14),
+                              child: RatingNumber(rating: c.rating!),
                             ),
                           ),
                       ],
