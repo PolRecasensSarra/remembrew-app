@@ -72,7 +72,7 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
       ..notes = _notes.text.trim().isEmpty ? null : _notes.text.trim();
     e.drinkVolumes.removeWhere((d, _) => !e.drinks.contains(d));
     await ref.read(repositoryProvider).saveEquipment(e);
-    if (mounted) context.pop();
+    if (mounted) context.pop(e.id);
   }
 
   Future<void> _delete() async {

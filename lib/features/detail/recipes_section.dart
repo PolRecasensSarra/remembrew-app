@@ -13,6 +13,7 @@ import '../common/equipment_glyph.dart';
 import '../common/param_values_editor.dart';
 import '../common/widgets.dart';
 import '../edit/form_widgets.dart';
+import '../equipment/equipment_list_screen.dart';
 
 /// "How I brew it": the coffee's recipes, grouped by equipment.
 class RecipesSection extends ConsumerWidget {
@@ -33,9 +34,7 @@ class RecipesSection extends ConsumerWidget {
           subtitle: Text(allEquipment.isEmpty
               ? 'Tell the app which machines or brewers you use, then save how you brew this coffee.'
               : 'Save the equipment, drink and settings you use for this coffee.'),
-          onTap: () => allEquipment.isEmpty
-              ? context.push('/equipment')
-              : showRecipeEditor(context, coffeeId: coffeeId),
+          onTap: () => addRecipe(context, ref, coffeeId),
         ),
       );
     }
@@ -254,6 +253,22 @@ Future<bool> confirmDeleteRecipe(BuildContext context, Recipe recipe) async {
 }
 
 // ------------------------------------------------------------------ editor
+
+/// A new recipe for the coffee. Without any equipment it is added first, and
+/// the recipe opens when it is saved.
+Future<void> addRecipe(BuildContext context, WidgetRef ref, int coffeeId) async {
+  final equipment = await ref.read(equipmentListProvider.future);
+  if (!context.mounted) return;
+  if (equipment.isEmpty) {
+    final id = await showNewEquipmentSheet(context);
+    if (id == null || !context.mounted) return;
+    // The form would show for a moment that there is none.
+    ref.invalidate(equipmentListProvider);
+    await ref.read(equipmentListProvider.future);
+    if (!context.mounted) return;
+  }
+  await showRecipeEditor(context, coffeeId: coffeeId);
+}
 
 /// Opens the recipe form full screen. Completes with 'delete' when the user
 /// confirmed deleting the recipe: the caller deletes it (after leaving any
