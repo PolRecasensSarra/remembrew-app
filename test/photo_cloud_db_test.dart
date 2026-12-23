@@ -31,7 +31,7 @@ void main() {
   }
 
   group('migration', () {
-    test('a v12 database with photos opens as v13', () async {
+    test('a v12 database with photos gets what v13 added', () async {
       final path = tempDbPath('v12photos');
       final v12 = await databaseFactoryFfi.openDatabase(
         path,
@@ -60,7 +60,7 @@ void main() {
         await AppDatabase.open(databaseFactoryFfi, path),
       );
       addTearDown(opened.close);
-      expect(await opened.db.getVersion(), 13);
+      expect(await opened.db.getVersion(), AppDatabase.schemaVersion);
       final coffee = (await opened.db.query('coffees')).single;
       expect(coffee['photo_path'], '/p/1.jpg');
       expect(coffee['photo_id'], isNull);
