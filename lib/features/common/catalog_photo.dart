@@ -14,6 +14,7 @@ class CatalogPhotoImage extends ConsumerStatefulWidget {
     required this.fallback,
     this.cacheWidth,
     this.filter,
+    this.builder,
   });
 
   /// The published path (see `CatalogPhoto`).
@@ -23,6 +24,10 @@ class CatalogPhotoImage extends ConsumerStatefulWidget {
 
   /// Goes over the photo only, never over [fallback].
   final ColorFilter? filter;
+
+  /// Draws the photo in its own way, from its file; [cacheWidth] and [filter]
+  /// are then not used.
+  final Widget Function(File file)? builder;
 
   @override
   ConsumerState<CatalogPhotoImage> createState() => _CatalogPhotoImageState();
@@ -70,6 +75,8 @@ class _CatalogPhotoImageState extends ConsumerState<CatalogPhotoImage> {
   Widget build(BuildContext context) {
     final file = _file;
     if (file == null) return widget.fallback;
+    final builder = widget.builder;
+    if (builder != null) return builder(file);
     final filter = widget.filter;
     return Image.file(
       file,
