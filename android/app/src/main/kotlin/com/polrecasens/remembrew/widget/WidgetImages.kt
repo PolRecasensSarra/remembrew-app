@@ -274,7 +274,8 @@ class WidgetImages(private val context: Context) {
     val x = ((w - size) / 2).roundToInt()
     val y = ((h - size) / 2).roundToInt()
     icon.setBounds(x, y, x + size, y + size)
-    icon.alpha = 217
+    // Without a roast, `photoTint` gives it its colour.
+    if (bag.roastColor != null) icon.alpha = 217
     icon.draw(canvas)
   }
 

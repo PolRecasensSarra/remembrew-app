@@ -64,13 +64,14 @@ class CoffeeThumbDrawing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final coffee = this.coffee;
+    final iconColor = _iconColor(context, coffee?.roastLevel);
     if (coffee == null) {
       return ColoredBox(
         color: Theme.of(context).colorScheme.secondaryContainer,
         child: LayoutBuilder(
           builder: (_, box) => Icon(
             Icons.coffee,
-            color: Colors.white.withValues(alpha: 0.85),
+            color: iconColor,
             size: box.biggest.shortestSide * 0.45,
           ),
         ),
@@ -90,12 +91,19 @@ class CoffeeThumbDrawing extends StatelessWidget {
       child: LayoutBuilder(
         builder: (_, box) => Icon(
           coffee.form == CoffeeForm.ground ? RemembrewIcons.ground : RemembrewIcons.wholeBean,
-          color: Colors.white.withValues(alpha: 0.85),
+          color: iconColor,
           size: box.biggest.shortestSide * 0.45,
         ),
       ),
     );
   }
+
+  /// White, except on the light theme without a roast: over that background it
+  /// would hardly show.
+  static Color _iconColor(BuildContext context, RoastLevel? roast) =>
+      roast == null && Theme.of(context).brightness == Brightness.light
+      ? AppTheme.seed
+      : Colors.white.withValues(alpha: 0.85);
 }
 
 /// The check of a coffee approved in the Coffee DB.

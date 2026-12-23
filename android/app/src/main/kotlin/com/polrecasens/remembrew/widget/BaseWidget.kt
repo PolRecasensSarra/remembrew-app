@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -142,6 +143,18 @@ fun RemoteViews.show(id: Int, visible: Boolean) =
 /** Only a bag without photo or roast needs something behind its drawing. */
 fun RemoteViews.photoBackground(id: Int, bag: WidgetBag, drawable: Int) =
     setInt(id, "setBackgroundResource", if (bag.roastColor == null) drawable else 0)
+
+/**
+ * The colour of the drawing of a bag without photo or roast. From Android 12 it follows the mode of
+ * the system, like what is behind it. Anything else keeps its own colours.
+ */
+fun RemoteViews.photoTint(context: Context, id: Int, bag: WidgetBag) {
+  when {
+    bag.photo != null || bag.roastColor != null -> setInt(id, "setColorFilter", Color.TRANSPARENT)
+    Build.VERSION.SDK_INT >= 31 -> setColor(id, "setColorFilter", R.color.widget_bean)
+    else -> setInt(id, "setColorFilter", context.getColor(R.color.widget_bean))
+  }
+}
 
 /** The dot of a stage. */
 fun RemoteViews.dot(id: Int, color: Int) = setInt(id, "setColorFilter", color)

@@ -89,11 +89,13 @@ class OpenBagWidget : BaseWidget() {
       barWidth = size.w - w - 32
       page.setImageViewBitmap(R.id.photo, images.photo(bag, w, size.h, Corners(r, 0f, 0f, r)))
       page.photoBackground(R.id.photo, bag, R.drawable.widget_photo_empty_start)
+      page.photoTint(context, R.id.photo, bag)
     } else {
       barWidth = size.w - 32
       val h = max(40f, size.h - 86)
       page.setImageViewBitmap(R.id.photo, images.photo(bag, size.w, h, Corners(r, r, 0f, 0f)))
       page.photoBackground(R.id.photo, bag, R.drawable.widget_photo_empty_top)
+      page.photoTint(context, R.id.photo, bag)
     }
 
     page.text(context, R.id.name, bag.name, if (large) 15f else 13f)
