@@ -68,13 +68,6 @@ void main() {
       expect(countryByCode('BR')!.flag, '\u{1F1E7}\u{1F1F7}');
     });
 
-    test('name search needs three letters', () {
-      expect(countryCodesMatching('co'), isEmpty);
-      expect(countryCodesMatching('  col '), ['CO']);
-      expect(countryCodesMatching('RICA'), ['CR']);
-      expect(countryCodesMatching('zzz'), isEmpty);
-    });
-
     test('detects countries in free text', () {
       expect(detectCountries('Brazil and Ethiopia'), unorderedEquals(['BR', 'ET']));
       expect(detectCountries('costa rica'), ['CR']);

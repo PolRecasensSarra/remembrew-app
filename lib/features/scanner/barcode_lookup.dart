@@ -31,7 +31,8 @@ class BarcodeInCatalog extends BarcodeLookupResult {
   final CatalogEntry entry;
 }
 
-/// Nothing to open: all there is to do is scan again or enter it manually.
+/// Nothing to open: all there is to do is scan again, search by name
+/// or enter it manually.
 sealed class BarcodeUnresolved extends BarcodeLookupResult {
   const BarcodeUnresolved(super.code);
 }

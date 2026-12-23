@@ -110,7 +110,10 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/catalog/:id',
-      builder: (_, state) => CatalogCoffeeScreen(catalogId: state.pathParameters['id']!),
+      builder: (_, state) => CatalogCoffeeScreen(
+        catalogId: state.pathParameters['id']!,
+        barcode: state.uri.queryParameters['barcode'],
+      ),
     ),
     GoRoute(
       path: '/wishlist/coffee/:id',
@@ -168,7 +171,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/lookup',
       builder: (_, state) =>
-          LookupScreen(initialQuery: state.uri.queryParameters['q']),
+          LookupScreen(
+        initialQuery: state.uri.queryParameters['q'],
+        barcode: state.uri.queryParameters['barcode'],
+      ),
     ),
   ],
 );

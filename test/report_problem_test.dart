@@ -138,7 +138,7 @@ void main() {
 
     for (final (status, code, message) in [
       (409, 'duplicate', 'You already reported this coffee.'),
-      (404, 'notFound', 'This coffee is no longer in the Coffee DB.'),
+      (404, 'notFound', 'This coffee is no longer in the catalog.'),
       // Verified, so the 403 is something else (a banned account).
       (403, 'forbidden', "Couldn't send it. Try again later."),
       (500, 'internal', "Couldn't send it. Try again later."),
