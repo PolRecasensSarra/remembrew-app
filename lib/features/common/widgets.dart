@@ -98,14 +98,12 @@ class CoffeeThumbDrawing extends StatelessWidget {
     );
   }
 
-  /// White, except where it would hardly show: on the light theme, over the
-  /// background of a coffee without a roast and over a light one.
-  static Color _iconColor(BuildContext context, RoastLevel? roast) {
-    final pale = roast == null || roast == RoastLevel.light;
-    return pale && Theme.of(context).brightness == Brightness.light
-        ? AppTheme.seed
-        : Colors.white.withValues(alpha: 0.85);
-  }
+  /// White, except on the light theme without a roast: over that background it
+  /// would hardly show.
+  static Color _iconColor(BuildContext context, RoastLevel? roast) =>
+      roast == null && Theme.of(context).brightness == Brightness.light
+      ? AppTheme.seed
+      : Colors.white.withValues(alpha: 0.85);
 }
 
 /// The check of a coffee approved in the Coffee DB.

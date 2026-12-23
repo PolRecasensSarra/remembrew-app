@@ -30,11 +30,7 @@ void main() {
     expect(await iconColor(tester, dark, plain), white);
     for (final roast in RoastLevel.values) {
       final coffee = Coffee(name: 'Kirinyaga', roastLevel: roast);
-      expect(
-        await iconColor(tester, light, coffee),
-        roast == RoastLevel.light ? AppTheme.seed : white,
-        reason: roast.name,
-      );
+      expect(await iconColor(tester, light, coffee), white, reason: roast.name);
       expect(await iconColor(tester, dark, coffee), white, reason: roast.name);
     }
   });
