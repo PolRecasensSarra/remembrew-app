@@ -700,7 +700,7 @@ void showAddCoffeeSheet(BuildContext context) {
         children: [
           ListTile(
             leading: const Icon(Icons.qr_code_scanner),
-            title: const Text('Scan barcode'),
+            title: const Text('Scan barcode or bag'),
             subtitle: const Text('Look it up in the catalog'),
             onTap: () {
               Navigator.pop(sheet);

@@ -28,6 +28,7 @@ const overallMin = 78.0;
 /// Native-only code that unit tests cannot reach.
 const excluded = [
   'lib/features/scanner/scanner_screen.dart',
+  'lib/features/scanner/bag_camera.dart',
   'lib/core/firebase_bootstrap.dart',
   'lib/data/sync/background_sync.dart',
   'lib/data/sync/background_sync_task.dart',

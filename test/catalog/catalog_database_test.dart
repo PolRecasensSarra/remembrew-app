@@ -64,6 +64,17 @@ void main() {
     expect((await db.meta()).version, 1);
   });
 
+  test('everyCoffee gives all, also the unverified and the discontinued, by id', () async {
+    final db = await _open();
+    await _fill(db, [
+      coffeeJson('b'),
+      coffeeJson('a', verified: false),
+      coffeeJson('c', extra: {'discontinued': true}),
+    ]);
+    expect(_ids(await db.everyCoffee()), ['a', 'b', 'c']);
+    expect((await db.everyCoffee()).first.roasterName, 'Nomad Coffee');
+  });
+
   test('barcodes: UPC-A and EAN-13 are the same, shop codes are not looked up', () async {
     final db = await _open();
     await _fill(db, [
