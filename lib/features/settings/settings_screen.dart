@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
-import '../../data/freshness_notifications.dart';
 import '../../data/problem_email.dart';
 import '../../domain/account.dart';
 import '../../domain/currencies.dart';
 import '../auth/sign_out.dart';
 import '../common/widgets.dart';
+import '../detail/reminder_sheet.dart';
 import 'export_backup.dart';
 import 'currency_picker.dart';
 
@@ -64,6 +64,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
+    final reminders = ref.watch(reminderPermissionProvider);
     final cur = currencyFor(s.currency);
     final account = ref.watch(accountProvider);
     final version = ref.watch(appInfoProvider).value?.version ?? '';
@@ -103,23 +104,19 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(children: [
                 SwitchListTile(
                   title: const Text('Freshness reminders'),
-                  subtitle: Text(FreshnessNotifications.supported
+                  subtitle: Text(reminders.supported
                       ? 'At most two per bag: when it is ready to brew and when it has '
                           'about a week left at its best.'
                       : 'Available on Android.'),
                   value: s.freshnessNotifications,
-                  onChanged: !FreshnessNotifications.supported
+                  onChanged: !reminders.supported
                       ? null
                       : (v) async {
-                          if (v && !await FreshnessNotifications.requestPermission()) {
-                            if (context.mounted) {
-                              showAppMessage(context,
-                                  'Notifications are blocked. Allow them in Android settings.',
-                                  icon: Icons.notifications_off_outlined);
-                            }
-                            return;
+                          if (v) {
+                            await turnOnReminders(context);
+                          } else {
+                            await notifier.setFreshnessNotifications(false);
                           }
-                          await notifier.setFreshnessNotifications(v);
                         },
                 ),
             ]),

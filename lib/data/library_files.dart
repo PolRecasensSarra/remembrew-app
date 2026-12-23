@@ -36,6 +36,7 @@ class LibraryFiles {
     'currency',
     'freshness',
     'freshnessNotifications',
+    'reminderAsked',
     'recentSearches',
     'catalogLinked',
     'uploadDismissed',

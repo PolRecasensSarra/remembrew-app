@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/core/providers.dart';
 import 'package:remembrew/core/router.dart';
@@ -21,7 +22,7 @@ Future<void> settle(WidgetTester tester, [int times = 6]) async {
 }
 
 /// Pumps the whole app at the library, with what [seed] saves, on a phone of
-/// [size] with [filter] on.
+/// [size] with [filter] on and [prefs] saved.
 Future<CoffeeRepository> pumpLibrary(
   WidgetTester tester, {
   required Future<void> Function(CoffeeRepository) seed,
@@ -29,14 +30,16 @@ Future<CoffeeRepository> pumpLibrary(
   Size size = const Size(360, 780),
   double pixelRatio = 1,
   double textScale = 1,
+  Map<String, Object> prefs = const {},
+  List<Override> overrides = const [],
 }) async {
   tester.view.devicePixelRatio = pixelRatio;
   tester.view.physicalSize = size * pixelRatio;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
-  SharedPreferences.setMockInitialValues({});
-  final prefs = await SharedPreferences.getInstance();
+  SharedPreferences.setMockInitialValues({...prefs});
+  final saved = await SharedPreferences.getInstance();
   sqfliteFfiInit();
   final path = tempDbPath('library');
   final repo = (await tester.runAsync(() async {
@@ -48,7 +51,8 @@ Future<CoffeeRepository> pumpLibrary(
   final container = ProviderContainer(
     overrides: [
       repositoryProvider.overrideWithValue(repo),
-      sharedPrefsProvider.overrideWithValue(prefs),
+      sharedPrefsProvider.overrideWithValue(saved),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);

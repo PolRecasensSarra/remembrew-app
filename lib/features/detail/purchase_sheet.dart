@@ -14,6 +14,7 @@ import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
 import '../edit/form_widgets.dart';
 import 'freshness_bar.dart';
+import 'reminder_sheet.dart';
 
 /// Add / edit a purchase of a coffee (full-screen form).
 /// Opens the bag form. Completes with true when a bag was saved.
@@ -25,27 +26,41 @@ Future<bool> showPurchaseSheet(BuildContext context,
         {int? coffeeId,
         CatalogEntry? catalogEntry,
         Purchase? existing,
-        ValueChanged<int>? onAdded}) async =>
-    await pushFormPage<bool>(
-        context,
-        (_) => PurchaseForm(
-            coffeeId: coffeeId,
-            catalogEntry: catalogEntry,
-            existing: existing,
-            onAdded: onAdded)) ??
-    false;
+        ValueChanged<int>? onAdded}) async {
+  Purchase? bag;
+  final saved = await pushFormPage<bool>(
+          context,
+          (_) => PurchaseForm(
+              coffeeId: coffeeId,
+              catalogEntry: catalogEntry,
+              existing: existing,
+              onAdded: onAdded,
+              onSaved: (p) => bag = p)) ??
+      false;
+  if (bag case final bag? when context.mounted) await offerReminders(context, bag);
+  return saved;
+}
 
 /// Usual bag sizes, in grams.
 const _bagSizes = [100, 250, 340, 500, 1000];
 
 class PurchaseForm extends ConsumerStatefulWidget {
   const PurchaseForm(
-      {super.key, this.coffeeId, this.catalogEntry, this.existing, this.onAdded})
+      {super.key,
+      this.coffeeId,
+      this.catalogEntry,
+      this.existing,
+      this.onAdded,
+      this.onSaved})
       : assert((coffeeId == null) != (catalogEntry == null));
   final int? coffeeId;
   final CatalogEntry? catalogEntry;
   final Purchase? existing;
   final ValueChanged<int>? onAdded;
+
+  /// Gets the bag that was saved, unless a message with an Undo is showing:
+  /// nothing should open over it.
+  final ValueChanged<Purchase>? onSaved;
 
   @override
   ConsumerState<PurchaseForm> createState() => _PurchaseFormState();
@@ -183,6 +198,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
           icon: Icons.bookmark_remove_outlined,
           actionLabel: 'Undo',
           onAction: () => repo.addToWishlist(coffeeId, addedAt: wishlistedAt));
+    } else {
+      widget.onSaved?.call(p);
     }
     Navigator.pop(context, true);
   }
