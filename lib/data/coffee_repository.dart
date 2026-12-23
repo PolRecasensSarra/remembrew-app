@@ -8,6 +8,7 @@ import '../domain/coffee_filter.dart';
 import '../domain/coffee_search.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
+import '../domain/library_facets.dart';
 import '../domain/models.dart';
 import '../domain/package_barcode.dart';
 import '../domain/stats.dart';
@@ -104,6 +105,31 @@ class CoffeeRepository {
       for (final item in items)
         if (search.matches(item.coffee)) item,
     ];
+  }
+
+  /// The whole library as the filter menu needs it (see [LibraryFacets]).
+  Future<LibraryFacets> libraryFacets() async {
+    final items = await search(const CoffeeFilter());
+    final bags = <int, List<({CoffeeForm form, bool atHome})>>{};
+    final coffees = {for (final i in items) i.coffee.id!: i.coffee};
+    for (final r in await db.rawQuery(
+        'SELECT p.coffee_id, p.form, ${atHomeBag('p')} AS at_home FROM purchases p')) {
+      final id = r['coffee_id'] as int;
+      final coffee = coffees[id];
+      if (coffee == null) continue;
+      bags.putIfAbsent(id, () => []).add((
+        form: CoffeeForm.values.asNameMap()[r['form']] ?? coffee.form,
+        atHome: r['at_home'] == 1,
+      ));
+    }
+    final equipment = <int, Set<int>>{};
+    for (final r in await db.query('recipes', columns: ['coffee_id', 'equipment_id'])) {
+      equipment.putIfAbsent(r['coffee_id'] as int, () => {}).add(r['equipment_id'] as int);
+    }
+    return LibraryFacets([
+      for (final MapEntry(key: id, value: coffee) in coffees.entries)
+        LibraryFacet(coffee, bags: bags[id] ?? const [], equipmentIds: equipment[id] ?? const {}),
+    ]);
   }
 
   // --------------------------------------------------------------- wishlist

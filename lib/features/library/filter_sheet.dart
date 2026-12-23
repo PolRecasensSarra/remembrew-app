@@ -11,15 +11,11 @@ import '../../domain/varieties.dart';
 import '../common/widgets.dart';
 import '../edit/form_widgets.dart';
 
-/// Which coffees the sheet filters, and so which sections it has: the
-/// Coffee DB has nothing personal, and has varieties.
-enum FilterSheetKind { library, catalog }
-
+/// The filters of "Search by name", over the Coffee DB.
 void showFilterSheet(
   BuildContext context, {
   required CoffeeFilter initial,
   required ValueChanged<CoffeeFilter> onApply,
-  FilterSheetKind kind = FilterSheetKind.library,
 }) {
   showModalBottomSheet<void>(
     context: context,
@@ -27,20 +23,14 @@ void showFilterSheet(
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => FilterSheet(initial: initial, onApply: onApply, kind: kind),
+    builder: (_) => FilterSheet(initial: initial, onApply: onApply),
   );
 }
 
 class FilterSheet extends ConsumerStatefulWidget {
-  const FilterSheet({
-    super.key,
-    required this.initial,
-    required this.onApply,
-    this.kind = FilterSheetKind.library,
-  });
+  const FilterSheet({super.key, required this.initial, required this.onApply});
   final CoffeeFilter initial;
   final ValueChanged<CoffeeFilter> onApply;
-  final FilterSheetKind kind;
 
   /// The countries shown while the copy of the Coffee DB has no coffees.
   static const defaultCountries = [
@@ -62,7 +52,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   @override
   void initState() {
     super.initState();
-    if (widget.kind == FilterSheetKind.catalog) _loadCatalog();
+    _loadCatalog();
   }
 
   Future<void> _loadCatalog() async {
@@ -115,38 +105,6 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
             selected: {value == null ? 0 : (value ? 1 : 2)},
             onSelectionChanged: (s) =>
                 onChanged(s.first == 0 ? null : s.first == 1),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Levels shown for a 1–5 tasting scale: Low = 1–2, Medium = 3, High = 4–5.
-  static const _bands = [NumRange<int>(1, 2), NumRange<int>(3, 3), NumRange<int>(4, 5)];
-
-  Widget _level(String title, NumRange<int> r, ValueChanged<NumRange<int>> onChanged,
-      {List<String> names = const ['Low', 'Medium', 'High']}) {
-    final selected = _bands.indexOf(r); // -1 = Any (or a legacy custom range)
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title),
-          const SizedBox(height: 6),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<int>(
-              showSelectedIcon: false,
-              segments: [
-                const ButtonSegment(value: -1, label: Text('Any')),
-                for (var i = 0; i < 3; i++)
-                  ButtonSegment(value: i, label: Text(names[i])),
-              ],
-              selected: {selected},
-              onSelectionChanged: (v) => onChanged(
-                  v.first == -1 ? const NumRange<int>() : _bands[v.first]),
-            ),
           ),
         ],
       ),
@@ -324,82 +282,8 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
         _scaSlider(),
       ];
 
-  List<Widget> _librarySections() {
-    final countries = ref.watch(usedCountriesProvider).value ?? const [];
-    final roasters = ref.watch(roastersProvider).value ?? const [];
-    final equipment = ref.watch(equipmentListProvider).value ?? const [];
-    return [
-      ..._typeSection(),
-      const SizedBox(height: 8),
-      _chips(CoffeeForm.values, f.forms, (e) => e.label,
-          (s) => setState(() => f = f.copyWith(forms: s))),
-      const SectionLabel('Origin country'),
-      if (countries.isEmpty)
-        const Text('Countries appear here once your coffees have an origin.')
-      else
-        _chips(countries, f.countries, _countryLabel,
-            (s) => setState(() => f = f.copyWith(countries: s))),
-      const SectionLabel('Roast level'),
-      _chips(RoastLevel.values, f.roastLevels, (e) => e.label,
-          (s) => setState(() => f = f.copyWith(roastLevels: s))),
-      const SectionLabel('My tasting profile'),
-      _level('Acidity', f.acidity, (r) => setState(() => f = f.copyWith(acidity: r))),
-      _level('Body', f.body, (r) => setState(() => f = f.copyWith(body: r)),
-          names: const ['Light', 'Medium', 'Full']),
-      Text(
-        'Uses the 1–5 scores from your own tasting: Low/Light = 1–2, '
-        'Medium = 3, High/Full = 4–5. Coffees you have not scored are hidden '
-        'while a level is selected.',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-      ..._flavourAndProcess(),
-      ..._bestForSection(),
-      const SectionLabel('Scores'),
-      _scaSlider(),
-      _minSlider(
-        title: 'My rating',
-        value: f.minRating,
-        min: 0,
-        max: 5,
-        divisions: 10,
-        format: (v) => v.toStringAsFixed(1),
-        onChanged: (v) => setState(() => f = f.copyWith(minRating: v)),
-      ),
-      _altitudeSlider(),
-      if (equipment.isNotEmpty) ...[
-        const SectionLabel('Brewed with'),
-        _chips(equipment.map((e) => e.id!), f.equipmentIds,
-            (id) => equipment.firstWhere((e) => e.id == id).name,
-            (s) => setState(() => f = f.copyWith(equipmentIds: s))),
-      ],
-      if (roasters.isNotEmpty) ...[
-        const SectionLabel('Roaster / brand'),
-        _chips(roasters, f.roasters, (e) => e,
-            (s) => setState(() => f = f.copyWith(roasters: s))),
-      ],
-      const SectionLabel('Personal'),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Favourites only'),
-        value: f.favoritesOnly,
-        onChanged: (v) => setState(() => f = f.copyWith(favoritesOnly: v)),
-      ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Would buy again'),
-        value: f.wouldBuyAgainOnly,
-        onChanged: (v) => setState(() => f = f.copyWith(wouldBuyAgainOnly: v)),
-      ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
-    final sections = switch (widget.kind) {
-      FilterSheetKind.library => _librarySections(),
-      FilterSheetKind.catalog => _catalogSections(),
-    };
-
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.9,
@@ -423,7 +307,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
             child: ListView(
               controller: scroll,
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-              children: sections,
+              children: _catalogSections(),
             ),
           ),
           SafeArea(

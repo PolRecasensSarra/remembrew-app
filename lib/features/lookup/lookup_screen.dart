@@ -118,7 +118,6 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     FocusManager.instance.primaryFocus?.unfocus();
     showFilterSheet(
       context,
-      kind: FilterSheetKind.catalog,
       initial: _filter,
       onApply: _filtered,
     );

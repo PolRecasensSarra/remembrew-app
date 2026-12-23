@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../data/catalog/catalog_sync.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
+import '../common/filter_menu.dart';
 import '../common/widgets.dart';
 import '../lookup/lookup_screen.dart';
 import 'active_filters.dart';
@@ -317,7 +318,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             children: [
               for (final (i, a) in active.indexed) ...[
                 if (i > 0) const SizedBox(width: 8),
-                _ActivePill(a, onRemove: () => _filtered(a.without, toTop: true)),
+                ActivePill(a, onRemove: () => _filtered(a.without, toTop: true)),
               ],
             ],
           ),
@@ -461,58 +462,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         ),
       ],
     ];
-  }
-}
-
-/// The pill of a filter that is on; touching it anywhere turns it off.
-class _ActivePill extends StatelessWidget {
-  const _ActivePill(this.filter, {required this.onRemove});
-  final ActiveFilter filter;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: 'Remove ${filter.label}',
-      excludeSemantics: true,
-      onTap: onRemove,
-      child: Material(
-        key: ValueKey('active-${filter.group}-${filter.value}'),
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onRemove,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
-            child: Padding(
-              padding: const EdgeInsets.only(left: 14, right: 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (filter.flag != null) ...[
-                    Text(filter.flag!, style: const TextStyle(fontSize: 16)),
-                    const SizedBox(width: 6),
-                  ],
-                  Text(
-                    filter.label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: scheme.onPrimary,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(Icons.close, size: 18, color: scheme.onPrimary),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
