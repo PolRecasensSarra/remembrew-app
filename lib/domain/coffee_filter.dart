@@ -69,7 +69,7 @@ class CoffeeFilter {
   final double? minSca;
   final int? minAltitude;
 
-  /// Highest altitude asked for. Only Discover uses it.
+  /// Highest altitude asked for.
   final int? maxAltitude;
   final double? minRating;
   final Set<FlavorCategory> flavorCategories;

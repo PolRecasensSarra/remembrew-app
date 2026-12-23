@@ -18,7 +18,9 @@ import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/domain/stats.dart';
 import 'package:remembrew/features/detail/coffee_sheet_sections.dart';
 import 'package:remembrew/features/common/widgets.dart';
+import 'package:remembrew/features/common/filter_menu.dart';
 import 'package:remembrew/features/library/coffee_card.dart';
+import 'package:remembrew/features/library/library_screen.dart';
 import 'package:remembrew/features/edit/form_widgets.dart';
 import 'package:remembrew/features/edit/origin_fields.dart';
 import 'package:remembrew/features/recipes/recipe_screen.dart';
@@ -179,20 +181,27 @@ void main() {
       expect(find.text('Brazil Cerrado'), findsNothing);
     });
 
-    testWidgets('active filters show on the Filters chip; no matches offers to clear them',
+    testWidgets('active filters fill the button and show as pills; no matches offers to clear them',
         (tester) async {
       await _pumpApp(tester, seed: _seedTwo);
-      expect(find.widgetWithText(ActionChip, 'Filters'), findsOneWidget);
+      Color? button() =>
+          tester.widget<Material>(find.byKey(const ValueKey('library-filters'))).color;
+      expect(button(), Colors.transparent);
+      expect(find.byType(ActivePill), findsNothing);
 
       // No favourites yet, so the list is empty and offers the way out.
-      await tester.tap(find.widgetWithText(FilterChip, 'Favourites'));
+      ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+          .read(filterProvider.notifier)
+          .update(const CoffeeFilter(shelf: ShelfView.atHome, favoritesOnly: true));
       await _settle(tester);
-      expect(find.widgetWithText(ActionChip, 'Filters · 1'), findsOneWidget);
+      expect(button(), isNot(Colors.transparent));
+      expect(find.widgetWithText(ActivePill, 'Favourites'), findsOneWidget);
       expect(find.text('No coffees match'), findsOneWidget);
 
       await tester.tap(find.text('Clear filters'));
       await _settle(tester);
-      expect(find.widgetWithText(ActionChip, 'Filters'), findsOneWidget);
+      expect(button(), Colors.transparent);
+      expect(find.byType(ActivePill), findsNothing);
       expect(find.text('Kenya Nyeri'), findsOneWidget);
     });
 

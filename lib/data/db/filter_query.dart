@@ -104,11 +104,12 @@ SqlClause buildFilterClause(CoffeeFilter f) {
     conds.add('c.sca_score >= ?');
     args.add(f.minSca);
   }
-  if (f.minAltitude != null) {
-    // Any component grown that high.
-    conds.add('EXISTS (SELECT 1 FROM coffee_origins o WHERE o.coffee_id = c.id '
-        'AND COALESCE(o.altitude_max, o.altitude_min) >= ?)');
-    args.add(f.minAltitude);
+  if (f.minAltitude != null || f.maxAltitude != null) {
+    // Any component grown at some height of the range.
+    conds.add('EXISTS (SELECT 1 FROM coffee_origins o WHERE o.coffee_id = c.id'
+        '${f.minAltitude == null ? '' : ' AND COALESCE(o.altitude_max, o.altitude_min) >= ?'}'
+        '${f.maxAltitude == null ? '' : ' AND COALESCE(o.altitude_min, o.altitude_max) <= ?'})');
+    args.addAll([?f.minAltitude, ?f.maxAltitude]);
   }
   if (f.minRating != null) {
     conds.add('c.rating >= ?');

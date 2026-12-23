@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,9 +11,11 @@ import '../../domain/coffee_filter.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
 import '../common/coffee_bean_icon.dart';
+import '../common/filter_menu.dart';
 import '../common/widgets.dart';
+import '../discover/active_filters.dart';
 import 'coffee_card.dart';
-import 'filter_sheet.dart';
+import 'library_filter_sheet.dart';
 import 'search_suggestions.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -183,6 +186,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final list = ref.watch(coffeeListProvider);
     final notifier = ref.read(filterProvider.notifier);
     final scheme = Theme.of(context).colorScheme;
+    final equipment = ref.watch(equipmentListProvider).value ?? const [];
+    final active = activeFilters(
+      filter,
+      const {},
+      equipmentNames: {for (final e in equipment) e.id!: e.name},
+    );
 
     final compare = _compare;
     if (_searching && compare == null) return _buildSearch(context);
@@ -220,7 +229,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
             title: compare != null
                 ? Text('Compare · ${compare.length}/2 selected')
-                : const _Wordmark(),
+                // Only shrinks on a narrow screen with large text.
+                : const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: _Wordmark(),
+                  ),
             actions: compare != null
                 ? null
                 : [
@@ -229,68 +243,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       icon: const Icon(Icons.search),
                       onPressed: _openSearch,
                     ),
-                    const SizedBox(width: 4),
+                    _FiltersButton(
+                      on: filter.activeCount > 0,
+                      onPressed: () => showLibraryFilterSheet(
+                        context,
+                        initial: filter,
+                        onApply: notifier.update,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
                   ],
             // Compare is on standby: the screen and route exist, but there is
             // no entry point in the UI for now (see ROADMAP.md).
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(48),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: 40,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          FiltersChip(
-                            count: filter.activeCount,
-                            onPressed: () => showFilterSheet(
-                              context,
-                              initial: filter,
-                              onApply: notifier.update,
-                            ),
-                          ),
-                          _QuickChip(
-                            label: 'Specialty',
-                            selected: filter.specialty == true,
-                            onTap: (v) => notifier.update(
-                                filter.copyWith(specialty: v ? true : null)),
-                          ),
-                          _QuickChip(
-                            label: 'Favourites',
-                            selected: filter.favoritesOnly,
-                            onTap: (v) => notifier
-                                .update(filter.copyWith(favoritesOnly: v)),
-                          ),
-                          for (final f in CoffeeForm.values)
-                            _QuickChip(
-                              label: f.label,
-                              selected: filter.forms.contains(f),
-                              onTap: (v) => notifier.update(filter.copyWith(
-                                forms: v
-                                    ? {...filter.forms, f}
-                                    : ({...filter.forms}..remove(f)),
-                              )),
-                            ),
-                          for (final t in [BrewTarget.espresso, BrewTarget.filter])
-                            _QuickChip(
-                              label: 'For ${t.label.toLowerCase()}',
-                              selected: filter.bestFor.contains(t),
-                              onTap: (v) => notifier.update(filter.copyWith(
-                                bestFor: v
-                                    ? {...filter.bestFor, t}
-                                    : ({...filter.bestFor}..remove(t)),
-                              )),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            bottom: compare != null || active.isEmpty
+                ? null
+                : _ActivePills(
+                    active,
+                    height: _ActivePills.heightOf(context),
+                    onChange: notifier.update,
+                  ),
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -537,6 +508,68 @@ class _SearchResultsState extends ConsumerState<_SearchResults> {
   }
 }
 
+/// Opens the filters; filled while there are some on.
+class _FiltersButton extends StatelessWidget {
+  const _FiltersButton({required this.on, required this.onPressed});
+  final bool on;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: Material(
+        key: const ValueKey('library-filters'),
+        color: on ? scheme.primary : Colors.transparent,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: IconButton(
+          tooltip: 'Filters',
+          padding: EdgeInsets.zero,
+          icon: Icon(Icons.tune, color: on ? scheme.onPrimary : null),
+          onPressed: onPressed,
+        ),
+      ),
+    );
+  }
+}
+
+/// The filters that are on, under the bar; touching one turns it off.
+class _ActivePills extends StatelessWidget implements PreferredSizeWidget {
+  const _ActivePills(this.active, {required this.height, required this.onChange});
+  final List<ActiveFilter> active;
+  final double height;
+  final ValueChanged<CoffeeFilter> onChange;
+
+  /// 36, or what the flag takes (16, its tallest text) when the text is large.
+  static double heightOf(BuildContext context) {
+    final line = DefaultTextStyle.of(context).style.height ?? 1.43;
+    return max(36, (MediaQuery.textScalerOf(context).scale(16) * line).ceilToDouble());
+  }
+
+  @override
+  Size get preferredSize => Size.fromHeight(height + 12);
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topLeft,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Row(
+        children: [
+          for (final (i, a) in active.indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            ActivePill(a, onRemove: () => onChange(a.without)),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
 /// App name as the library header: "Remem" + "brew" in the accent colour.
 class _Wordmark extends StatelessWidget {
   const _Wordmark();
@@ -638,22 +671,6 @@ class _SortSheet extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Opens the filter sheet. Tinted, with the count, while filters are on.
-class _QuickChip extends StatelessWidget {
-  const _QuickChip({required this.label, required this.selected, required this.onTap});
-  final String label;
-  final bool selected;
-  final ValueChanged<bool> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(label: Text(label), selected: selected, onSelected: onTap),
     );
   }
 }
