@@ -370,12 +370,12 @@ void main() {
       final saved = await tester.runAsync(() => repo.search(const CoffeeFilter()));
       expect(saved!.single.coffee.name, 'Colombia Huila');
       expect(find.text('No bag logged yet.'), findsOneWidget);
-      expect(find.text('Coffee added'), findsWidgets);
-      expect(find.text('Log a bag'), findsWidgets);
-
-      // Let the message dismiss itself before the test ends.
-      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Added to your library'), findsOneWidget);
+      expect(find.text('Do you want to log a bag too?'), findsOneWidget);
+      await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
+      expect(find.text('Added to your library'), findsNothing);
+      expect(find.text('No bag logged yet.'), findsOneWidget);
     });
 
     testWidgets('formats: edit one, add one, remove one, then save', (tester) async {
