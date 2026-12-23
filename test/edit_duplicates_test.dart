@@ -104,9 +104,9 @@ Future<List<Coffee>> _saved(WidgetTester tester) async => [
     item.coffee,
 ];
 
-/// Lets "Coffee added" go before the test ends.
+/// Closes the question about the bag before the test ends.
 Future<void> _finish(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 5));
+  await tester.tap(find.text('Not now'));
   await tester.pumpAndSettle();
 }
 
@@ -154,7 +154,6 @@ void main() {
     await _settle(tester);
     final coffee = (await _saved(tester)).single;
     expect((coffee.catalogId, coffee.catalogStatus), ('b', CatalogStatus.unverified));
-    await _finish(tester);
   });
 
   testWidgets('a similar one: closing goes back, a different one is saved', (tester) async {
