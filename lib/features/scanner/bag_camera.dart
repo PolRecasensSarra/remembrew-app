@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
@@ -31,9 +33,11 @@ abstract interface class BagCamera {
   Widget preview();
 }
 
-/// Reads all the text of a photo, on the phone.
+/// Reads the text of a photo, on the phone.
 abstract interface class LabelReader {
-  Future<String> read(String path);
+  /// All the text, and then again with what a second, slower read adds. Stop
+  /// listening once the text is enough: the second read is not done.
+  Stream<String> read(String path);
 }
 
 final bagCameraProvider = Provider.autoDispose<BagCamera>((ref) {
@@ -212,16 +216,75 @@ class _MlKitReader implements LabelReader {
   const _MlKitReader();
 
   @override
-  Future<String> read(String path) async {
+  Stream<String> read(String path) async* {
     final recognizer = TextRecognizer();
     try {
-      return (await recognizer.processImage(
+      final first = await recognizer.processImage(
         InputImage.fromFilePath(path),
-      )).text;
+      );
+      yield first.text;
+      final second = await recognizer.processImage(
+        await _withoutSideways(path, first),
+      );
+      yield '${first.text}\n${second.text}';
     } finally {
       await recognizer.close();
     }
   }
+}
+
+/// The longest side of the photo in the second read, at most twice what it was.
+const _secondReadSide = 2400;
+
+/// The photo with the sideways text of [first] covered, and bigger. Large
+/// sideways lettering keeps ML Kit from seeing the upright label beside it.
+Future<InputImage> _withoutSideways(String path, RecognizedText first) async {
+  final codec = await ui.instantiateImageCodec(await File(path).readAsBytes());
+  final photo = (await codec.getNextFrame()).image;
+  codec.dispose();
+  final scale = (_secondReadSide / math.max(photo.width, photo.height))
+      .clamp(1.0, 2.0)
+      .toDouble();
+  final width = (photo.width * scale).round();
+  final height = (photo.height * scale).round();
+
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)
+    ..scale(scale)
+    ..drawImage(
+      photo,
+      Offset.zero,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  final cover = Paint()..color = const Color(0xFFFFFFFF);
+  for (final block in first.blocks) {
+    for (final line in block.lines.where(_sideways)) {
+      canvas.drawPath(
+        Path()..addPolygon([
+          for (final p in line.cornerPoints)
+            Offset(p.x.toDouble(), p.y.toDouble()),
+        ], true),
+        cover,
+      );
+    }
+  }
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(width, height);
+  final bytes = await image.toByteData();
+  picture.dispose();
+  image.dispose();
+  photo.dispose();
+  return InputImage.fromBitmap(
+    bitmap: bytes!.buffer.asUint8List(),
+    width: width,
+    height: height,
+  );
+}
+
+/// Closer to vertical than to horizontal, either way up.
+bool _sideways(TextLine line) {
+  final angle = (line.angle ?? 0).abs();
+  return angle > 45 && angle < 135;
 }
 
 /// Deletes a photo taken only to read it.

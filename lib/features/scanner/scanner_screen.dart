@@ -331,11 +331,17 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
     await _stopCamera();
     var found = const <CatalogEntry>[];
     try {
-      final text = await ref.read(labelReaderProvider).read(path);
+      final reader = ref.read(labelReaderProvider);
       final catalog =
           await ref.read(catalogDatabaseProvider)?.everyCoffee() ??
           const <CatalogEntry>[];
-      found = await compute(_match, (text, catalog));
+      if (catalog.isNotEmpty) {
+        await for (final text in reader.read(path)) {
+          if (!mounted || job != _job) return;
+          found = await compute(_match, (text, catalog));
+          if (found.isNotEmpty) break;
+        }
+      }
     } catch (_) {
       found = const [];
     }

@@ -79,14 +79,20 @@ class _FakeCamera implements BagCamera {
 /// Reads [text] from any photo, or fails.
 class _FakeReader implements LabelReader {
   String text = '';
+
+  /// What the second read adds.
+  String more = '';
   bool fails = false;
+  bool readTwice = false;
   final reads = <String>[];
 
   @override
-  Future<String> read(String path) async {
+  Stream<String> read(String path) async* {
     reads.add(path);
     if (fails) throw StateError('cannot read');
-    return text;
+    yield text;
+    readTwice = true;
+    yield '$text\n$more';
   }
 }
 
@@ -571,6 +577,29 @@ void main() {
         expect(added!.barcodes, [_ean]);
       },
     );
+
+    testWidgets('found at once: the photo is not read again', (tester) async {
+      await pumpScanner(tester, coffees: several);
+      reader.text = 'NOMAD\nGachatha';
+      await photo(tester);
+      expect(find.text('Is this it?'), findsOneWidget);
+      expect(reader.readTwice, isFalse);
+    });
+
+    testWidgets('not found at once: the second read adds what was missing', (
+      tester,
+    ) async {
+      await pumpScanner(tester, coffees: several);
+      reader.text = 'NOMAD';
+      reader.more = 'Gachatha';
+      await photo(tester);
+      expect(reader.readTwice, isTrue);
+      expect(find.text('Is this it?'), findsOneWidget);
+      expect(
+        find.textContaining('Gachatha', findRichText: true),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('a reader that fails: search by name, without a message', (
       tester,
