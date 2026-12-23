@@ -563,6 +563,7 @@ class Purchase {
     this.roastDate,
     this.openedDate,
     this.finishedDate,
+    this.form,
     this.notes,
   })  : uuid = uuid ?? newUuidV7(),
         date = date ?? DateTime.now();
@@ -581,6 +582,10 @@ class Purchase {
   /// When the bag was used up. A finished bag leaves "At home" and is no
   /// longer tracked for freshness.
   DateTime? finishedDate;
+
+  /// Whole bean or ground; null in the bags logged before v14, which count as
+  /// the form of their coffee.
+  CoffeeForm? form;
   String? notes;
 
   bool get isFinished => finishedDate != null;
@@ -609,6 +614,7 @@ class Purchase {
         'roast_date': roastDate?.millisecondsSinceEpoch,
         'opened_date': openedDate?.millisecondsSinceEpoch,
         'finished_date': finishedDate?.millisecondsSinceEpoch,
+        'form': form?.name,
         'notes': notes,
       };
 
@@ -624,6 +630,7 @@ class Purchase {
         roastDate: _toDate(r['roast_date']),
         openedDate: _toDate(r['opened_date']),
         finishedDate: _toDate(r['finished_date']),
+        form: CoffeeForm.values.asNameMap()[r['form']],
         notes: r['notes'] as String?,
       );
 }
@@ -705,6 +712,7 @@ class CoffeeListItem {
       this.roastDate,
       this.openedDate,
       this.finishedDate,
+      this.bagForm,
       this.state = BagState.none,
       this.bagCount = 0});
   final Coffee coffee;
@@ -721,6 +729,9 @@ class CoffeeListItem {
   final DateTime? roastDate;
   final DateTime? openedDate;
   final DateTime? finishedDate;
+
+  /// Form of that bag; null when it was not said.
+  final CoffeeForm? bagForm;
 
   final BagState state;
 

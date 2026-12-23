@@ -166,7 +166,10 @@ class FreshnessNotifications {
       final c = item.coffee;
       if (!item.state.atHome) continue;
       final f = Freshness.of(c,
-          roastDate: item.roastDate, openedDate: item.openedDate, now: now);
+          form: item.bagForm,
+          roastDate: item.roastDate,
+          openedDate: item.openedDate,
+          now: now);
       if (f == null || c.id == null) continue;
       // Slots 1–2 for the open bag, 3–4 for the unopened ones.
       final base = item.state == BagState.open ? 0 : 2;

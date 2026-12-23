@@ -13,6 +13,7 @@ import 'recipes_section.dart';
 import 'tasting_screen.dart';
 import 'coffee_sheet_sections.dart';
 import 'purchase_sheet.dart';
+import 'rate_sheet.dart';
 import 'sensory_radar.dart';
 
 class CoffeeDetailScreen extends ConsumerStatefulWidget {
@@ -234,9 +235,15 @@ class _BagSection extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
 
     // Moves the bag on and offers to undo it.
-    Future<void> step(Purchase updated, String message, IconData icon) async {
+    Future<void> step(Purchase updated, String message, IconData icon,
+        {bool askRating = false}) async {
       await repo.savePurchase(updated);
       if (!context.mounted) return;
+      if (askRating) {
+        await showRateSheet(context, detail.coffee,
+            onRated: (v) => repo.saveCoffee(detail.coffee.copy()..rating = v));
+        if (!context.mounted) return;
+      }
       showAppMessage(context, message,
           icon: icon,
           actionLabel: 'Undo',
@@ -288,6 +295,14 @@ class _BagSection extends ConsumerWidget {
     } else {
       final f = freshnessOfCurrent(detail);
       final opened = state == BagState.open;
+      final ground = (latest.form ?? detail.coffee.form) == CoffeeForm.ground;
+      final stateLine = [
+        if (ground) 'Ground',
+        if (opened)
+          '${ground ? 'opened' : 'Opened'} ${df.format(latest.openedDate!)}'
+        else
+          ground ? 'unopened' : 'Unopened',
+      ].join(' · ');
       // The stages of a bag's life, the current one lit. Grey while the roast
       // date is unknown, so the card keeps its shape either way.
       final stageBar = Row(key: const ValueKey('stage-bar'), children: [
@@ -308,8 +323,7 @@ class _BagSection extends ConsumerWidget {
       ]);
       body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (f == null) ...[
-          Text(opened ? 'Opened ${df.format(latest.openedDate!)}' : 'Unopened',
-              style: t.titleSmall),
+          Text(stateLine, style: t.titleSmall),
           const SizedBox(height: 12),
           stageBar,
           const SizedBox(height: 10),
@@ -333,7 +347,7 @@ class _BagSection extends ConsumerWidget {
           const SizedBox(height: 10),
           Text(
             [
-              opened ? 'Opened ${df.format(latest.openedDate!)}' : 'Unopened',
+              stateLine,
               'roasted ${df.format(f.roastDate)}',
               'best until ${df.format(f.bestUntil)}',
             ].join(' · '),
@@ -348,6 +362,7 @@ class _BagSection extends ConsumerWidget {
               Purchase.fromRow(latest.toRow())..finishedDate = DateTime.now(),
               'Bag finished. It stays in your library',
               Icons.check_circle_outline,
+              askRating: detail.coffee.rating == null,
             ),
             icon: const Icon(Icons.check_circle_outline, size: 18),
             label: const Text('Mark as finished'),

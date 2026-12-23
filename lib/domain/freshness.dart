@@ -8,7 +8,7 @@ import 'models.dart';
 Freshness? freshnessOfCurrent(CoffeeDetail d) {
   final p = currentBag(d.purchases);
   if (p == null || bagStateOf(p, d.purchases) == BagState.finished) return null;
-  return Freshness.of(d.coffee, roastDate: p.roastDate, openedDate: p.openedDate);
+  return Freshness.of(d.coffee, form: p.form, roastDate: p.roastDate, openedDate: p.openedDate);
 }
 
 /// Where a bag is in its life, from the roast date (and opening date).
@@ -59,9 +59,10 @@ class Freshness {
 
   static DateTime _min(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
 
-  /// Rest after roasting, from what the coffee is recommended for.
-  static int restDaysFor(Coffee c) {
-    if (c.form == CoffeeForm.ground) return 0;
+  /// Rest after roasting, from what the coffee is recommended for. Ground
+  /// coffee needs none; [form] as in [of].
+  static int restDaysFor(Coffee c, [CoffeeForm? form]) {
+    if ((form ?? c.form) == CoffeeForm.ground) return 0;
     final espresso = c.bestFor.contains(BrewTarget.espresso) || c.bestFor.contains(BrewTarget.milk);
     final filter = c.bestFor.any((b) => const {
           BrewTarget.filter,
@@ -74,17 +75,19 @@ class Freshness {
     return 7;
   }
 
-  /// Null when the roast date is unknown or the bag is finished.
+  /// Null when the roast date is unknown or the bag is finished. [form] is that
+  /// of the bag; without it, the one of the coffee.
   static Freshness? of(Coffee coffee,
-      {required DateTime? roastDate,
+      {CoffeeForm? form,
+      required DateTime? roastDate,
       DateTime? openedDate,
       DateTime? finishedDate,
       DateTime? now}) {
     if (roastDate == null || finishedDate != null) return null;
     final today = now ?? DateTime.now();
     final roast = DateTime(roastDate.year, roastDate.month, roastDate.day);
-    final ground = coffee.form == CoffeeForm.ground;
-    final readyOn = _add(roast, restDaysFor(coffee));
+    final ground = (form ?? coffee.form) == CoffeeForm.ground;
+    final readyOn = _add(roast, restDaysFor(coffee, form));
     var bestUntil = _add(roast, ground ? 30 : 42);
     if (openedDate != null) {
       final opened = DateTime(openedDate.year, openedDate.month, openedDate.day);

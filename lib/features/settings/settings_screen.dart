@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../data/freshness_notifications.dart';
+import '../../data/problem_email.dart';
 import '../../domain/account.dart';
 import '../../domain/currencies.dart';
 import '../auth/sign_out.dart';
@@ -45,12 +46,27 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _reportProblem(BuildContext context, WidgetRef ref) async {
+    var opened = false;
+    try {
+      final email = problemEmail(await ref.read(appInfoProvider.future), await phoneName());
+      opened = await ref.read(openLinkProvider)(email);
+    } on Exception {
+      // No email app: said below.
+    }
+    if (!opened && context.mounted) {
+      showAppMessage(context, 'No email app found. Write to $supportEmail',
+          icon: Icons.error_outline);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final cur = currencyFor(s.currency);
     final account = ref.watch(accountProvider);
+    final version = ref.watch(appInfoProvider).value?.version ?? '';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -159,10 +175,22 @@ class SettingsScreen extends ConsumerWidget {
           const SectionLabel('About'),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.flag_outlined),
+            title: const Text('Report a problem'),
+            onTap: () => _reportProblem(context, ref),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.info_outline),
-            title: const Text('Remembrew'),
-            subtitle: const Text('Coffee data from the Remembrew catalog.'),
-            onTap: () => showLicensePage(context: context, applicationName: 'Remembrew'),
+            title: const Text('Licenses'),
+            onTap: () => showLicensePage(
+                context: context, applicationName: 'Remembrew', applicationVersion: version),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.tag),
+            title: const Text('Version'),
+            trailing: Text(version, style: Theme.of(context).textTheme.bodyMedium),
           ),
           if (account is SignedInAccount) ...[
             const SizedBox(height: 32),
