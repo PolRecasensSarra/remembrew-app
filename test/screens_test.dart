@@ -1569,6 +1569,26 @@ void main() {
       expect(find.text('Add coffee'), findsOneWidget);
     });
 
+    testWidgets('a library card shows the rating as one star and its number',
+        (tester) async {
+      await _pumpApp(tester, seed: (r) async {
+        await r.saveCoffee(Coffee(name: 'Kenya Nyeri', rating: 4.5, scaScore: 86.25));
+        await r.saveCoffee(Coffee(name: 'Brasil'));
+      });
+      await tester.tap(find.text('Library'));
+      await _settle(tester);
+      expect(find.byType(CoffeeCard), findsNWidgets(2));
+      // A coffee without a rating shows nothing.
+      expect(find.byType(RatingNumber), findsOneWidget);
+      expect(find.text('4.5'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('4.5 of 5 stars')), findsOneWidget);
+      expect(find.byType(RatingStars), findsNothing);
+      // It still fits beside a long SCA score on a small phone.
+      await tester.binding.setSurfaceSize(const Size(360, 700));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the two shelves fit on a small phone', (tester) async {
       await _pumpApp(tester, seed: _seedTwo);
       await tester.binding.setSurfaceSize(const Size(360, 700));
@@ -1635,7 +1655,7 @@ void main() {
       expect(find.text('Kenya Nyeri'), findsOneWidget);
       expect(find.text('1 coffee'), findsOneWidget);
       // The card shows the bag, not my rating.
-      expect(find.byType(RatingStars), findsNothing);
+      expect(find.byType(RatingNumber), findsNothing);
       await tester.tap(find.text('Kenya Nyeri'));
       await _settle(tester);
 

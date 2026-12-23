@@ -71,6 +71,12 @@ class AppTheme {
           ? const Color(0xFFFF8A80)
           : const Color(0xFFD32F2F);
 
+  /// The star of a rating, readable on both themes.
+  static Color starColor(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFFFFB300)
+          : const Color(0xFFC77700);
+
   /// Colour scale used for the roast level indicator (light → dark).
   static Color roastColor(RoastLevel level) => switch (level) {
         RoastLevel.light => const Color(0xFFC8A27A),
