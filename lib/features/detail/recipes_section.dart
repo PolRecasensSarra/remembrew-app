@@ -290,6 +290,10 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
   /// The user changed a setting value: drink changes stop applying defaults.
   bool _valuesTouched = false;
 
+  /// Every recipe of the library, and whether the values are of one of them.
+  List<Recipe> _recipes = const [];
+  bool _fromLast = false;
+
   /// Rebuilds the value inputs when values are replaced (defaults applied).
   int _valuesGeneration = 0;
 
@@ -308,11 +312,14 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
   String get _currentDrink =>
       _drinkChoice == _otherDrink ? _customDrink.text.trim() : (_drinkChoice ?? '');
 
-  /// New recipes start from the standard values for the equipment type and
-  /// the drink's volume, until the user edits a value themselves.
+  /// New recipes start from the last one of that drink on that equipment, else
+  /// from the standard values for the equipment type and the drink's volume,
+  /// until the user edits a value themselves.
   void _applyDefaults(Equipment e) {
     if (!_isNewRecipe || _valuesTouched) return;
-    _r!.values = recipeStartValues(e, _currentDrink);
+    final last = lastRecipeOf(e, _currentDrink, _recipes);
+    _fromLast = last != null;
+    _r!.values = last == null ? recipeStartValues(e, _currentDrink) : {...last.values};
     _valuesGeneration++;
   }
 
@@ -388,7 +395,8 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
   @override
   Widget build(BuildContext context) {
     final equipment = ref.watch(equipmentListProvider).value;
-    if (equipment == null) {
+    final recipes = ref.watch(allRecipesProvider);
+    if (equipment == null || (recipes.isLoading && !recipes.hasValue)) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (equipment.isEmpty) {
@@ -416,6 +424,7 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
         ),
       );
     }
+    _recipes = [for (final item in recipes.value ?? const <RecipeListItem>[]) item.recipe];
     _init(equipment);
     final r = _r!;
     final e = equipment.firstWhere((x) => x.id == r.equipmentId, orElse: () => equipment.first);
@@ -494,7 +503,9 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
             if (_isNewRecipe && !_valuesTouched && r.values.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text('Starting from standard values for $_currentDrink.',
+                child: Text(_fromLast
+                        ? 'Starting from your last recipe for $_currentDrink.'
+                        : 'Starting from standard values for $_currentDrink.',
                     style: t.bodySmall),
               ),
             ParamValuesEditor(

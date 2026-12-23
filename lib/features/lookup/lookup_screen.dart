@@ -6,20 +6,26 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../data/catalog/catalog_sync.dart';
+import '../../data/catalog/upload_queue.dart';
 import '../../data/db/catalog_database.dart';
+import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
 import '../../domain/models.dart';
 import '../common/catalog_results.dart';
 import '../common/widgets.dart';
 import '../library/coffee_card.dart';
 import '../library/filter_sheet.dart';
+import '../scanner/owned_card.dart';
 
 /// Search a coffee by name in the library and in the Coffee DB, while typing
 /// or by filters.
 /// The Coffee DB is the copy on the phone, so it works without a connection.
 class LookupScreen extends ConsumerStatefulWidget {
-  const LookupScreen({super.key, this.initialQuery});
+  const LookupScreen({super.key, this.initialQuery, this.barcode});
   final String? initialQuery;
+
+  /// Scanned, and no coffee has it: the one picked keeps it.
+  final String? barcode;
 
   /// How long typing has to stop before searching.
   static const typingPause = Duration(milliseconds: 250);
@@ -85,6 +91,26 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
       if (!_searching) _forget();
     });
     _run();
+  }
+
+  void _openEntry(CatalogEntry entry) {
+    final code = widget.barcode;
+    context.push(
+      code == null
+          ? '/catalog/${entry.id}'
+          : '/catalog/${entry.id}?barcode=${Uri.encodeQueryComponent(code)}',
+    );
+  }
+
+  /// The bag scanned is of a coffee of the library: the same card as when the
+  /// scanner finds it. The barcode is only kept once an action is chosen.
+  Future<void> _scannedOwned(Coffee coffee) async {
+    final action = await showOwnedCard(context, ref, coffee);
+    if (!mounted || (action != 'open' && action != 'buy')) return;
+    await ref.read(repositoryProvider).addBarcode(coffee.id!, widget.barcode!);
+    unawaited(ref.read(uploadQueueProvider)?.request(UploadTrigger.edited));
+    if (!mounted) return;
+    context.pushReplacement('/coffee/${coffee.id}${action == 'buy' ? '?purchase=1' : ''}');
   }
 
   void _openFilters() {
@@ -176,7 +202,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
             child: EmptyState(
               icon: Icons.travel_explore,
               title: 'Find your coffee',
-              message: 'We search your library and the Coffee DB.',
+              message: 'We search your library and the catalog.',
             ),
           )
         else ...[
@@ -185,7 +211,10 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
             for (final item in _local.take(5))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: CoffeeCard(item: item),
+                child: CoffeeCard(
+                  item: item,
+                  onTap: widget.barcode == null ? null : () => _scannedOwned(item.coffee),
+                ),
               ),
           ],
           if (sync != null) ..._catalogSection(context),
@@ -196,7 +225,10 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
           child: TextButton.icon(
             onPressed: () => context.pushReplacement(
               '/add',
-              extra: Coffee(name: _query.text.trim()),
+              extra: Coffee(
+                name: _query.text.trim(),
+                packages: [CoffeePackage(barcode: widget.barcode)],
+              ),
             ),
             icon: const Icon(Icons.edit_note),
             label: const Text('Not found? Enter it manually'),
@@ -227,7 +259,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     final state = ref.watch(catalogStateProvider);
     if (!state.hasCopy && state.phase == CatalogSyncPhase.failed) return const [];
     return [
-      const SectionLabel('Remembrew Coffee DB'),
+      const SectionLabel('Remembrew catalog'),
       if (state.hasCopy) ...[
         ..._results(context),
       ] else
@@ -249,7 +281,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
       else if (found.verifiedCount == 0 && found.unverifiedCount == 0)
         const Text('No results.')
       else
-        CatalogResults(result: found, onOpen: (entry) => context.push('/catalog/${entry.id}')),
+        CatalogResults(result: found, onOpen: _openEntry),
     ];
   }
 }

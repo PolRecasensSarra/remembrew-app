@@ -134,7 +134,7 @@ void main() {
   ) async {
     await _pumpSearch(tester, coffees: _coffees);
     expect(
-      find.text('We search your library and the Coffee DB.'),
+      find.text('We search your library and the catalog.'),
       findsOneWidget,
     );
     expect(find.text('Not found? Enter it manually'), findsOneWidget);
@@ -145,7 +145,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'ki');
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('REMEMBREW COFFEE DB'), findsOneWidget);
+    expect(find.text('REMEMBREW CATALOG'), findsOneWidget);
     expect(_results(tester), isEmpty);
     await _settle(tester);
     expect(_results(tester), ['Kiamabara', 'Kii AA']);
@@ -239,7 +239,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     answer.complete(http.Response('', 500));
     await _settle(tester);
-    expect(find.text('REMEMBREW COFFEE DB'), findsNothing);
+    expect(find.text('REMEMBREW CATALOG'), findsNothing);
     expect(find.text("Couldn't get the coffees."), findsNothing);
     expect(find.text('No connection'), findsNothing);
     expect(find.text('Not found? Enter it manually'), findsOneWidget);
@@ -255,7 +255,7 @@ void main() {
     );
     await _type(tester, 'ki');
     expect(find.text('No connection'), findsOneWidget);
-    expect(find.text('REMEMBREW COFFEE DB'), findsNothing);
+    expect(find.text('REMEMBREW CATALOG'), findsNothing);
     expect(find.text('Try again'), findsNothing);
     expect(find.textContaining('Connect to the internet'), findsNothing);
     expect(find.text('Not found? Enter it manually'), findsOneWidget);
@@ -271,7 +271,7 @@ void main() {
     );
     await _settle(tester);
     expect(find.text('No connection'), findsNothing);
-    expect(find.text('REMEMBREW COFFEE DB'), findsOneWidget);
+    expect(find.text('REMEMBREW CATALOG'), findsOneWidget);
     expect(_results(tester), ['Kiamabara', 'Kii AA']);
   });
 
@@ -327,7 +327,7 @@ void main() {
     );
     await _type(tester, 'ki');
     expect(find.byType(CoffeeCard), findsOneWidget);
-    expect(find.text('REMEMBREW COFFEE DB'), findsNothing);
+    expect(find.text('REMEMBREW CATALOG'), findsNothing);
     expect(find.byType(RefreshIndicator), findsNothing);
   });
 
@@ -502,7 +502,7 @@ void main() {
     );
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
-    expect(find.text('Look it up in the Coffee DB'), findsOneWidget);
-    expect(find.text('Your library and the Coffee DB'), findsOneWidget);
+    expect(find.text('Look it up in the catalog'), findsOneWidget);
+    expect(find.text('Your library and the catalog'), findsOneWidget);
   });
 }

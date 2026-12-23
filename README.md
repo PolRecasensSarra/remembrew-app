@@ -90,7 +90,7 @@ You buy a bag of coffee, love it, and three months later you can't remember the 
 ## 🔒 Your data stays with you
 
 - **No ads.**
-- Your library is saved in your account, so it comes back on a new phone. Your own photos stay on your phone.
+- Your library is saved in your account, with your own photos, so it comes back on a new phone.
 - Everything works without a connection; changes are saved to your account when there is one.
 
 ## 📲 Download

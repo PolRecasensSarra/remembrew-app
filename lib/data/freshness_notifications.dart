@@ -46,8 +46,16 @@ class FreshnessNotifications {
   static final _tapped = StreamController<String>.broadcast();
   static bool _launchRead = false;
 
-  static String? _routeOf(NotificationResponse? response) =>
-      response?.payload == _wrappedPayload ? '/wrapped' : null;
+  static final _coffeePayload = RegExp(r'^coffee/[0-9]{1,15}$');
+
+  /// The route a notification with [payload] opens, or null when it only opens
+  /// the app. Nothing else ever reaches the router.
+  @visibleForTesting
+  static String? routeOf(String? payload) {
+    if (payload == null) return null;
+    if (payload == _wrappedPayload) return '/wrapped';
+    return _coffeePayload.hasMatch(payload) ? '/$payload' : null;
+  }
 
   /// The routes asked for by tapping a notification, the one that opened the
   /// app first and only once.
@@ -61,7 +69,7 @@ class FreshnessNotifications {
         _launchRead = true;
         try {
           final launch = await _plugin.getNotificationAppLaunchDetails();
-          final route = _routeOf(launch?.notificationResponse);
+          final route = routeOf(launch?.notificationResponse?.payload);
           if (launch != null && launch.didNotificationLaunchApp && route != null) {
             if (!routes.isClosed) routes.add(route);
           }
@@ -82,7 +90,7 @@ class FreshnessNotifications {
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
       onDidReceiveNotificationResponse: (response) {
-        if (_routeOf(response) case final route?) _tapped.add(route);
+        if (routeOf(response.payload) case final route?) _tapped.add(route);
       },
     );
     _ready = true;
@@ -166,7 +174,8 @@ class FreshnessNotifications {
         final when = DateTime(day.year, day.month, day.day, 10);
         if (!when.isAfter(now)) return;
         out.add(PlannedReminder(
-            id: c.id! * 10 + base + slot, when: when, title: title, body: body));
+            id: c.id! * 10 + base + slot, when: when, title: title, body: body,
+            payload: 'coffee/${c.id}'));
       }
 
       if (f.readyOn.isAfter(f.roastDate)) {

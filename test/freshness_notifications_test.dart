@@ -26,6 +26,8 @@ void main() {
     expect(r[0].when, DateTime(2026, 11, 11, 10)); // 10 days of rest for espresso
     expect(r[0].title, 'Kenya is ready to brew');
     expect(r[1].title, 'Use Kenya soon');
+    // Tapping either one opens the coffee.
+    expect(r.map((e) => FreshnessNotifications.routeOf(e.payload)), ['/coffee/3', '/coffee/3']);
     expect(r[1].when.isAfter(r[0].when), isTrue);
     expect(r.every((e) => e.when.hour == 10 && e.when.minute == 0), isTrue);
   });
@@ -72,6 +74,14 @@ void main() {
   test('only bags at home get reminders', () {
     final c = Coffee(id: 1, name: 'A');
     expect(plan([item(c, roastDate: roast, state: BagState.none)], roast), isEmpty);
+  });
+
+  test('a notification opens only the routes it knows', () {
+    expect(FreshnessNotifications.routeOf('wrapped'), '/wrapped');
+    expect(FreshnessNotifications.routeOf('coffee/12'), '/coffee/12');
+    for (final other in [null, '', 'coffee/', 'coffee/x', 'coffee/1/edit', '/settings']) {
+      expect(FreshnessNotifications.routeOf(other), isNull, reason: '$other');
+    }
   });
 
   test('ids are unique across several bags', () {

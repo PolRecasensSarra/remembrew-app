@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
@@ -13,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/providers.dart';
 import '../../domain/wrapped.dart';
+import '../common/keep_screen_on.dart';
 import '../common/widgets.dart';
 import 'wrapped_globe.dart';
 import 'wrapped_label.dart';
@@ -29,8 +29,6 @@ class WrappedScreen extends ConsumerStatefulWidget {
 }
 
 class _WrappedScreenState extends ConsumerState<WrappedScreen> {
-  static const _phone = MethodChannel('remembrew/screen');
-
   /// Read once: it does not change while it is open.
   WrappedData? _data;
   WrappedPhotos? _photos;
@@ -40,25 +38,16 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(_keepOn(true));
+    // It plays for more than a minute without a touch.
+    ScreenOn.hold();
     unawaited(_load());
   }
 
   @override
   void dispose() {
-    unawaited(_keepOn(false));
+    ScreenOn.release();
     _photos?.dispose();
     super.dispose();
-  }
-
-  /// It plays for more than a minute without a touch: the phone must not turn
-  /// its screen off.
-  Future<void> _keepOn(bool on) async {
-    try {
-      await _phone.invokeMethod<void>('keepOn', on);
-    } on MissingPluginException {
-      // Not on Android.
-    }
   }
 
   Future<void> _load() async {

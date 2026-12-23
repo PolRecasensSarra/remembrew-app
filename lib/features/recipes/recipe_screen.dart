@@ -11,6 +11,7 @@ import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
 import '../common/equipment_glyph.dart';
+import '../common/keep_screen_on.dart';
 import '../detail/recipes_section.dart';
 
 /// Full-screen view of one recipe, readable while brewing. The coffee is
@@ -31,7 +32,7 @@ class RecipeScreen extends ConsumerWidget {
               appBar: AppBar(),
               body: const EmptyState(icon: Icons.menu_book_outlined, title: 'Recipe not found'),
             )
-          : _RecipeView(recipe: d.$1, detail: d.$2),
+          : KeepScreenOn(child: _RecipeView(recipe: d.$1, detail: d.$2)),
     );
   }
 }

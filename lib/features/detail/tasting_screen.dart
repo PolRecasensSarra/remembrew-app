@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -14,7 +15,7 @@ Future<void> showTastingEditor(BuildContext context, Coffee coffee) =>
     pushFormPage<void>(context, (_) => TastingEditor(coffee: coffee));
 
 /// The personal side of a coffee: rating, sensory profile, aromas, flavours
-/// and whether you'd buy it again. Kept apart from the coffee's own data,
+/// notes and whether you'd buy it again. Kept apart from the coffee's own data,
 /// which describes the bag.
 class TastingEditor extends ConsumerStatefulWidget {
   const TastingEditor({super.key, required this.coffee});
@@ -29,9 +30,12 @@ class _TastingEditorState extends ConsumerState<TastingEditor> {
   late final String _initial = _snapshot();
   bool _saving = false;
 
+  /// Well under what the account takes for a whole coffee.
+  static const _notesMax = 2000;
+
   String _snapshot() => jsonEncode([
         c.rating, c.acidity, c.body, c.sweetness, c.bitterness, c.aftertaste,
-        c.aromaTags, c.flavorTags, c.wouldBuyAgain,
+        c.aromaTags, c.flavorTags, c.wouldBuyAgain, c.personalNotes,
       ]);
 
   @override
@@ -126,6 +130,19 @@ class _TastingEditorState extends ConsumerState<TastingEditor> {
                 onChanged: (v) => setState(() => c.flavorTags = v),
               ),
             ),
+          ]),
+          FormSection(title: 'Notes', icon: Icons.notes, children: [
+            TextFormField(
+              key: const ValueKey('personal-notes'),
+              initialValue: c.personalNotes,
+              minLines: 3,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              keyboardType: TextInputType.multiline,
+              inputFormatters: [LengthLimitingTextInputFormatter(_notesMax)],
+              onChanged: (v) => c.personalNotes = v.trim().isEmpty ? null : v.trim(),
+            ),
+            const SizedBox(height: 14),
           ]),
         ],
       ),

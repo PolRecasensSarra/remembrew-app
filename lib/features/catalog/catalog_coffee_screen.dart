@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../data/catalog/upload_queue.dart';
 import '../../data/recently_viewed.dart';
 import '../../domain/catalog_coffee.dart';
 import '../common/widgets.dart';
@@ -20,8 +21,12 @@ class CatalogCoffeeScreen extends ConsumerWidget {
     required this.catalogId,
     this.fromWishlist = false,
     this.onUse,
+    this.barcode,
   });
   final String catalogId;
+
+  /// The barcode of the bag being added, which no coffee has yet.
+  final String? barcode;
 
   /// Looked at while adding a coffee, to say "it is this one": the button does
   /// that, whether or not it is in the library already.
@@ -59,6 +64,7 @@ class CatalogCoffeeScreen extends ConsumerWidget {
               fromWishlist: fromWishlist,
               gone: gone,
               onUse: onUse,
+              barcode: barcode,
             ),
     );
   }
@@ -71,8 +77,10 @@ class _CatalogSheet extends ConsumerStatefulWidget {
     required this.fromWishlist,
     required this.gone,
     required this.onUse,
+    required this.barcode,
   });
   final VoidCallback? onUse;
+  final String? barcode;
 
   /// The id in the route; [entry] has another one when it was merged.
   final String requestedId;
@@ -120,7 +128,12 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
     if (_adding) return;
     _adding = true;
     try {
-      final id = await ref.read(repositoryProvider).addFromCatalog(widget.entry);
+      final code = widget.barcode;
+      final id = await ref.read(repositoryProvider).addFromCatalog(widget.entry, barcode: code);
+      if (!mounted) return;
+      if (code != null) {
+        unawaited(ref.read(uploadQueueProvider)?.request(UploadTrigger.edited));
+      }
       if (mounted) context.pushReplacement('/coffee/$id?created=1');
     } finally {
       _adding = false;

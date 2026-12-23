@@ -22,6 +22,12 @@ void main() {
   Future<List<Map<String, Object?>>> rows() => repo.db.query('wishlist', orderBy: 'added_at');
 
   group('addFromCatalog', () {
+    test('keeps the barcode scanned', () async {
+      final id = await repo.addFromCatalog(entry('b'), barcode: '8412345678905');
+      expect((await repo.getCoffee(id))!.barcodes, contains('8412345678905'));
+      expect(await repo.findByBarcode('8412345678905'), hasLength(1));
+    });
+
     test('creates a linked coffee once; then returns the latest', () async {
       final id = await repo.addFromCatalog(entry('a'));
       final c = (await repo.getCoffee(id))!;
