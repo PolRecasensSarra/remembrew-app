@@ -1,6 +1,7 @@
 package com.polrecasens.remembrew.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
@@ -274,7 +275,16 @@ class WidgetImages(private val context: Context) {
     val x = ((w - size) / 2).roundToInt()
     val y = ((h - size) / 2).roundToInt()
     icon.setBounds(x, y, x + size, y + size)
-    icon.alpha = 217
+    val night =
+        context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+    when {
+      // `photoTint` gives it its colour.
+      bag.roastColor == null -> {}
+      // White hardly shows over a light roast.
+      !night && Color.luminance(bag.roastColor) > 0.3f -> icon.setTint(context.getColor(R.color.widget_bean))
+      else -> icon.alpha = 217
+    }
     icon.draw(canvas)
   }
 
