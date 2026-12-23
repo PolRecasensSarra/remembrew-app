@@ -20,6 +20,14 @@ String atHomeBag(String p) => '($p.finished_date IS NULL AND NOT EXISTS ('
     'AND q.finished_date IS NOT NULL '
     'AND (q.date > $p.date OR (q.date = $p.date AND q.id > $p.id))))';
 
+/// True when purchase [p] (a table alias) was bought in one of [forms]. A bag
+/// that does not say it has the form of its coffee, that of the first format.
+/// The names are those of the enum, so they go straight into the SQL.
+String bagInForms(String p, Set<CoffeeForm> forms) =>
+    "COALESCE($p.form, (SELECT k.form FROM coffee_packages k WHERE k.coffee_id = $p.coffee_id "
+    "ORDER BY k.position, k.id LIMIT 1), '${CoffeeForm.wholeBean.name}') "
+    "IN (${forms.map((f) => "'${f.name}'").join(', ')})";
+
 /// Translates a [CoffeeFilter] into SQL over the `coffees c` table. The text is
 /// not a condition here: SQLite cannot ignore accents (see `CoffeeSearch`).
 SqlClause buildFilterClause(CoffeeFilter f) {
@@ -56,8 +64,13 @@ SqlClause buildFilterClause(CoffeeFilter f) {
     args.addAll(f.varieties.map((v) => jsonEncode(v).toLowerCase()));
   }
   if (f.forms.isNotEmpty) {
-    conds.add('EXISTS (SELECT 1 FROM coffee_packages k WHERE k.coffee_id = c.id '
-        'AND k.form IN (${_placeholders(f.forms.length)}))');
+    // How it was bought, not how the roaster sells it. Without any bag, the
+    // formats of the coffee are all there is to go by.
+    conds.add('(EXISTS (SELECT 1 FROM purchases p WHERE p.coffee_id = c.id '
+        'AND ${bagInForms('p', f.forms)}) '
+        'OR (NOT EXISTS (SELECT 1 FROM purchases p WHERE p.coffee_id = c.id) '
+        'AND EXISTS (SELECT 1 FROM coffee_packages k WHERE k.coffee_id = c.id '
+        'AND k.form IN (${_placeholders(f.forms.length)}))))');
     args.addAll(f.forms.map((e) => e.name));
   }
   inSet('c.roaster', f.roasters);
