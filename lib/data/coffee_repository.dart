@@ -196,6 +196,11 @@ class CoffeeRepository {
 
   Future<List<CoffeeListItem>> _atHome(CoffeeFilter filter) async {
     final clause = buildFilterClause(filter);
+    // Only the bags bought in the forms asked for, also for the count.
+    final bag = [
+      atHomeBag('p'),
+      if (filter.forms.isNotEmpty) bagInForms('p', filter.forms),
+    ].join(' AND ');
     // One row per coffee and state. SQLite takes the bare roast_date and
     // form from the row that gives the MAX / MIN: the last opened bag, the first bought
     // sealed one.
@@ -209,12 +214,12 @@ class CoffeeRepository {
           MAX(p.opened_date) AS opened, p.roast_date AS roast, p.form AS form,
           NULL AS first_bought
         FROM purchases p
-        WHERE ${atHomeBag('p')} AND p.opened_date IS NOT NULL
+        WHERE $bag AND p.opened_date IS NOT NULL
         GROUP BY p.coffee_id
         UNION ALL
         SELECT p.coffee_id, 'unopened', COUNT(*), NULL, p.roast_date, p.form, MIN(p.date)
         FROM purchases p
-        WHERE ${atHomeBag('p')} AND p.opened_date IS NULL
+        WHERE $bag AND p.opened_date IS NULL
         GROUP BY p.coffee_id
       ) h ON h.coffee_id = c.id
       WHERE ${clause.where}

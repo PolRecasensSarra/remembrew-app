@@ -120,6 +120,77 @@ void main() {
       expect(library.single.bagForm, CoffeeForm.ground);
     });
 
+    group('the Whole bean and Ground filters', () {
+      late CoffeeRepository repo;
+      final later = roast.add(const Duration(days: 9));
+
+      /// A coffee sold in [sold], with [bags].
+      Future<void> add(String name, List<Purchase> bags,
+          {List<CoffeeForm> sold = const [CoffeeForm.wholeBean]}) async {
+        final id = await repo.saveCoffee(
+            Coffee(name: name, packages: [for (final f in sold) CoffeePackage(form: f)]));
+        for (final bag in bags) {
+          await repo.savePurchase(bag..coffeeId = id);
+        }
+      }
+
+      Purchase bag(CoffeeForm? form, {bool open = false, bool finished = false}) => Purchase(
+          coffeeId: 0,
+          form: form,
+          date: roast,
+          openedDate: open || finished ? roast : null,
+          finishedDate: finished ? later : null);
+
+      Future<Set<String>> names(CoffeeForm form, ShelfView shelf) async => {
+            for (final i in await repo.search(CoffeeFilter(forms: {form}, shelf: shelf)))
+              i.coffee.name,
+          };
+
+      setUp(() async => repo = await openTestRepo(separate: true));
+
+      test('go by how the bag was bought, not by how the roaster sells it', () async {
+        await add('Bought ground', [bag(CoffeeForm.ground, open: true)]);
+        await add('Bought whole', [bag(CoffeeForm.wholeBean, open: true)],
+            sold: [CoffeeForm.ground]);
+        for (final shelf in ShelfView.values) {
+          expect(await names(CoffeeForm.ground, shelf), {'Bought ground'});
+          expect(await names(CoffeeForm.wholeBean, shelf), {'Bought whole'});
+        }
+      });
+
+      test('an old bag that does not say has the form of its coffee', () async {
+        await add('Old', [bag(null, open: true)], sold: [CoffeeForm.ground, CoffeeForm.wholeBean]);
+        for (final shelf in ShelfView.values) {
+          expect(await names(CoffeeForm.ground, shelf), {'Old'});
+          expect(await names(CoffeeForm.wholeBean, shelf), isEmpty);
+        }
+      });
+
+      test('a coffee without bags goes by its formats', () async {
+        await add('Never bought', [], sold: [CoffeeForm.wholeBean, CoffeeForm.ground]);
+        for (final form in CoffeeForm.values) {
+          expect(await names(form, ShelfView.library), {'Never bought'});
+        }
+      });
+
+      test('At home looks only at the bags at home, and counts only those', () async {
+        await add('Both', [
+          bag(CoffeeForm.ground, finished: true),
+          for (var i = 0; i < 2; i++) bag(CoffeeForm.wholeBean)..date = later,
+          bag(CoffeeForm.ground)..date = later,
+        ]);
+        await add('Ground before', [
+          bag(CoffeeForm.ground, finished: true),
+          bag(CoffeeForm.wholeBean)..date = later,
+        ]);
+        final home = await repo.search(
+            const CoffeeFilter(forms: {CoffeeForm.ground}, shelf: ShelfView.atHome));
+        expect([for (final i in home) (i.coffee.name, i.bagCount, i.bagForm)],
+            [('Both', 1, CoffeeForm.ground)]);
+        expect(await names(CoffeeForm.ground, ShelfView.library), {'Both', 'Ground before'});
+      });
+    });
+
     test('it travels to the cloud and back', () {
       final shape = itemShapes['purchase']!;
       expect(shape.knows('form'), isTrue);
