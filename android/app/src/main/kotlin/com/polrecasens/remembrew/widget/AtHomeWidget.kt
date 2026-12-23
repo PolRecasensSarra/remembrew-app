@@ -43,6 +43,7 @@ class AtHomeWidget : BaseWidget() {
       }
       slot.setImageViewBitmap(R.id.photo, images.photo(bag, w, size.h - 68, Corners(14f), cover = true))
       slot.photoBackground(R.id.photo, bag, R.drawable.widget_photo_empty_14)
+      slot.photoTint(context, R.id.photo, bag)
       slot.text(context, R.id.name, bag.name, 14f)
       val freshness = bag.freshness()
       val status =
@@ -109,6 +110,7 @@ class AtHomeWidget : BaseWidget() {
       row.setImageViewIcon(R.id.photo, images.compressed(photo))
     }
     row.photoBackground(R.id.photo, bag, R.drawable.widget_photo_empty_12)
+    row.photoTint(context, R.id.photo, bag)
     row.text(context, R.id.name, bag.name, 15f)
     row.show(R.id.roaster, bag.roaster != null)
     row.text(context, R.id.roaster, bag.roaster ?: "", 13f)

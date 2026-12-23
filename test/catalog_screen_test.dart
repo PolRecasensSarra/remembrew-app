@@ -21,6 +21,7 @@ import 'package:remembrew/domain/coffee_filter.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/common/catalog_photo.dart';
 import 'package:remembrew/features/common/widgets.dart';
+import 'package:remembrew/features/detail/purchase_sheet.dart';
 import 'package:remembrew/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -149,13 +150,45 @@ void main() {
     await _pumpApp(tester, location: '/catalog/a', coffees: [_withPhoto('a')]);
     await tester.tap(find.text('Add to library'));
     await _settle(tester);
-    expect(find.text('Coffee added'), findsOneWidget);
-    expect(find.text('Log a bag'), findsWidgets);
+    expect(find.text('Added to your library'), findsOneWidget);
     expect(find.text('THIS BAG'), findsOneWidget);
     expect(find.byType(VerifiedIcon), findsOneWidget);
     final id = await tester.runAsync(() => _repo.libraryCoffeeFor('a'));
     expect(id, isNotNull);
-    await tester.pump(const Duration(seconds: 5));
+
+    // Swiped away, the coffee stays, without a bag.
+    await tester.fling(find.text('Added to your library'), const Offset(0, 400), 2000);
+    await _settle(tester);
+    expect(find.text('Added to your library'), findsNothing);
+    expect(find.byType(PurchaseForm), findsNothing);
+    final detail = await tester.runAsync(() => _repo.getDetail(id!));
+    expect(detail!.purchases, isEmpty);
+  });
+
+  testWidgets('added after a scan, the code stays; Log a bag opens New bag', (tester) async {
+    await _pumpApp(
+      tester,
+      location: '/catalog/a?barcode=8412345678905',
+      coffees: [_withPhoto('a')],
+    );
+    await tester.tap(find.text('Add to library'));
+    await _settle(tester);
+    await tester.tap(
+      find.descendant(of: find.byType(BottomSheet), matching: find.text('Log a bag')),
+    );
+    await _settle(tester);
+    expect(find.text('New bag'), findsOneWidget);
+    // With the photo of the catalog.
+    expect(
+      find.descendant(of: find.byType(PurchaseForm), matching: find.byType(CoffeeThumb)),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Save bag'));
+    await _settle(tester);
+    final id = await tester.runAsync(() => _repo.libraryCoffeeFor('a'));
+    final detail = (await tester.runAsync(() => _repo.getDetail(id!)))!;
+    expect(detail.purchases, hasLength(1));
+    expect([for (final p in detail.coffee.packages) p.barcode], contains('8412345678905'));
   });
 
   testWidgets('a coffee already in the library opens its library sheet', (tester) async {
@@ -167,7 +200,7 @@ void main() {
     );
     expect(find.text('THIS BAG'), findsOneWidget);
     expect(find.text('Add to library'), findsNothing);
-    expect(find.text('Coffee added'), findsNothing);
+    expect(find.text('Added to your library'), findsNothing);
   });
 
   testWidgets('the bookmark puts it on the Wishlist, takes it off and undoes', (tester) async {

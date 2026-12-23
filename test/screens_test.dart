@@ -18,7 +18,9 @@ import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/domain/stats.dart';
 import 'package:remembrew/features/detail/coffee_sheet_sections.dart';
 import 'package:remembrew/features/common/widgets.dart';
+import 'package:remembrew/features/common/filter_menu.dart';
 import 'package:remembrew/features/library/coffee_card.dart';
+import 'package:remembrew/features/library/library_screen.dart';
 import 'package:remembrew/features/edit/form_widgets.dart';
 import 'package:remembrew/features/edit/origin_fields.dart';
 import 'package:remembrew/features/recipes/recipe_screen.dart';
@@ -179,20 +181,27 @@ void main() {
       expect(find.text('Brazil Cerrado'), findsNothing);
     });
 
-    testWidgets('active filters show on the Filters chip; no matches offers to clear them',
+    testWidgets('active filters fill the button and show as pills; no matches offers to clear them',
         (tester) async {
       await _pumpApp(tester, seed: _seedTwo);
-      expect(find.widgetWithText(ActionChip, 'Filters'), findsOneWidget);
+      Color? button() =>
+          tester.widget<Material>(find.byKey(const ValueKey('library-filters'))).color;
+      expect(button(), Colors.transparent);
+      expect(find.byType(ActivePill), findsNothing);
 
       // No favourites yet, so the list is empty and offers the way out.
-      await tester.tap(find.widgetWithText(FilterChip, 'Favourites'));
+      ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+          .read(filterProvider.notifier)
+          .update(const CoffeeFilter(shelf: ShelfView.atHome, favoritesOnly: true));
       await _settle(tester);
-      expect(find.widgetWithText(ActionChip, 'Filters · 1'), findsOneWidget);
+      expect(button(), isNot(Colors.transparent));
+      expect(find.widgetWithText(ActivePill, 'Favourites'), findsOneWidget);
       expect(find.text('No coffees match'), findsOneWidget);
 
       await tester.tap(find.text('Clear filters'));
       await _settle(tester);
-      expect(find.widgetWithText(ActionChip, 'Filters'), findsOneWidget);
+      expect(button(), Colors.transparent);
+      expect(find.byType(ActivePill), findsNothing);
       expect(find.text('Kenya Nyeri'), findsOneWidget);
     });
 
@@ -361,12 +370,12 @@ void main() {
       final saved = await tester.runAsync(() => repo.search(const CoffeeFilter()));
       expect(saved!.single.coffee.name, 'Colombia Huila');
       expect(find.text('No bag logged yet.'), findsOneWidget);
-      expect(find.text('Coffee added'), findsWidgets);
-      expect(find.text('Log a bag'), findsWidgets);
-
-      // Let the message dismiss itself before the test ends.
-      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Added to your library'), findsOneWidget);
+      expect(find.text('Do you want to log a bag too?'), findsOneWidget);
+      await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
+      expect(find.text('Added to your library'), findsNothing);
+      expect(find.text('No bag logged yet.'), findsOneWidget);
     });
 
     testWidgets('formats: edit one, add one, remove one, then save', (tester) async {
@@ -1569,6 +1578,26 @@ void main() {
       expect(find.text('Add coffee'), findsOneWidget);
     });
 
+    testWidgets('a library card shows the rating as one star and its number',
+        (tester) async {
+      await _pumpApp(tester, seed: (r) async {
+        await r.saveCoffee(Coffee(name: 'Kenya Nyeri', rating: 4.5, scaScore: 86.25));
+        await r.saveCoffee(Coffee(name: 'Brasil'));
+      });
+      await tester.tap(find.text('Library'));
+      await _settle(tester);
+      expect(find.byType(CoffeeCard), findsNWidgets(2));
+      // A coffee without a rating shows nothing.
+      expect(find.byType(RatingNumber), findsOneWidget);
+      expect(find.text('4.5'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('4.5 of 5 stars')), findsOneWidget);
+      expect(find.byType(RatingStars), findsNothing);
+      // It still fits beside a long SCA score on a small phone.
+      await tester.binding.setSurfaceSize(const Size(360, 700));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the two shelves fit on a small phone', (tester) async {
       await _pumpApp(tester, seed: _seedTwo);
       await tester.binding.setSurfaceSize(const Size(360, 700));
@@ -1635,7 +1664,7 @@ void main() {
       expect(find.text('Kenya Nyeri'), findsOneWidget);
       expect(find.text('1 coffee'), findsOneWidget);
       // The card shows the bag, not my rating.
-      expect(find.byType(RatingStars), findsNothing);
+      expect(find.byType(RatingNumber), findsNothing);
       await tester.tap(find.text('Kenya Nyeri'));
       await _settle(tester);
 

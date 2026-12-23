@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +6,6 @@ import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
 import '../../core/remembrew_icons.dart';
-import '../../core/theme.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/enums.dart';
 import '../../domain/freshness.dart';
@@ -16,6 +14,7 @@ import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
 import '../edit/form_widgets.dart';
 import 'freshness_bar.dart';
+import 'reminder_sheet.dart';
 
 /// Add / edit a purchase of a coffee (full-screen form).
 /// Opens the bag form. Completes with true when a bag was saved.
@@ -27,27 +26,41 @@ Future<bool> showPurchaseSheet(BuildContext context,
         {int? coffeeId,
         CatalogEntry? catalogEntry,
         Purchase? existing,
-        ValueChanged<int>? onAdded}) async =>
-    await pushFormPage<bool>(
-        context,
-        (_) => PurchaseForm(
-            coffeeId: coffeeId,
-            catalogEntry: catalogEntry,
-            existing: existing,
-            onAdded: onAdded)) ??
-    false;
+        ValueChanged<int>? onAdded}) async {
+  Purchase? bag;
+  final saved = await pushFormPage<bool>(
+          context,
+          (_) => PurchaseForm(
+              coffeeId: coffeeId,
+              catalogEntry: catalogEntry,
+              existing: existing,
+              onAdded: onAdded,
+              onSaved: (p) => bag = p)) ??
+      false;
+  if (bag case final bag? when context.mounted) await offerReminders(context, bag);
+  return saved;
+}
 
 /// Usual bag sizes, in grams.
 const _bagSizes = [100, 250, 340, 500, 1000];
 
 class PurchaseForm extends ConsumerStatefulWidget {
   const PurchaseForm(
-      {super.key, this.coffeeId, this.catalogEntry, this.existing, this.onAdded})
+      {super.key,
+      this.coffeeId,
+      this.catalogEntry,
+      this.existing,
+      this.onAdded,
+      this.onSaved})
       : assert((coffeeId == null) != (catalogEntry == null));
   final int? coffeeId;
   final CatalogEntry? catalogEntry;
   final Purchase? existing;
   final ValueChanged<int>? onAdded;
+
+  /// Gets the bag that was saved, unless a message with an Undo is showing:
+  /// nothing should open over it.
+  final ValueChanged<Purchase>? onSaved;
 
   @override
   ConsumerState<PurchaseForm> createState() => _PurchaseFormState();
@@ -70,9 +83,20 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
   /// Some values were copied from this coffee's previous bag.
   bool _prefilled = false;
 
-  /// The weight is typed rather than picked from the bag sizes.
-  late bool _otherWeight =
-      _weight.text.isNotEmpty && !_bagSizes.contains(int.tryParse(_weight.text));
+  /// "Other" was touched, or its weight is being typed. See [_isOther].
+  bool _otherWeight = false;
+
+  /// The sizes the roaster sells, or the usual ones when it does not say.
+  static List<int> _sizesOf(Coffee? coffee) {
+    final sizes = {for (final p in coffee?.packages ?? const <CoffeePackage>[]) ?p.weightG}.toList()
+      ..sort();
+    return sizes.isEmpty ? _bagSizes : sizes;
+  }
+
+  /// Whether the weight is typed rather than picked from [sizes].
+  bool _isOther(List<int> sizes) =>
+      _otherWeight ||
+      (_weight.text.isNotEmpty && !sizes.contains(int.tryParse(_weight.text.trim())));
 
   /// A new shop is being typed rather than picked from the known ones.
   bool _newShop = false;
@@ -174,6 +198,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
           icon: Icons.bookmark_remove_outlined,
           actionLabel: 'Undo',
           onAction: () => repo.addToWishlist(coffeeId, addedAt: wishlistedAt));
+    } else {
+      widget.onSaved?.call(p);
     }
     Navigator.pop(context, true);
   }
@@ -209,6 +235,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
         id == null ? _catalogCoffee : ref.watch(coffeeDetailProvider(id)).value?.coffee;
     final shops = ref.watch(shopsProvider).value ?? const <String>[];
     final weight = int.tryParse(_weight.text.trim());
+    final sizes = _sizesOf(coffee);
+    final otherWeight = _isOther(sizes);
     final freshness = coffee == null
         ? null
         : Freshness.of(
@@ -270,9 +298,9 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
                 ),
                 const SizedBox(height: 12),
                 ChipChoices<int>(
-                  values: _bagSizes,
-                  selected: _otherWeight ? null : weight,
-                  labelOf: (g) => g >= 1000 ? '${g ~/ 1000} kg' : '$g g',
+                  values: sizes,
+                  selected: otherWeight ? null : weight,
+                  labelOf: (g) => g % 1000 == 0 ? '${g ~/ 1000} kg' : '$g g',
                   onChanged: (g) => setState(() {
                     _otherWeight = false;
                     _weight.text = g?.toString() ?? '';
@@ -280,23 +308,25 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
                   trailing: [
                     ChoiceChip(
                       label: const Text('Other'),
-                      selected: _otherWeight,
+                      selected: otherWeight,
                       showCheckmark: false,
                       visualDensity: VisualDensity.compact,
                       onSelected: (on) => setState(() {
                         _otherWeight = on;
-                        if (on) _weight.clear();
+                        if (on || !sizes.contains(weight)) _weight.clear();
                       }),
                     ),
                   ],
                 ),
-                if (_otherWeight) ...[
+                if (otherWeight) ...[
                   const SizedBox(height: 12),
                   SizedBox(
                     width: 160,
                     child: TextField(
                       controller: _weight,
                       autofocus: _weight.text.isEmpty,
+                      // The field stays while it is emptied or says a size.
+                      onChanged: (_) => _otherWeight = true,
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(hintText: '750', suffixText: 'g'),
                     ),
@@ -458,10 +488,6 @@ class _Ticket extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final photo = coffee?.photoPath;
-    final hasPhoto = photo != null && File(photo).existsSync();
-    final roast = coffee?.roastLevel;
-    final tone = roast == null ? scheme.primary : AppTheme.roastColor(roast);
 
     return Card(
       color: scheme.surfaceContainer,
@@ -473,19 +499,10 @@ class _Ticket extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    width: 52,
-                    height: 52,
-                    child: hasPhoto
-                        ? Image.file(File(photo), fit: BoxFit.cover)
-                        : ColoredBox(
-                            color: tone,
-                            child: const Icon(Icons.coffee_outlined, color: Colors.white),
-                          ),
-                  ),
-                ),
+                if (coffee case final coffee?)
+                  CoffeeThumb(coffee: coffee, size: 52, radius: 14)
+                else
+                  const SizedBox.square(dimension: 52),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

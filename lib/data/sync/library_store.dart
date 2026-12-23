@@ -26,7 +26,11 @@ class SyncSettings {
   Map<String, Object?> read() => {
         'currency': prefs.getString('${prefix}currency') ?? 'EUR',
         'freshness': prefs.getBool('${prefix}freshness') ?? false,
+        'reminderAsked': prefs.getBool('${prefix}reminderAsked') ?? false,
       };
+
+  /// What [read] gives; anything else that arrives is of a newer version.
+  static const keys = {'currency', 'freshness', 'reminderAsked'};
 
   Future<void> write(Map<String, Object?> data) async {
     final currency = data['currency'];
@@ -36,6 +40,8 @@ class SyncSettings {
       await prefs.setBool('${prefix}freshness', freshness);
       if (!freshness) await prefs.setBool('${prefix}freshnessNotifications', false);
     }
+    // Once asked, it is never asked again: a false never takes it back.
+    if (data['reminderAsked'] == true) await prefs.setBool('${prefix}reminderAsked', true);
   }
 }
 
@@ -191,7 +197,7 @@ Future<void> _apply(DatabaseExecutor db, String kind, String uuid,
     applied.settings = data;
     await done({
       for (final MapEntry(:key, :value) in data.entries)
-        if (key != 'currency' && key != 'freshness') key: value,
+        if (!SyncSettings.keys.contains(key)) key: value,
     });
     return;
   }

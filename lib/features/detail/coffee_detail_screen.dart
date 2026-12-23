@@ -9,6 +9,7 @@ import '../../domain/enums.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../common/widgets.dart';
+import 'added_sheet.dart';
 import 'recipes_section.dart';
 import 'tasting_screen.dart';
 import 'coffee_sheet_sections.dart';
@@ -28,7 +29,7 @@ class CoffeeDetailScreen extends ConsumerStatefulWidget {
   /// Opens the "new purchase" sheet right away (used after a re-scan).
   final bool openPurchase;
 
-  /// Arrived here from creating the coffee: confirm it and offer to log a bag.
+  /// Arrived here from adding the coffee: confirm it and offer to log a bag.
   final bool justCreated;
 
   @override
@@ -45,17 +46,16 @@ class _CoffeeDetailScreenState extends ConsumerState<CoffeeDetailScreen> {
       });
     }
     if (widget.justCreated) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        showAppMessage(
-          context,
-          'Coffee added',
-          icon: Icons.check_circle_outline,
-          actionLabel: 'Log a bag',
-          onAction: () => showPurchaseSheet(context, coffeeId: widget.coffeeId),
-        );
-      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _offerBag());
     }
+  }
+
+  Future<void> _offerBag() async {
+    if (!mounted) return;
+    final detail = await ref.read(coffeeDetailProvider(widget.coffeeId).future);
+    if (!mounted || detail == null || detail.purchases.isNotEmpty) return;
+    final yes = await showAddedSheet(context, detail.coffee);
+    if (yes && mounted) await showPurchaseSheet(context, coffeeId: widget.coffeeId);
   }
 
   @override
@@ -152,7 +152,7 @@ class _DetailView extends ConsumerWidget {
                 // ------------------------------------------------- machine
                 SectionLabel('How I brew it',
                     trailing: TextButton.icon(
-                      onPressed: () => showRecipeEditor(context, coffeeId: c.id!),
+                      onPressed: () => addRecipe(context, ref, c.id!),
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Add'),
                     )),

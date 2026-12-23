@@ -6,6 +6,8 @@
     <color name="widget_on_surface_variant">#52443B</color>
     <color name="widget_primary">#8A5022</color>
     <color name="widget_photo_empty">#FFDCC6</color>
+    <!-- The drawing over widget_photo_empty. -->
+    <color name="widget_bean">#6F4E37</color>
     <color name="widget_bar_empty">#1F221A15</color>
     <color name="widget_dot_off">#47221A15</color>
     <color name="widget_dot_on">#E6221A15</color>

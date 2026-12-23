@@ -6,6 +6,8 @@
     <color name="widget_on_surface_variant">#D7C3B7</color>
     <color name="widget_primary">#FFB784</color>
     <color name="widget_photo_empty">#5B412F</color>
+    <!-- White at 85 % over widget_photo_empty. -->
+    <color name="widget_bean">#E6E3E0</color>
     <color name="widget_bar_empty">#1FF0DFD6</color>
     <color name="widget_dot_off">#47F0DFD6</color>
     <color name="widget_dot_on">#E6F0DFD6</color>

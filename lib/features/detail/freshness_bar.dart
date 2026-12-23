@@ -98,12 +98,16 @@ class FreshnessTimeline extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Text('Roasted ${df.format(f.roastDate)}', style: t.bodySmall),
-            const Spacer(),
-            Text(past > 0 ? 'Today' : 'Best until ${df.format(f.bestUntil)}', style: t.bodySmall),
-          ],
+        // With large text they go one under the other.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Text('Roasted ${df.format(f.roastDate)}', style: t.bodySmall),
+              Text(past > 0 ? 'Today' : 'Best until ${df.format(f.bestUntil)}', style: t.bodySmall),
+            ],
+          ),
         ),
       ],
     );

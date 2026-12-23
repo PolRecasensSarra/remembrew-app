@@ -67,8 +67,9 @@ class EquipmentListScreen extends ConsumerWidget {
 }
 
 /// Lets the user pick a type; the editor opens prefilled with its template.
-void showNewEquipmentSheet(BuildContext context) {
-  showModalBottomSheet<void>(
+/// Completes with the id of the equipment saved, or null if there is none.
+Future<int?> showNewEquipmentSheet(BuildContext context) async {
+  final type = await showModalBottomSheet<EquipmentType>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
@@ -94,16 +95,15 @@ void showNewEquipmentSheet(BuildContext context) {
                 leading: equipmentGlyph(t),
                 title: Text(t.label),
                 subtitle: Text(_templateSummary(t)),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  context.push('/equipment/new', extra: t);
-                },
+                onTap: () => Navigator.pop(sheet, t),
               ),
           ],
         ),
       ),
     ),
   );
+  if (type == null || !context.mounted) return null;
+  return context.push<int>('/equipment/new', extra: type);
 }
 
 String _templateSummary(EquipmentType t) {

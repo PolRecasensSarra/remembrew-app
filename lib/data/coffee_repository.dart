@@ -8,6 +8,7 @@ import '../domain/coffee_filter.dart';
 import '../domain/coffee_search.dart';
 import '../domain/enums.dart';
 import '../domain/equipment.dart';
+import '../domain/library_facets.dart';
 import '../domain/models.dart';
 import '../domain/package_barcode.dart';
 import '../domain/stats.dart';
@@ -106,6 +107,31 @@ class CoffeeRepository {
     ];
   }
 
+  /// The whole library as the filter menu needs it (see [LibraryFacets]).
+  Future<LibraryFacets> libraryFacets() async {
+    final items = await search(const CoffeeFilter());
+    final bags = <int, List<({CoffeeForm form, bool atHome})>>{};
+    final coffees = {for (final i in items) i.coffee.id!: i.coffee};
+    for (final r in await db.rawQuery(
+        'SELECT p.coffee_id, p.form, ${atHomeBag('p')} AS at_home FROM purchases p')) {
+      final id = r['coffee_id'] as int;
+      final coffee = coffees[id];
+      if (coffee == null) continue;
+      bags.putIfAbsent(id, () => []).add((
+        form: CoffeeForm.values.asNameMap()[r['form']] ?? coffee.form,
+        atHome: r['at_home'] == 1,
+      ));
+    }
+    final equipment = <int, Set<int>>{};
+    for (final r in await db.query('recipes', columns: ['coffee_id', 'equipment_id'])) {
+      equipment.putIfAbsent(r['coffee_id'] as int, () => {}).add(r['equipment_id'] as int);
+    }
+    return LibraryFacets([
+      for (final MapEntry(key: id, value: coffee) in coffees.entries)
+        LibraryFacet(coffee, bags: bags[id] ?? const [], equipmentIds: equipment[id] ?? const {}),
+    ]);
+  }
+
   // --------------------------------------------------------------- wishlist
 
   /// What is on the wishlist, in [sort] order (the last added first by
@@ -196,6 +222,11 @@ class CoffeeRepository {
 
   Future<List<CoffeeListItem>> _atHome(CoffeeFilter filter) async {
     final clause = buildFilterClause(filter);
+    // Only the bags bought in the forms asked for, also for the count.
+    final bag = [
+      atHomeBag('p'),
+      if (filter.forms.isNotEmpty) bagInForms('p', filter.forms),
+    ].join(' AND ');
     // One row per coffee and state. SQLite takes the bare roast_date and
     // form from the row that gives the MAX / MIN: the last opened bag, the first bought
     // sealed one.
@@ -209,12 +240,12 @@ class CoffeeRepository {
           MAX(p.opened_date) AS opened, p.roast_date AS roast, p.form AS form,
           NULL AS first_bought
         FROM purchases p
-        WHERE ${atHomeBag('p')} AND p.opened_date IS NOT NULL
+        WHERE $bag AND p.opened_date IS NOT NULL
         GROUP BY p.coffee_id
         UNION ALL
         SELECT p.coffee_id, 'unopened', COUNT(*), NULL, p.roast_date, p.form, MIN(p.date)
         FROM purchases p
-        WHERE ${atHomeBag('p')} AND p.opened_date IS NULL
+        WHERE $bag AND p.opened_date IS NULL
         GROUP BY p.coffee_id
       ) h ON h.coffee_id = c.id
       WHERE ${clause.where}

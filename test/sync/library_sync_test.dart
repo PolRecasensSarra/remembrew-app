@@ -526,6 +526,30 @@ void main() {
     },
   );
 
+  test('having been asked about the reminders reaches the other phone, and stays', () async {
+    await prefs.setBool('a.reminderAsked', true);
+    await a.repo.noteSettingsChange();
+    await a.run();
+    expect(server.items[('settings', 'account')]!.data!['reminderAsked'], isTrue);
+    await b.run();
+    expect(prefs.getBool('b.reminderAsked'), isTrue);
+    // It is a known field: it is not also kept as one of a newer version.
+    expect(await b.count('sync_extra'), 0);
+
+    // A false, or nothing as an older version sends, does not take it back.
+    for (final old in [
+      {'currency': 'GBP', 'freshness': false, 'reminderAsked': false},
+      {'currency': 'USD', 'freshness': false},
+    ]) {
+      final c = await phone('c');
+      await prefs.setBool('c.reminderAsked', true);
+      server.items[('settings', 'account')] = (data: old, updatedAt: 2);
+      await c.run();
+      expect(prefs.getString('c.currency'), old['currency']);
+      expect(prefs.getBool('c.reminderAsked'), isTrue);
+    }
+  });
+
   test('fields of a newer version of the app are kept', () async {
     final coffee = await addCoffee(a, 'Newer');
     await a.run();
