@@ -16,6 +16,7 @@ import '../common/widgets.dart';
 import '../discover/active_filters.dart';
 import 'coffee_card.dart';
 import 'library_filter_sheet.dart';
+import 'open_coffee_cards.dart';
 import 'search_suggestions.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -341,12 +342,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                 ];
               }
-              Widget card(CoffeeListItem item, {bool showState = true, bool hero = true}) {
+              Widget card(CoffeeListItem item,
+                  {bool showState = true, bool hero = true, bool brief = false}) {
                 final id = item.coffee.id!;
                 return CoffeeCard(
                   item: item,
                   showState: showState,
                   hero: hero,
+                  brief: brief,
                   selected: compare?.contains(id),
                   onTap: compare != null ? () => _toggleCompare(id) : null,
                   onLongPress: compare == null ? null : () => _toggleCompare(id),
@@ -369,7 +372,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 final open = [for (final i in items) if (i.state == BagState.open) i];
                 final sealed = [for (final i in items) if (i.state == BagState.unopened) i];
                 final openIds = {for (final i in open) i.coffee.id};
-                Widget section(String title, List<CoffeeListItem> its, {required bool last}) =>
+                Widget section(String title, List<CoffeeListItem> its,
+                        {required bool last, bool big = false}) =>
                     SliverMainAxisGroup(slivers: [
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -378,15 +382,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               '$title · ${its.fold<int>(0, (n, i) => n + i.bagCount)}'),
                         ),
                       ),
-                      list([
-                        for (final i in its)
-                          card(i,
-                              showState: false,
-                              hero: i.state == BagState.open || !openIds.contains(i.coffee.id)),
-                      ], bottom: last ? 96 : 0),
+                      if (big)
+                        SliverPadding(
+                          padding: EdgeInsets.only(top: 4, bottom: last ? 96 : 0),
+                          sliver: SliverToBoxAdapter(child: OpenCoffeeCards(its)),
+                        )
+                      else
+                        list([
+                          for (final i in its)
+                            card(i,
+                                showState: false,
+                                hero: i.state == BagState.open || !openIds.contains(i.coffee.id),
+                                brief: i.state == BagState.unopened),
+                        ], bottom: last ? 96 : 0),
                     ]);
                 body = [
-                  if (open.isNotEmpty) section('Open', open, last: sealed.isEmpty),
+                  if (open.isNotEmpty)
+                    // Comparing picks from the usual cards.
+                    section('Open', open, last: sealed.isEmpty, big: compare == null),
                   if (sealed.isNotEmpty) section('Unopened', sealed, last: true),
                 ];
               } else {

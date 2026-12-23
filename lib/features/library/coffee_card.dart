@@ -20,6 +20,7 @@ class CoffeeCard extends ConsumerWidget {
     this.showState = true,
     this.hero = true,
     this.personal = true,
+    this.brief = false,
     this.note,
   });
 
@@ -29,6 +30,10 @@ class CoffeeCard extends ConsumerWidget {
   /// Shows what is the user's own: rating, favourite heart and favourite
   /// recipe. Off on the read-only Wishlist, which shows only the bag.
   final bool personal;
+
+  /// Leaves out the tasting notes and the favourite recipe: a bag that is still
+  /// closed is not being brewed.
+  final bool brief;
 
   /// Flies the photo to the coffee's page. Off for the second card of a coffee
   /// shown twice (open and unopened), as a hero tag must be unique.
@@ -129,7 +134,7 @@ class CoffeeCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     OriginFlags(origins: c.origins),
-                    if (notes.isNotEmpty) ...[
+                    if (!brief && notes.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         notes.take(3).join(' · '),
@@ -146,7 +151,7 @@ class CoffeeCard extends ConsumerWidget {
                       const SizedBox(height: 4),
                       _BagLine(item: item, freshness: freshness, showState: showState),
                     ],
-                    if (personal && item.favoriteRecipe != null) ...[
+                    if (!brief && personal && item.favoriteRecipe != null) ...[
                       const SizedBox(height: 4),
                       Row(children: [
                         // The glyph of its equipment, not a heart: the only
