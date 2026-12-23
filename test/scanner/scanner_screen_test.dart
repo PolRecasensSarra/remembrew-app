@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/core/providers.dart';
 import 'package:remembrew/data/api/api_client.dart';
@@ -18,6 +18,7 @@ import 'package:remembrew/data/db/catalog_database.dart';
 import 'package:remembrew/features/common/catalog_tile.dart';
 import 'package:remembrew/features/library/coffee_card.dart';
 import 'package:remembrew/features/lookup/lookup_screen.dart';
+import 'package:remembrew/features/scanner/bag_camera.dart';
 import 'package:remembrew/features/scanner/scanner_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -25,81 +26,127 @@ import '../api/fake_tokens.dart';
 import '../catalog/fake_content.dart';
 import '../helpers.dart';
 
-/// A camera that sees nothing.
-class _FakeCamera extends MobileScannerPlatform {
+/// A camera without a phone: it counts, lets a barcode be "seen" and gives a
+/// photo.
+class _FakeCamera implements BagCamera {
+  _FakeCamera(this.photo);
+  final File photo;
   var starts = 0;
+  var stops = 0;
+  var freezes = 0;
+  var resumes = 0;
+  var photos = 0;
+  bool? torch;
+
+  /// Opening it fails, as without permission.
+  bool fails = false;
+  void Function(String code)? _onBarcode;
+
+  void see(String code) => _onBarcode?.call(code);
 
   @override
-  Stream<BarcodeCapture?> get barcodesStream => const Stream.empty();
-
-  @override
-  Stream<TorchState> get torchStateStream => const Stream.empty();
-
-  @override
-  Stream<double> get zoomScaleStateStream => const Stream.empty();
-
-  @override
-  Widget buildCameraView() => const ColoredBox(color: Colors.black);
-
-  @override
-  Future<MobileScannerViewAttributes> start(StartOptions startOptions) async {
+  Future<void> start(void Function(String code) onBarcode) async {
     starts++;
-    return const MobileScannerViewAttributes(
-      cameraDirection: CameraFacing.back,
-      currentTorchMode: TorchState.off,
-      size: Size(1080, 1920),
-    );
+    if (fails) throw StateError('no camera');
+    _onBarcode = onBarcode;
   }
 
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async {
+    stops++;
+    _onBarcode = null;
+  }
 
   @override
-  Future<void> pause() async {}
+  Future<void> freeze() async => freezes++;
 
   @override
-  Future<void> updateScanWindow(Rect? window) async {}
+  Future<void> resume() async => resumes++;
 
   @override
-  Future<void> dispose() async {}
+  Future<String> takePhoto() async {
+    final copy = File('${photo.path}.${photos++}.png');
+    return (await photo.copy(copy.path)).path;
+  }
+
+  @override
+  Future<void> setTorch(bool on) async => torch = on;
+
+  @override
+  Widget preview() => const ColoredBox(color: Colors.black);
+}
+
+/// Reads [text] from any photo, or fails.
+class _FakeReader implements LabelReader {
+  String text = '';
+  bool fails = false;
+  final reads = <String>[];
+
+  @override
+  Future<String> read(String path) async {
+    reads.add(path);
+    if (fails) throw StateError('cannot read');
+    return text;
+  }
 }
 
 const _ean = '8412345678905';
 
+// A 1x1 picture: the photo of every test.
+const _png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 void main() {
   late _FakeCamera camera;
+  late _FakeReader reader;
+  late int apiCalls;
   Coffee? added;
   String? opened;
   late CoffeeRepository library;
 
   setUp(() {
-    MobileScannerPlatform.instance = camera = _FakeCamera();
+    final photo = File(
+      '${Directory.systemTemp.createTempSync('scanner').path}/photo.png',
+    )..writeAsBytesSync(base64Decode(_png));
+    camera = _FakeCamera(photo);
+    reader = _FakeReader();
+    apiCalls = 0;
     added = null;
     opened = null;
   });
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 8; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  Future<void> settle(WidgetTester tester, {int rounds = 8}) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
 
   /// The scanner over a home screen, with [coffees] in the copy of the catalog
-  /// and an API that answers [answer].
+  /// and an API that answers [answer] (or fails with [offline]).
   Future<GoRouter> pumpScanner(
     WidgetTester tester, {
     List<Object?> coffees = const [],
     Map<String, Object?> answer = const {'exists': false},
+    bool offline = false,
     Coffee? owned,
     bool wished = false,
+    double textScale = 1,
   }) async {
     final (repo, sync) = (await tester.runAsync(() async {
       sqfliteFfiInit();
       final repo = CoffeeRepository(
-        await AppDatabase.open(databaseFactoryFfiNoIsolate, inMemoryDatabasePath),
+        await AppDatabase.open(
+          databaseFactoryFfiNoIsolate,
+          inMemoryDatabasePath,
+        ),
       );
-      final db = await CatalogDatabase.open(databaseFactoryFfiNoIsolate, tempDbPath('screen'));
+      final db = await CatalogDatabase.open(
+        databaseFactoryFfiNoIsolate,
+        tempDbPath('screen'),
+      );
       final server = FakeContent()..publish(1, coffees);
       final sync = CatalogSync(database: db, content: server.client);
       if (coffees.isNotEmpty) await sync.sync();
@@ -117,7 +164,11 @@ void main() {
     final api = BarcodeApi(
       ApiClient(
         Uri.parse('https://api.example'),
-        MockClient((_) async => http.Response(jsonEncode(answer), 200)),
+        MockClient((_) async {
+          apiCalls++;
+          if (offline) return http.Response('', 429);
+          return http.Response(jsonEncode(answer), 200);
+        }),
         FakeTokens(),
       ),
     );
@@ -127,9 +178,15 @@ void main() {
         GoRoute(path: '/scan', builder: (_, _) => const ScannerScreen()),
         GoRoute(
           path: '/catalog/:id',
-          builder: (_, state) => Scaffold(body: Text([
-            'sheet', state.pathParameters['id'], ?state.uri.queryParameters['barcode'],
-          ].join(' '))),
+          builder: (_, state) => Scaffold(
+            body: Text(
+              [
+                'sheet',
+                state.pathParameters['id'],
+                ?state.uri.queryParameters['barcode'],
+              ].join(' '),
+            ),
+          ),
         ),
         GoRoute(
           path: '/coffee/:id',
@@ -140,7 +197,8 @@ void main() {
         ),
         GoRoute(
           path: '/lookup',
-          builder: (_, state) => LookupScreen(barcode: state.uri.queryParameters['barcode']),
+          builder: (_, state) =>
+              LookupScreen(barcode: state.uri.queryParameters['barcode']),
         ),
         GoRoute(
           path: '/add',
@@ -158,8 +216,18 @@ void main() {
           repositoryProvider.overrideWithValue(repo),
           catalogSyncProvider.overrideWithValue(sync),
           barcodeApiProvider.overrideWithValue(api),
+          bagCameraProvider.overrideWith((_) => camera),
+          labelReaderProvider.overrideWithValue(reader),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+        ),
       ),
     );
     router.push('/scan');
@@ -175,7 +243,22 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('a coffee of the DB opens its sheet; coming back scans again', (tester) async {
+  Future<void> photo(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Take photo'));
+    await settle(tester, rounds: 25);
+  }
+
+  /// Two coffees of the same roaster that the label says, and one that it
+  /// does not.
+  final several = [
+    coffeeJson('a'),
+    coffeeJson('b'),
+    coffeeJson('c', name: 'Gachatha'),
+  ];
+
+  testWidgets('a coffee of the DB opens its sheet; coming back scans again', (
+    tester,
+  ) async {
     final router = await pumpScanner(
       tester,
       coffees: [
@@ -191,40 +274,91 @@ void main() {
     await settle(tester);
     router.pop();
     await settle(tester);
-    expect(find.text('Point the camera at the barcode on the bag'), findsOneWidget);
+    expect(find.text('Barcode or label'), findsOneWidget);
     expect(camera.starts, starts + 1);
   });
 
-  testWidgets('not in the DB: scan again, or search by name with the barcode', (tester) async {
-    await pumpScanner(tester);
-    await type(tester, _ean);
-    expect(find.text('Not in the catalog yet'), findsOneWidget);
-    expect(
-      find.text(
-        'No coffee has the barcode $_ean. Search by name and the barcode will be saved with it.',
-      ),
-      findsOneWidget,
+  testWidgets('a barcode seen by the camera is looked up', (tester) async {
+    await pumpScanner(
+      tester,
+      coffees: [
+        coffeeJson('a', barcodes: [_ean]),
+      ],
     );
-    await tester.tap(find.text('Scan again'));
+    camera.see(_ean);
     await settle(tester);
-    expect(find.text('Point the camera at the barcode on the bag'), findsOneWidget);
-
-    await type(tester, _ean);
-    await tester.tap(find.text('Search by name'));
-    await settle(tester);
-    // A coffee nobody has yet is typed, with its barcode.
-    await tester.tap(find.text('Not found? Enter it manually'));
-    await settle(tester);
-    expect(find.text('form'), findsOneWidget);
-    expect(added!.barcodes, [_ean]);
+    expect(find.text('sheet a'), findsOneWidget);
   });
 
-  testWidgets('not in the DB: the coffee found by name keeps the barcode', (tester) async {
+  testWidgets(
+    'not in the DB: a notice on the camera, no dialog, and the code is not looked up again',
+    (tester) async {
+      await pumpScanner(tester);
+      expect(find.text('Barcode or label'), findsOneWidget);
+      expect(find.byTooltip('Type barcode'), findsOneWidget);
+      camera.see(_ean);
+      await settle(tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Barcode not found'), findsOneWidget);
+      expect(find.text('Take a photo of the label'), findsOneWidget);
+      expect(find.byTooltip('Search by name'), findsOneWidget);
+      expect(find.byTooltip('Type barcode'), findsNothing);
+      expect(apiCalls, 1);
+
+      // The camera keeps seeing it: nothing happens.
+      camera.see(_ean);
+      await settle(tester);
+      expect(apiCalls, 1);
+      expect(find.text('Barcode not found'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Search by name'));
+      await settle(tester);
+      // A coffee nobody has yet is typed, with its barcode.
+      await tester.tap(find.text('Not found? Enter it manually'));
+      await settle(tester);
+      expect(find.text('form'), findsOneWidget);
+      expect(added!.barcodes, [_ean]);
+    },
+  );
+
+  testWidgets('a typed code is looked up even if it is the one not found', (
+    tester,
+  ) async {
+    camera.fails = true;
+    await pumpScanner(tester);
+    Future<void> typeIt() async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Type barcode'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), _ean);
+      await tester.tap(find.text('Look up'));
+      await settle(tester);
+    }
+
+    await typeIt();
+    expect(apiCalls, 1);
+    await typeIt();
+    expect(apiCalls, 2);
+  });
+
+  testWidgets('without a connection: the same notice', (tester) async {
+    await pumpScanner(tester, offline: true);
+    await type(tester, _ean);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Barcode not found'), findsOneWidget);
+    expect(find.byTooltip('Search by name'), findsOneWidget);
+  });
+
+  testWidgets('not in the DB: the coffee found by name keeps the barcode', (
+    tester,
+  ) async {
     await pumpScanner(tester, coffees: [coffeeJson('a')]);
     await type(tester, _ean);
-    await tester.tap(find.text('Search by name'));
+    await tester.tap(find.byTooltip('Search by name'));
     await settle(tester);
-    await tester.enterText(find.byType(TextField), coffeeJson('a')['name']! as String);
+    await tester.enterText(
+      find.byType(TextField),
+      coffeeJson('a')['name']! as String,
+    );
     await tester.pump(LookupScreen.typingPause);
     await settle(tester);
     await tester.tap(find.byType(CatalogCoffeeTile));
@@ -232,12 +366,17 @@ void main() {
     expect(find.text('sheet a $_ean'), findsOneWidget);
   });
 
-  testWidgets('not in the DB: a coffee of the library keeps it once chosen', (tester) async {
-    await pumpScanner(tester, owned: Coffee(name: 'Perú', roaster: 'Incapto'));
+  testWidgets('not in the DB: a coffee of the library keeps it once chosen', (
+    tester,
+  ) async {
+    await pumpScanner(
+      tester,
+      owned: Coffee(name: 'Perú', roaster: 'Incapto'),
+    );
     Future<List<String>> barcodes() async =>
         (await tester.runAsync(() => library.getCoffee(1)))!.barcodes;
     await type(tester, _ean);
-    await tester.tap(find.text('Search by name'));
+    await tester.tap(find.byTooltip('Search by name'));
     await settle(tester);
     await tester.enterText(find.byType(TextField), 'peru');
     await tester.pump(LookupScreen.typingPause);
@@ -257,12 +396,30 @@ void main() {
   });
 
   testWidgets('just added: the form keeps the link', (tester) async {
-    await pumpScanner(tester, answer: {'exists': true, 'coffeeId': 'b', 'status': 'approved'});
+    await pumpScanner(
+      tester,
+      answer: {'exists': true, 'coffeeId': 'b', 'status': 'approved'},
+    );
     await type(tester, _ean);
     expect(find.text('Just added'), findsOneWidget);
     await tester.tap(find.text('Enter manually'));
     await settle(tester);
     expect(added!.catalogId, 'b');
+  });
+
+  testWidgets('just added: scanning again goes back to the camera', (
+    tester,
+  ) async {
+    await pumpScanner(
+      tester,
+      answer: {'exists': true, 'coffeeId': 'b', 'status': 'approved'},
+    );
+    await type(tester, _ean);
+    final starts = camera.starts;
+    await tester.tap(find.text('Scan again'));
+    await settle(tester);
+    expect(find.text('Barcode or label'), findsOneWidget);
+    expect(camera.resumes + camera.starts, greaterThan(starts));
   });
 
   for (final wished in [false, true]) {
@@ -273,7 +430,11 @@ void main() {
       for (final (button, query) in [('Open', ''), (buy, '?purchase=1')]) {
         await pumpScanner(
           tester,
-          owned: Coffee(name: 'Perú', roaster: 'Incapto', packages: [CoffeePackage(barcode: _ean)]),
+          owned: Coffee(
+            name: 'Perú',
+            roaster: 'Incapto',
+            packages: [CoffeePackage(barcode: _ean)],
+          ),
           wished: wished,
         );
         await type(tester, _ean);
@@ -290,17 +451,248 @@ void main() {
     testWidgets('$state: closing the card scans again', (tester) async {
       await pumpScanner(
         tester,
-        owned: Coffee(name: 'Perú', packages: [CoffeePackage(barcode: _ean)]),
+        owned: Coffee(
+          name: 'Perú',
+          packages: [CoffeePackage(barcode: _ean)],
+        ),
         wished: wished,
       );
       await type(tester, _ean);
       expect(find.text('Unknown roaster'), findsNothing);
-      final starts = camera.starts;
-      await tester.tap(find.byTooltip('Close'));
+      final before = camera.starts + camera.resumes;
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.byTooltip('Close'),
+        ),
+      );
       await settle(tester);
       expect(find.text(state), findsNothing);
-      expect(find.text('Point the camera at the barcode on the bag'), findsOneWidget);
-      expect(camera.starts, starts + 1);
+      expect(find.text('Barcode or label'), findsOneWidget);
+      expect(camera.starts + camera.resumes, before + 1);
     });
   }
+
+  group('the photo of the label', () {
+    testWidgets('one coffee: asks, and opens its sheet when touched', (
+      tester,
+    ) async {
+      await pumpScanner(tester, coffees: several);
+      reader.text = 'NOMAD\nGachatha';
+      await photo(tester);
+      expect(find.text('Is this it?'), findsOneWidget);
+      expect(
+        find.textContaining('Gachatha', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('Search by name'), findsOneWidget);
+      // Nothing is opened without a touch.
+      expect(find.text('sheet c'), findsNothing);
+      await tester.tap(find.textContaining('Gachatha', findRichText: true));
+      await settle(tester);
+      expect(find.text('sheet c'), findsOneWidget);
+    });
+
+    testWidgets('after a barcode that was not found, the sheet carries it', (
+      tester,
+    ) async {
+      await pumpScanner(tester, coffees: several);
+      camera.see(_ean);
+      await settle(tester);
+      reader.text = 'NOMAD\nGachatha';
+      await photo(tester);
+      await tester.tap(find.textContaining('Gachatha', findRichText: true));
+      await settle(tester);
+      expect(find.text('sheet c $_ean'), findsOneWidget);
+    });
+
+    testWidgets('several coffees: which one is it?', (tester) async {
+      await pumpScanner(tester, coffees: several);
+      reader.text = 'NOMAD\nKiamabara';
+      await photo(tester);
+      expect(find.text('Which one is it?'), findsOneWidget);
+      expect(
+        find.textContaining('Kiamabara', findRichText: true),
+        findsNWidgets(2),
+      );
+      expect(find.textContaining('Gachatha', findRichText: true), findsNothing);
+    });
+
+    testWidgets(
+      'a coffee of the library: the card, and the barcode is saved only when chosen',
+      (tester) async {
+        await pumpScanner(
+          tester,
+          coffees: several,
+          owned: Coffee(name: 'Gachatha', roaster: 'Nomad', catalogId: 'c'),
+        );
+        Future<List<String>> barcodes() async =>
+            (await tester.runAsync(() => library.getCoffee(1)))!.barcodes;
+        camera.see(_ean);
+        await settle(tester);
+        reader.text = 'NOMAD\nGachatha';
+        await photo(tester);
+        expect(find.text('In your library'), findsOneWidget);
+        await tester.tap(find.textContaining('Gachatha', findRichText: true));
+        await settle(tester);
+        expect(find.text('Open'), findsOneWidget);
+        // Closing the card: the sheet is back, nothing is saved.
+        await tester.tap(
+          find.descendant(
+            of: find.byType(Dialog),
+            matching: find.byTooltip('Close'),
+          ),
+        );
+        await settle(tester);
+        expect(find.text('Is this it?'), findsOneWidget);
+        expect(await barcodes(), isEmpty);
+
+        await tester.tap(find.textContaining('Gachatha', findRichText: true));
+        await settle(tester);
+        await tester.tap(find.text('Open'));
+        await settle(tester);
+        expect(opened, '/coffee/1');
+        expect(await barcodes(), [_ean]);
+      },
+    );
+
+    testWidgets(
+      'nothing found: search by name, with the barcode if there was one',
+      (tester) async {
+        await pumpScanner(tester, coffees: several);
+        camera.see(_ean);
+        await settle(tester);
+        reader.text = 'something else';
+        await photo(tester);
+        expect(find.byType(LookupScreen), findsOneWidget);
+        expect(find.text('Is this it?'), findsNothing);
+        await tester.tap(find.text('Not found? Enter it manually'));
+        await settle(tester);
+        expect(added!.barcodes, [_ean]);
+      },
+    );
+
+    testWidgets('a reader that fails: search by name, without a message', (
+      tester,
+    ) async {
+      await pumpScanner(tester, coffees: several);
+      reader.fails = true;
+      await photo(tester);
+      expect(find.byType(LookupScreen), findsOneWidget);
+      await tester.tap(find.text('Not found? Enter it manually'));
+      await settle(tester);
+      expect(added!.barcodes, isEmpty);
+    });
+
+    testWidgets('search by name from the sheet', (tester) async {
+      await pumpScanner(tester, coffees: several);
+      reader.text = 'NOMAD\nGachatha';
+      await photo(tester);
+      await tester.tap(find.text('Search by name'));
+      await settle(tester);
+      expect(find.byType(LookupScreen), findsOneWidget);
+    });
+
+    testWidgets(
+      'coming back from the sheet of a coffee: the choices are still there',
+      (tester) async {
+        final router = await pumpScanner(tester, coffees: several);
+        reader.text = 'NOMAD\nKiamabara';
+        await photo(tester);
+        await tester.tap(
+          find.textContaining('Kiamabara', findRichText: true).first,
+        );
+        await settle(tester);
+        expect(find.text('Which one is it?'), findsNothing);
+        router.pop();
+        await settle(tester);
+        expect(find.text('Which one is it?'), findsOneWidget);
+        expect(
+          find.textContaining('Kiamabara', findRichText: true),
+          findsNWidgets(2),
+        );
+      },
+    );
+
+    testWidgets(
+      'closing the sheet: the camera starts again, without the photo',
+      (tester) async {
+        await pumpScanner(tester, coffees: several);
+        reader.text = 'NOMAD\nGachatha';
+        await photo(tester);
+        final starts = camera.starts;
+        await tester.tapAt(const Offset(20, 20));
+        await settle(tester);
+        expect(find.text('Is this it?'), findsNothing);
+        expect(find.text('Barcode or label'), findsOneWidget);
+        expect(camera.starts, starts + 1);
+        expect(find.byType(Image), findsNothing);
+        // The photo taken for reading is deleted.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        expect(File(reader.reads.single).existsSync(), isFalse);
+      },
+    );
+
+    testWidgets('the cross while searching cancels it', (tester) async {
+      await pumpScanner(tester, coffees: several);
+      reader.text = 'NOMAD\nGachatha';
+      // Taken and being read: tap the cross at once.
+      await tester.tap(find.byTooltip('Take photo'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Close'));
+      await settle(tester, rounds: 25);
+      expect(find.text('Is this it?'), findsNothing);
+      expect(find.text('Barcode or label'), findsOneWidget);
+    });
+
+    testWidgets('the torch', (tester) async {
+      await pumpScanner(tester);
+      await tester.tap(find.byTooltip('Torch'));
+      expect(camera.torch, isTrue);
+      await tester.tap(find.byTooltip('Torch'));
+      expect(camera.torch, isFalse);
+    });
+
+    testWidgets('large text on a small screen: the sheet does not overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpScanner(
+        tester,
+        textScale: 2,
+        coffees: [coffeeJson('a'), coffeeJson('b'), coffeeJson('c')],
+      );
+      reader.text = 'NOMAD\nKiamabara';
+      await photo(tester);
+      expect(find.text('Which one is it?'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('the camera does not open', () {
+    testWidgets('says so, and the code can be typed', (tester) async {
+      camera.fails = true;
+      await pumpScanner(
+        tester,
+        coffees: [
+          coffeeJson('a', barcodes: [_ean]),
+        ],
+      );
+      expect(find.text('Camera unavailable'), findsOneWidget);
+      expect(
+        find.text('Allow camera access or type the barcode instead.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Type barcode'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), _ean);
+      await tester.tap(find.text('Look up'));
+      await settle(tester);
+      expect(find.text('sheet a'), findsOneWidget);
+    });
+  });
 }

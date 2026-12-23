@@ -9,7 +9,8 @@ How Remembrew is built, tested and released. For what the app does, see the [REA
 | State | `flutter_riverpod` |
 | Navigation | `go_router` |
 | Database | `sqflite` (SQLite) |
-| Barcode scanner | `mobile_scanner` |
+| Barcode scanner | `camera` + `google_mlkit_barcode_scanning` |
+| Label reader | `google_mlkit_text_recognition` |
 | HTTP | `http` |
 | Charts | `fl_chart` |
 | Photos | `image_picker`, `path_provider` |

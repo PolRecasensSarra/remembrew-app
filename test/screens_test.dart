@@ -278,7 +278,7 @@ void main() {
       await _pumpApp(tester, seed: _seedTwo);
       await tester.tap(find.text('Add coffee'));
       await tester.pumpAndSettle();
-      expect(find.text('Scan barcode'), findsOneWidget);
+      expect(find.text('Scan barcode or bag'), findsOneWidget);
       expect(find.text('Search by name'), findsOneWidget);
       expect(find.text('Enter manually'), findsOneWidget);
     });

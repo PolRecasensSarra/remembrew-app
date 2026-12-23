@@ -1,0 +1,992 @@
+{
+ "roasters": [
+  {
+   "id": "01a264e5-980e-7cf5-b0ef-a09884c6dc26",
+   "name": "Incapto",
+   "verified": true
+  },
+  {
+   "id": "01a264e5-a6c3-7446-89e2-e0a46d76a115",
+   "name": "Syra Coffee",
+   "verified": true
+  },
+  {
+   "id": "01a264e5-a84b-7300-af28-d4de0ca4a02e",
+   "name": "Novell",
+   "verified": true
+  },
+  {
+   "id": "01a26547-ec9c-705e-af8f-f1c43b1f057c",
+   "name": "Ciano Coffee",
+   "verified": true
+  },
+  {
+   "id": "01a26547-f5f1-7e3a-b761-cb1f41bf475d",
+   "name": "D·Origen Coffee Roasters",
+   "verified": true
+  },
+  {
+   "id": "01a26547-ff2a-7d4d-9bfb-249459868321",
+   "name": "Hola Coffee",
+   "verified": true
+  },
+  {
+   "id": "01a26548-1d1a-7ff2-8d2b-9a36b6f68856",
+   "name": "Cafés El Magnífico",
+   "verified": true
+  },
+  {
+   "id": "01a26548-36f0-7eed-930b-1eaa77d89137",
+   "name": "Puchero Coffee",
+   "verified": true
+  },
+  {
+   "id": "01a26548-47f1-7992-907b-78b901e9083b",
+   "name": "Sakona Coffee Roasters",
+   "verified": true
+  },
+  {
+   "id": "01a26548-6026-7ce5-9f74-f15b7d77025a",
+   "name": "Three Marks Coffee",
+   "verified": true
+  }
+ ],
+ "coffees": [
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a24127-3bc8-7305-b7b5-24e71833294e",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Ruanda",
+   "origins": [
+    {
+     "altitudeMax": 2000,
+     "altitudeMin": 1500,
+     "countryCode": "RW",
+     "process": "washed",
+     "producer": "Estación de lavado Nyamyumba",
+     "region": "Rubavu",
+     "varieties": [
+      "Bourbon"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-980e-7cf5-b0ef-a09884c6dc26",
+   "roasterNotes": [],
+   "slug": "incapto-ruanda-1833294e",
+   "updatedAt": 1796989099060,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a24127-3bca-7f3a-a446-7c0e62908ab3",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Guatemala",
+   "origins": [
+    {
+     "altitudeMax": 1400,
+     "altitudeMin": 1400,
+     "countryCode": "GT",
+     "process": "washed",
+     "producer": "Mujeres de Chuva",
+     "region": "Quetzaltenango (Colomba, Blanca Flor)",
+     "varieties": [
+      "Bourbon",
+      "Catuaí",
+      "Anacafé 14"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-980e-7cf5-b0ef-a09884c6dc26",
+   "roasterNotes": [],
+   "slug": "incapto-guatemala-62908ab3",
+   "updatedAt": 1796989099805,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a24127-3bcb-7e04-8d1a-07018de89630",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Colombia",
+   "origins": [
+    {
+     "altitudeMax": 1800,
+     "altitudeMin": 1400,
+     "countryCode": "CO",
+     "process": "washed",
+     "producer": "Cadefihuila",
+     "region": "Huila (Pitalito, Acevedo)",
+     "varieties": [
+      "Castillo"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-980e-7cf5-b0ef-a09884c6dc26",
+   "roasterNotes": [],
+   "slug": "incapto-colombia-8de89630",
+   "updatedAt": 1796989100199,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a24127-3bcc-7306-a952-baa3f9bb9585",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Brasil",
+   "origins": [
+    {
+     "altitudeMax": 1050,
+     "altitudeMin": 950,
+     "countryCode": "BR",
+     "process": "natural",
+     "producer": "Cooperativa SanCoffee",
+     "region": "Minas Gerais",
+     "varieties": [
+      "Mundo Novo",
+      "Catuaí Vermelho"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-980e-7cf5-b0ef-a09884c6dc26",
+   "roasterNotes": [],
+   "slug": "incapto-brasil-f9bb9585",
+   "updatedAt": 1796989100554,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": true,
+   "id": "01a24a9d-b8a3-743c-9e12-1f5de33459e3",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Monteiro",
+   "origins": [
+    {
+     "altitudeMax": 1000,
+     "altitudeMin": 900,
+     "countryCode": "BR",
+     "process": "natural",
+     "producer": "+20 a São José do Rio Pardo",
+     "region": "São Paulo",
+     "varieties": [
+      "Múltiples"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-a6c3-7446-89e2-e0a46d76a115",
+   "roasterNotes": [],
+   "slug": "syra-coffee-monteiro-e33459e3",
+   "updatedAt": 1797930393717,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a25656-f56f-74f3-bffe-75477fe6b73e",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Guatemala",
+   "origins": [
+    {
+     "altitudeMax": 2000,
+     "altitudeMin": 1350,
+     "countryCode": "GT",
+     "process": "washed",
+     "region": "Huehuetenango",
+     "varieties": [
+      "Caturra"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-a84b-7300-af28-d4de0ca4a02e",
+   "roasterNotes": [],
+   "slug": "novell-guatemala-7fe6b73e",
+   "updatedAt": 1796989102422,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-70cc-82c5-b3a166cefb13",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Kigezi Valley",
+   "origins": [
+    {
+     "altitudeMax": 2000,
+     "altitudeMin": 2000,
+     "countryCode": "UG",
+     "process": "natural",
+     "producer": "Mountain Harvest (KVC)",
+     "varieties": [
+      "Nyasaland"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-f5f1-7e3a-b761-cb1f41bf475d",
+   "roasterNotes": [],
+   "slug": "d-origen-coffee-roasters-kigezi-valley-66cefb13",
+   "updatedAt": 1797432796155,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-7130-8dad-d7219cd80286",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Brasil Dark Roast",
+   "origins": [
+    {
+     "altitudeMax": 1050,
+     "altitudeMin": 950,
+     "countryCode": "BR",
+     "process": "natural",
+     "producer": "Fazendas Pantano I, Vitoria y Cogonha",
+     "region": "Cerrado Mineiro",
+     "varieties": [
+      "Catuaí Vermelho"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-980e-7cf5-b0ef-a09884c6dc26",
+   "roasterNotes": [],
+   "slug": "incapto-brasil-dark-roast-9cd80286",
+   "updatedAt": 1797956614100,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-74e0-87cb-5d8e30caf378",
+   "isDecaf": false,
+   "isSpecialty": false,
+   "limitedEdition": false,
+   "name": "Brasil",
+   "origins": [
+    {
+     "countryCode": "BR",
+     "process": "natural",
+     "producer": "Finca Cachoeira",
+     "region": "Cerrado Mineiro",
+     "varieties": []
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-ec9c-705e-af8f-f1c43b1f057c",
+   "roasterNotes": [],
+   "slug": "ciano-coffee-brasil-30caf378",
+   "updatedAt": 1797069537571,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-781f-84cf-33cdbde874f6",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "La Soledad Typica mejorado",
+   "origins": [
+    {
+     "altitudeMax": 1550,
+     "altitudeMin": 1500,
+     "countryCode": "EC",
+     "process": "washed",
+     "producer": "Pepe Jijón",
+     "region": "Valle de Intag, Imbabura",
+     "varieties": [
+      "Typica mejorado"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-ff2a-7d4d-9bfb-249459868321",
+   "roasterNotes": [],
+   "slug": "hola-coffee-la-soledad-typica-mejorado-bde874f6",
+   "updatedAt": 1797432912703,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "blend",
+   "discontinued": false,
+   "id": "01a26266-4800-79b6-8168-f186d9f9b533",
+   "isDecaf": false,
+   "isSpecialty": false,
+   "limitedEdition": false,
+   "name": "Old School",
+   "origins": [],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-ec9c-705e-af8f-f1c43b1f057c",
+   "roasterNotes": [],
+   "slug": "ciano-coffee-old-school-d9f9b533",
+   "updatedAt": 1797069539804,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-7abb-8d4e-efed0d0f5fd5",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Nyota",
+   "origins": [
+    {
+     "altitudeMax": 2000,
+     "altitudeMin": 1600,
+     "countryCode": "KE",
+     "process": "washed",
+     "producer": "Productores locales de Nyota",
+     "region": "Montañas centrales de Kenia",
+     "varieties": [
+      "SL28",
+      "Ruiru 11",
+      "Batian"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26548-36f0-7eed-930b-1eaa77d89137",
+   "roasterNotes": [],
+   "slug": "puchero-coffee-nyota-0d0f5fd5",
+   "updatedAt": 1797432960208,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-7ac2-85f3-5ae6939c4e77",
+   "isDecaf": true,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Colombia",
+   "origins": [
+    {
+     "countryCode": "CO",
+     "producer": "Pequeños productores",
+     "region": "Cauca",
+     "varieties": []
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-ec9c-705e-af8f-f1c43b1f057c",
+   "roasterNotes": [],
+   "slug": "ciano-coffee-colombia-939c4e77",
+   "updatedAt": 1797069541369,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-7b7f-800b-1721b61714c5",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Nyasaland",
+   "origins": [
+    {
+     "altitudeMax": 2000,
+     "altitudeMin": 2000,
+     "countryCode": "UG",
+     "process": "washed",
+     "producer": "Mountain Harvest (KVC)",
+     "varieties": [
+      "Nyasaland",
+      "SL-14",
+      "SL-18"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-f5f1-7e3a-b761-cb1f41bf475d",
+   "roasterNotes": [],
+   "slug": "d-origen-coffee-roasters-nyasaland-b61714c5",
+   "updatedAt": 1797432963489,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-7c43-897b-de5d4c6d54f7",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Incapto x Hofmann",
+   "origins": [
+    {
+     "altitudeMax": 1050,
+     "altitudeMin": 950,
+     "countryCode": "BR",
+     "process": "natural",
+     "producer": "Milena Rodríguez (Flor de Café)",
+     "region": "Nepomuceno, Minas Gerais",
+     "varieties": [
+      "Catuaí Vermelho"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-980e-7cf5-b0ef-a09884c6dc26",
+   "roasterNotes": [],
+   "slug": "incapto-incapto-x-hofmann-4c6d54f7",
+   "updatedAt": 1797956615244,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-7d64-83b5-68b396f65911",
+   "isDecaf": true,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Colombia",
+   "origins": [
+    {
+     "altitudeMax": 1900,
+     "altitudeMin": 1600,
+     "countryCode": "CO",
+     "producer": "Diferentes productores (Descafecol)",
+     "region": "Huila",
+     "varieties": [
+      "Caturra",
+      "Castillo",
+      "Colombia"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26548-1d1a-7ff2-8d2b-9a36b6f68856",
+   "roasterNotes": [],
+   "slug": "cafes-el-magnifico-colombia-96f65911",
+   "updatedAt": 1797432993258,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-7ea7-8b31-7d8c3d6202f0",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "La Soledad Sidra",
+   "origins": [
+    {
+     "altitudeMax": 1550,
+     "altitudeMin": 1500,
+     "countryCode": "EC",
+     "process": "honey",
+     "producer": "Pepe Jijón",
+     "region": "Valle de Intag, Imbabura",
+     "varieties": [
+      "Sidra"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-ff2a-7d4d-9bfb-249459868321",
+   "roasterNotes": [],
+   "slug": "hola-coffee-la-soledad-sidra-3d6202f0",
+   "updatedAt": 1797433009686,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-4800-7f2d-8077-8bbbe8c209f1",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Juan Guzmán",
+   "origins": [
+    {
+     "altitudeMax": 1680,
+     "altitudeMin": 1680,
+     "countryCode": "MX",
+     "process": "washed",
+     "producer": "Juan Guzmán",
+     "region": "Tenejapa, Chiapas",
+     "varieties": [
+      "Garnica"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26548-6026-7ce5-9f74-f15b7d77025a",
+   "roasterNotes": [],
+   "slug": "three-marks-coffee-juan-guzman-e8c209f1",
+   "updatedAt": 1797433024419,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26266-8de6-7e54-9fae-48ae5925ee07",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Guatemala",
+   "origins": [
+    {
+     "altitudeMax": 1900,
+     "altitudeMin": 1700,
+     "countryCode": "GT",
+     "process": "natural",
+     "varieties": []
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-ec9c-705e-af8f-f1c43b1f057c",
+   "roasterNotes": [],
+   "slug": "ciano-coffee-guatemala-5925ee07",
+   "updatedAt": 1797069544882,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "blend",
+   "discontinued": false,
+   "id": "01a26266-bd30-7cc4-84e7-b663a1ba6cc9",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Virtuoso",
+   "origins": [],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26548-1d1a-7ff2-8d2b-9a36b6f68856",
+   "roasterNotes": [],
+   "slug": "cafes-el-magnifico-virtuoso-a1ba6cc9",
+   "updatedAt": 1797427334864,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "blend",
+   "discontinued": false,
+   "id": "01a26266-e77f-7750-8571-319ad8e676c2",
+   "isDecaf": false,
+   "isSpecialty": false,
+   "limitedEdition": false,
+   "name": "Old School",
+   "origins": [],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-f5f1-7e3a-b761-cb1f41bf475d",
+   "roasterNotes": [],
+   "slug": "d-origen-coffee-roasters-old-school-d8e676c2",
+   "updatedAt": 1797093842602,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26267-00a5-79d0-9c32-29db171a8ea4",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Los Santos",
+   "origins": [
+    {
+     "altitudeMax": 1900,
+     "altitudeMin": 1200,
+     "countryCode": "CR",
+     "process": "washed",
+     "region": "Los Santos",
+     "varieties": []
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26547-ec9c-705e-af8f-f1c43b1f057c",
+   "roasterNotes": [],
+   "slug": "ciano-coffee-los-santos-171a8ea4",
+   "updatedAt": 1797069543485,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26267-2658-7ada-85a3-5ff15beddc35",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Gachatha",
+   "origins": [
+    {
+     "altitudeMax": 2100,
+     "altitudeMin": 1800,
+     "countryCode": "KE",
+     "process": "washed",
+     "producer": "Gachatha Coffee Company",
+     "region": "Karundu, Nyeri",
+     "varieties": [
+      "SL28",
+      "Ruiru 11",
+      "Batian"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26548-36f0-7eed-930b-1eaa77d89137",
+   "roasterNotes": [],
+   "slug": "puchero-coffee-gachatha-5beddc35",
+   "updatedAt": 1797433131714,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a26267-2e35-7994-967c-9b84407be946",
+   "isDecaf": false,
+   "isSpecialty": false,
+   "limitedEdition": false,
+   "name": "Robusta Fino",
+   "origins": [],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-980e-7cf5-b0ef-a09884c6dc26",
+   "roasterNotes": [],
+   "slug": "incapto-robusta-fino-407be946",
+   "updatedAt": 1797956616660,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a29887-0e41-722f-b6d8-49908ed5a092",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": false,
+   "name": "Granja Paraíso 92",
+   "origins": [
+    {
+     "altitudeMax": 1900,
+     "altitudeMin": 1900,
+     "countryCode": "CO",
+     "process": "experimental",
+     "producer": "Wilton Benítez (Granja Paraíso 92)",
+     "region": "Piendamó, Cauca",
+     "varieties": [
+      "Sudán Rume"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a26548-47f1-7992-907b-78b901e9083b",
+   "roasterNotes": [],
+   "slug": "sakona-coffee-roasters-granja-paraiso-92-8ed5a092",
+   "updatedAt": 1797930368742,
+   "verified": true
+  },
+  {
+   "bestFor": [],
+   "certifications": [],
+   "composition": "singleOrigin",
+   "discontinued": false,
+   "id": "01a29887-0e45-7195-8085-2b4501f97e01",
+   "isDecaf": false,
+   "isSpecialty": true,
+   "limitedEdition": true,
+   "name": "Pink Bourbon",
+   "origins": [
+    {
+     "altitudeMax": 1800,
+     "altitudeMin": 1800,
+     "countryCode": "CO",
+     "process": "washed",
+     "producer": "Finca Buena Vista",
+     "region": "Huila",
+     "varieties": [
+      "Pink Bourbon"
+     ]
+    }
+   ],
+   "packages": [
+    {
+     "form": "wholeBean"
+    }
+   ],
+   "roasterId": "01a264e5-980e-7cf5-b0ef-a09884c6dc26",
+   "roasterNotes": [],
+   "slug": "incapto-pink-bourbon-01f97e01",
+   "updatedAt": 1797930370223,
+   "verified": true
+  }
+ ],
+ "labels": [
+  {
+   "what": "photo of Pol, half covered",
+   "text": "Brasil/Natural\nMONTEIRO\nFrutos Secos,Chocolate\ncon Leche y Azucar Moreno\nVariedad\nVarias\nPuntuacion\n825\nAltitud\n900-1000msnm.\nProductor\n20 Productores de Sao Joo\nArabica\nrametodosde\nte30/1/2026\nitem6nteantesde30/04/2027\nACO",
+   "expected": [
+    "01a24a9d-b8a3-743c-9e12-1f5de33459e3"
+   ]
+  },
+  {
+   "what": "Monteiro · Syra Coffee",
+   "text": "Brasil/Natural\nMONTEIRO\nFrutosSecos,Chocolate\ncon Lechey Azucar Moreno\nVariedad\nVarias\nPuntuacion\n825\nAltitud\n900-1000msnm\nProductor\n20 Productores de Sao Jose\nCale 100%Arabica\nTostado parametodosde\nEspresso\nFeche.de tieste 30m/202e\n250 gr.\nConsuei prefernternente snys de 30/04/209?\nSYRACOFFEE",
+   "expected": [
+    "01a24a9d-b8a3-743c-9e12-1f5de33459e3"
+   ]
+  },
+  {
+   "what": "La Soledad Sidra · Hola Coffee",
+   "text": "Hota\nHola\n33PROO\nLa Soledad\nLa Soledad\nPepe Jijion\nPepeJijon\nSidra\nTypica\nHoney\nLavado\nEcuador\nEcuador",
+   "expected": [
+    "01a26266-4800-7ea7-8b31-7d8c3d6202f0",
+    "01a26266-4800-781f-84cf-33cdbde874f6"
+   ]
+  },
+  {
+   "what": "La Soledad Typica mejorado · Hola Coffee",
+   "text": "Hota\nHola\n33PROO\nLa Soledad\nLa Soledad\nPepe Jijion\nPepeJijon\nSidra\nTypica\nHoney\nLavado\nEcuador\nEcuador",
+   "expected": [
+    "01a26266-4800-7ea7-8b31-7d8c3d6202f0",
+    "01a26266-4800-781f-84cf-33cdbde874f6"
+   ]
+  },
+  {
+   "what": "Guatemala · Novell",
+   "text": "NOVeLL\nGUATEMALA\nREGION HUEHUETENANGO\nGRANO\nVARIEDADARABICA CATURRA\nSCORE:83\nALTITUD:1350-2000METROS\n+info\nAROMA.TENEGRO&MIEL\nSABOR-CHOCOLATE&FRUTOS SECOS",
+   "expected": [
+    "01a25656-f56f-74f3-bffe-75477fe6b73e"
+   ]
+  },
+  {
+   "what": "Ruanda · Incapto",
+   "text": "INCAPTO\nRWANDA\nTipotogta\nVaredad:Bourbon\n500-2000\nCate de\n100% Arabikca\nSINGLE ORIGIN",
+   "expected": [
+    "01a24127-3bc8-7305-b7b5-24e71833294e",
+    "01a26266-4800-7c43-897b-de5d4c6d54f7",
+    "01a29887-0e45-7195-8085-2b4501f97e01"
+   ]
+  },
+  {
+   "what": "Robusta Fino · Incapto",
+   "text": "INCAPTO\nDARK\nROAST\nFINEROBUSTA\nTasting setes\nAititus\n900·1500 m",
+   "expected": [
+    "01a26266-4800-7130-8dad-d7219cd80286",
+    "01a26266-4800-7c43-897b-de5d4c6d54f7",
+    "01a26267-2e35-7994-967c-9b84407be946"
+   ]
+  },
+  {
+   "what": "Los Santos · Ciano Coffee",
+   "text": "ROASTERS\nCIANO\nCOSTA RICA\nCOFFEE\nROASTER\n1989\nCOFFEET\nLOS SANTOS\nREGION:\nLOS SANTOS\nFINCA/PRODUCTOR:\nVARIOS PRODUCTORES\nCHOCOLATE\nFRUTASTROPICALES\nACIDEZMEDIA/ALTA\nCUERPO LIGERO",
+   "expected": [
+    "01a26267-00a5-79d0-9c32-29db171a8ea4"
+   ]
+  },
+  {
+   "what": "Gachatha · Puchero Coffee",
+   "text": "CAFEDEESPECIALIDAD\nKENIA\n260G\nGACHATHA\n8.8 6z\nSPECIAL ESPRESSO\nREGION\nNOTAS CE CATA:\nRECTARINA\nLAYADO\nFISALAZOCAR\nPUCHERO\nDESDE2015/SPECIALTYIS CARE,CAREISINNOVATION/VALLADOLID\nSPECIALTYLAB",
+   "expected": [
+    "01a26267-2658-7ada-85a3-5ff15beddc35",
+    "01a26266-4800-7abb-8d4e-efed0d0f5fd5"
+   ]
+  },
+  {
+   "what": "Kigezi Valley · D·Origen Coffee Roasters",
+   "text": "KIGEZIVALLEY\nCOFFEE\nFiltro · Uganda\nROASTERS\nD·ORIGEN\nNOTAS\nCHOCOLATENEGRO\nFLORES SILVESTRESY\nFRUTATROPICAL\nREGION\nKIGEZI VALLEY\nVARIETAL\nNYSALAND\nPROCESO\nNATURAL\nALTURA\n01.950msnm\nD·ORIGEN\nCOFFEE\nMANO\nEN\n12\n*GRANO\nMOLIDO",
+   "expected": [
+    "01a26266-4800-70cc-82c5-b3a166cefb13",
+    "01a26266-4800-7b7f-800b-1721b61714c5"
+   ]
+  },
+  {
+   "what": "Juan Guzmán · Three Marks Coffee",
+   "text": "JuanGuzman\nMexico\nFig,\nClove,\nDate.\nVariety Garnica\nWahingSt,Bniclob\nProcess Washed\nProduoer Juan Guzmin\nRegion Tenejapa, Chiepas\nAltitude1680masl\nFilter/Esoresso\nMARKS\nThree Marks Coffee",
+   "expected": [
+    "01a26266-4800-7f2d-8077-8bbbe8c209f1"
+   ]
+  },
+  {
+   "what": "Virtuoso · Cafés El Magnífico",
+   "text": "Mag\nBl\nM19\nELMAGNIFICO-SPECIALTYCOFFEE\n19",
+   "expected": []
+  },
+  {
+   "what": "Granja Paraíso 92 · Sakona Coffee Roasters",
+   "text": "sak\nona\nGRANJA PARAISO 92\nTHEROEK\nCAUCA-COLOMBIA\nSudinRune\n250.gr.",
+   "expected": [
+    "01a29887-0e41-722f-b6d8-49908ed5a092"
+   ]
+  },
+  {
+   "what": "nothing written",
+   "text": "",
+   "expected": []
+  },
+  {
+   "what": "not a coffee",
+   "text": "Azucar de cana de procedencia ecologica\nHOT CONTENTS",
+   "expected": []
+  }
+ ]
+}

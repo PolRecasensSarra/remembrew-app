@@ -405,6 +405,12 @@ class CatalogDatabase {
     return _inOrder([for (final r in rows) r['id'] as String]);
   }
 
+  /// Every coffee of the copy, also the unverified and the discontinued ones.
+  Future<List<CatalogEntry>> everyCoffee() async {
+    final rows = await _run((db) => db.query('catalog_coffees', columns: ['id'], orderBy: 'id'));
+    return _inOrder([for (final r in rows) r['id'] as String]);
+  }
+
   /// Every coffee whose roaster has this key, by id.
   Future<List<CatalogEntry>> coffeesByRoasterKey(String roasterKey) async {
     final rows = await _run(
