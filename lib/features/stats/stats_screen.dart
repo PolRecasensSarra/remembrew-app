@@ -754,12 +754,6 @@ class _RhythmCard extends StatelessWidget {
 
 // -------------------------------------------------------------- top rated
 
-/// Amber of the Stats mockup (darker in light mode).
-Color _amberOf(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFFFB300)
-        : const Color(0xFFC77700);
-
 String _ratingText(double r) => r == r.roundToDouble() ? '${r.round()}' : '$r';
 
 class _TopRatedRow extends StatelessWidget {
@@ -816,7 +810,7 @@ class _TopRatedRow extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.star_rounded, size: 15, color: _amberOf(context)),
+                              Icon(Icons.star_rounded, size: 15, color: AppTheme.starColor(context)),
                               const SizedBox(width: 2),
                               Text(
                                 _ratingText(c.rating!),
@@ -897,7 +891,7 @@ class _RatingsCard extends StatelessWidget {
               RatingStars(
                 rating: (avg * 2).floor() / 2,
                 size: 16,
-                color: _amberOf(context),
+                color: AppTheme.starColor(context),
               ),
               const SizedBox(height: 4),
               Text('${plural(stats.ratedCount, 'coffee')} rated', style: small),
@@ -919,7 +913,7 @@ class _RatingsCard extends StatelessWidget {
                           child: Icon(
                             Icons.star_rounded,
                             size: 13,
-                            color: _amberOf(context),
+                            color: AppTheme.starColor(context),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -929,7 +923,7 @@ class _RatingsCard extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: max == 0 ? 0 : stats.ratingRows[r]! / max,
                               minHeight: 8,
-                              color: _amberOf(context),
+                              color: AppTheme.starColor(context),
                               backgroundColor: scheme.surfaceContainerHigh,
                               borderRadius: BorderRadius.circular(4),
                             ),

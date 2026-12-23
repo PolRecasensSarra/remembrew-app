@@ -375,6 +375,34 @@ class RatingStars extends StatelessWidget {
   }
 }
 
+/// The rating in small: one star and its number ("★ 4.5").
+class RatingNumber extends StatelessWidget {
+  const RatingNumber({super.key, required this.rating});
+  final double rating;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = rating.toStringAsFixed(1);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.star_rounded, size: 17, color: AppTheme.starColor(context)),
+        const SizedBox(width: 3),
+        Text(
+          text,
+          semanticsLabel: '$text of 5 stars',
+          // Digits of one width, so the stars line up from card to card.
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                height: 1,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+        ),
+      ],
+    );
+  }
+}
+
 /// 0–5 rating with half stars.
 ///
 /// - Tap the left half of a star for a half (e.g. 3.5), the right half for a
