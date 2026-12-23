@@ -17,6 +17,7 @@ import '../data/catalog/library_reconciler.dart';
 import '../data/catalog/upload_queue.dart';
 import '../data/coffee_catalog.dart';
 import '../data/coffee_repository.dart';
+import '../data/freshness_notifications.dart';
 import '../data/recently_viewed.dart';
 import '../data/db/catalog_database.dart';
 import '../domain/account.dart';
@@ -62,6 +63,7 @@ class AppSettings {
     this.currency = 'EUR',
     this.freshness = false,
     this.freshnessNotifications = false,
+    this.reminderAsked = false,
   });
 
   final ThemeMode themeMode;
@@ -74,17 +76,22 @@ class AppSettings {
   /// Optional Android reminders about freshness.
   final bool freshnessNotifications;
 
+  /// The reminders were already offered after saving a bag: never again.
+  final bool reminderAsked;
+
   AppSettings copyWith({
     ThemeMode? themeMode,
     String? currency,
     bool? freshness,
     bool? freshnessNotifications,
+    bool? reminderAsked,
   }) =>
       AppSettings(
         themeMode: themeMode ?? this.themeMode,
         currency: currency ?? this.currency,
         freshness: freshness ?? this.freshness,
         freshnessNotifications: freshnessNotifications ?? this.freshnessNotifications,
+        reminderAsked: reminderAsked ?? this.reminderAsked,
       );
 }
 
@@ -93,6 +100,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
   static const _currency = 'currency';
   static const freshnessKey = 'freshness';
   static const freshnessNotificationsKey = 'freshnessNotifications';
+  static const _reminderAsked = 'reminderAsked';
 
   /// Grinder range of the v1 Magnifica-only settings; only read once when
   /// the database is migrated to equipment.
@@ -120,6 +128,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       currency: p.getString('$_key$_currency') ?? 'EUR',
       freshness: p.getBool('$_key$freshnessKey') ?? false,
       freshnessNotifications: p.getBool('$_key$freshnessNotificationsKey') ?? false,
+      reminderAsked: p.getBool('$_key$_reminderAsked') ?? false,
     );
   }
 
@@ -133,6 +142,14 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<void> setFreshnessNotifications(bool v) async {
     await _prefs.setBool('$_key$freshnessNotificationsKey', v);
     state = state.copyWith(freshnessNotifications: v);
+  }
+
+  /// There is no way back: it travels with the account so that it is not asked
+  /// again on another phone.
+  Future<void> markReminderAsked() async {
+    await _prefs.setBool('$_key$_reminderAsked', true);
+    state = state.copyWith(reminderAsked: true);
+    await ref.read(repositoryProvider).noteSettingsChange();
   }
 
   Future<void> setThemeMode(ThemeMode m) async {
@@ -149,6 +166,15 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
 final settingsProvider =
     NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
+
+/// Whether this phone can show the freshness reminders, and what asks for its
+/// permission. Tests override it.
+final reminderPermissionProvider = Provider<({bool supported, Future<bool> Function() request})>(
+  (ref) => (
+    supported: FreshnessNotifications.supported,
+    request: FreshnessNotifications.requestPermission,
+  ),
+);
 
 // ------------------------------------------------------------------ account
 
