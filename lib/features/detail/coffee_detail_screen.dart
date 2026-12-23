@@ -152,7 +152,7 @@ class _DetailView extends ConsumerWidget {
                 // ------------------------------------------------- machine
                 SectionLabel('How I brew it',
                     trailing: TextButton.icon(
-                      onPressed: () => showRecipeEditor(context, coffeeId: c.id!),
+                      onPressed: () => addRecipe(context, ref, c.id!),
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Add'),
                     )),
