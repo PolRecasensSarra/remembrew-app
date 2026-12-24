@@ -333,11 +333,7 @@ class _OpenPhoto extends StatelessWidget {
               path: published.front,
               builder: wide,
               // The small one is often here already.
-              fallback: CatalogPhotoImage(
-                path: published.thumb,
-                builder: wide,
-                fallback: drawing,
-              ),
+              fallback: CatalogPhotoImage(path: published.thumb, builder: wide, fallback: drawing),
             );
     }
     // Also while it flies to the page of the coffee.
@@ -348,8 +344,9 @@ class _OpenPhoto extends StatelessWidget {
   }
 }
 
-/// A square photo in the middle of a wide space, whose own edges go on to both
-/// sides so that it looks as wide as the space.
+/// A photo across a wide space. With a plain background, as in a shop, its
+/// square goes in the middle and the background goes on to both sides. Any other
+/// photo fills the space: going on with its sides would look broken.
 class WidePhoto extends StatefulWidget {
   const WidePhoto(this.file, {super.key, required this.fallback});
   final File file;
@@ -363,21 +360,18 @@ class WidePhoto extends StatefulWidget {
 
 class _WidePhotoState extends State<WidePhoto> {
   late final _listener = ImageStreamListener(
-    (info, _) {
-      if (!mounted) return info.dispose();
-      setState(() {
-        _info?.dispose();
-        _info = info;
-        _failed = false;
-      });
-    },
+    (info, _) => _show(info),
     onError: (_, _) {
       if (mounted) setState(() => _failed = true);
     },
   );
   ImageStream? _stream;
   ImageInfo? _info;
+  bool _plain = true;
   bool _failed = false;
+
+  /// Whether each photo in memory has plain sides, so as to look only once.
+  static final _plainOf = Expando<bool>();
 
   @override
   void didChangeDependencies() {
@@ -398,7 +392,27 @@ class _WidePhotoState extends State<WidePhoto> {
     ).resolve(createLocalImageConfiguration(context));
     if (stream.key == _stream?.key) return;
     _stream?.removeListener(_listener);
-    _stream = stream..addListener(_listener);
+    // Kept first: a photo already in memory comes while the listener is added.
+    _stream = stream;
+    stream.addListener(_listener);
+  }
+
+  Future<void> _show(ImageInfo info) async {
+    final completer = _stream?.completer;
+    var plain = completer == null ? null : _plainOf[completer];
+    if (plain == null) {
+      plain = await _hasPlainSides(info.image);
+      if (completer != null) _plainOf[completer] = plain;
+      // Another photo may have come in the meantime.
+      if (!mounted || _stream?.completer != completer) return info.dispose();
+    }
+    if (!mounted) return info.dispose();
+    setState(() {
+      _info?.dispose();
+      _info = info;
+      _plain = plain!;
+      _failed = false;
+    });
   }
 
   @override
@@ -415,33 +429,75 @@ class _WidePhotoState extends State<WidePhoto> {
     if (image == null) return const SizedBox.expand();
     return ColorFiltered(
       colorFilter: const ColorFilter.mode(photoTone, BlendMode.modulate),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          CustomPaint(painter: _PhotoEdges(image)),
-          Center(
-            child: AspectRatio(
-              aspectRatio: 1,
-              // Fades into its edges at both sides.
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) => const LinearGradient(
-                  colors: [
-                    Color(0x00000000),
-                    Color(0xFF000000),
-                    Color(0xFF000000),
-                    Color(0x00000000),
-                  ],
-                  stops: [0, 0.07, 0.93, 1],
-                ).createShader(rect),
-                child: RawImage(image: image, fit: BoxFit.cover),
-              ),
+      child: !_plain
+          ? SizedBox.expand(
+              child: RawImage(image: image, fit: BoxFit.cover),
+            )
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                CustomPaint(painter: _PhotoEdges(image)),
+                Center(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    // Fades into its edges at both sides.
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (rect) => const LinearGradient(
+                        colors: [
+                          Color(0x00000000),
+                          Color(0xFF000000),
+                          Color(0xFF000000),
+                          Color(0x00000000),
+                        ],
+                        stops: [0, 0.07, 0.93, 1],
+                      ).createShader(rect),
+                      child: RawImage(image: image, fit: BoxFit.cover),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
+}
+
+/// Whether both sides of the square in the middle of [image] are about one
+/// colour from top to bottom, and so can go on past it. Never when the photo is
+/// wide itself.
+Future<bool> _hasPlainSides(ui.Image image) async {
+  if (image.width > image.height * 1.2) return false;
+  // Soft shadows of the photos of shops reach 47, and the first real scene 62.
+  const most = 54;
+  const n = 40;
+  final square = min(image.width, image.height).toDouble();
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawImageRect(
+    image,
+    Rect.fromLTWH((image.width - square) / 2, (image.height - square) / 2, square, square),
+    Rect.fromLTWH(0, 0, n.toDouble(), n.toDouble()),
+    Paint()..filterQuality = FilterQuality.medium,
+  );
+  final picture = recorder.endRecording();
+  final small = picture.toImageSync(n, n);
+  picture.dispose();
+  final data = await small.toByteData();
+  small.dispose();
+  if (data == null) return true;
+  // Not the very edge, which may be a border of the file.
+  for (final x in const [1, n - 3]) {
+    for (var channel = 0; channel < 3; channel++) {
+      var low = 255.0, high = 0.0;
+      for (var y = 0; y < n; y++) {
+        final at = (y * n + x) * 4 + channel;
+        final value = (data.getUint8(at) + data.getUint8(at + 4)) / 2;
+        low = min(low, value);
+        high = max(high, value);
+      }
+      if (high - low > most) return false;
+    }
+  }
+  return true;
 }
 
 /// A thin strip of each side of the photo's square, stretched to the edge of

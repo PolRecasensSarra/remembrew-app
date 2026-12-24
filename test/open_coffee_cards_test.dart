@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -292,6 +293,8 @@ void main() {
           ),
         ),
       );
+      // Read, and then looked at: twice as many frames.
+      await _settle(tester);
       await _settle(tester);
     }
 
@@ -302,6 +305,57 @@ void main() {
       expect(find.byType(CoffeeThumbDrawing), findsNothing);
       expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
       expect(tester.takeException(), isNull);
+    });
+
+    /// A photo of [width] by [height], its lower half [low].
+    Future<File> photo(WidgetTester tester, String name, int width, int height, Color low) async {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder)
+        ..drawPaint(Paint()..color = const Color(0xFFF0F0F0))
+        ..drawRect(
+          Rect.fromLTWH(0, height / 2, width.toDouble(), height / 2),
+          Paint()..color = low,
+        );
+      final file = File('${dir.path}/$name.png');
+      await tester.runAsync(() async {
+        final image = await recorder.endRecording().toImage(width, height);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        await file.writeAsBytes(bytes!.buffer.asUint8List());
+      });
+      return file;
+    }
+
+    testWidgets('a photo of a real place fills the space', (tester) async {
+      await pump(tester, await photo(tester, 'scene', 300, 400, const Color(0xFF503020)));
+      expect(tester.getSize(find.byType(RawImage)), const Size(328, 176));
+      expect(find.byType(ShaderMask), findsNothing);
+    });
+
+    testWidgets('a soft shadow is still a plain background', (tester) async {
+      await pump(tester, await photo(tester, 'shadow', 300, 400, const Color(0xFFC4C4C4)));
+      expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
+    });
+
+    testWidgets('a wide photo fills the space, also with a plain background', (tester) async {
+      await pump(tester, await photo(tester, 'wide', 400, 300, const Color(0xFFF0F0F0)));
+      expect(tester.getSize(find.byType(RawImage)), const Size(328, 176));
+    });
+
+    testWidgets('a photo already in memory shows at once', (tester) async {
+      final file = await photo(tester, 'again', 300, 400, const Color(0xFF503020));
+      await pump(tester, file);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(home: WidePhoto(file, fallback: const CoffeeThumbDrawing())),
+      );
+      expect(find.byType(RawImage), findsOneWidget);
+    });
+
+    testWidgets('a change of photo shows the new one', (tester) async {
+      await pump(tester, await photo(tester, 'one', 300, 400, const Color(0xFFF0F0F0)));
+      expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
+      await pump(tester, await photo(tester, 'two', 300, 400, const Color(0xFF503020)));
+      expect(tester.getSize(find.byType(RawImage)), const Size(328, 176));
     });
 
     testWidgets('a file that is no photo leaves the drawing', (tester) async {
