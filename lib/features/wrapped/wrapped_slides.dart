@@ -501,15 +501,11 @@ class SlideBuilder {
   // ------------------------------------------------------------------- taste
 
   SlideView _taste() {
-    const start = 158.0, least = 82.0;
-    final families = data.families, free = _hb - start - least * families.length;
+    final families = data.families, bands = tasteBands(families, _hb);
     final rows = <({double y, double height, Color color, Color ink, List<String> words})>[];
-    var y = start;
-    for (final f in families) {
-      final height = least + free * f.share;
+    for (final (i, f) in families.indexed) {
       final (color, ink) = tasteColors(f);
-      rows.add((y: y, height: height, color: color, ink: ink, words: f.words));
-      y += height;
+      rows.add((y: bands[i].y, height: bands[i].height, color: color, ink: ink, words: f.words));
     }
     return SlideView(
       background: wrappedCream,
@@ -522,15 +518,18 @@ class SlideBuilder {
         _at(78, _rise(.1, _mid('Your year tasted of', wrappedDark))),
         for (final (i, r) in rows.indexed)
           ...() {
+            final more = r.words.skip(1).take(r.height > 150 ? 3 : 2).join(', ');
+            final also = more.isNotEmpty && r.height > 100;
             final fitted = fitLines(
               r.words.first,
               346,
               clamp(r.height * .42, 40, 78),
-              r.height - 42,
+              r.height - (also ? 60 : 42),
             );
-            final more = r.words.skip(1).take(r.height > 150 ? 3 : 2).join(', ');
-            final also = more.isNotEmpty && r.height > 100;
-            final top = r.y + (r.height - fitted.height - (also ? 26 : 0)) / 2 + 7;
+            final margin = (r.height - fitted.height - (also ? 26 : 0)) / 2;
+            // A bit low, but the small line keeps clear of the next wave,
+            // which goes up to 12.6 over its band.
+            final top = r.y + margin + (also ? math.min(7, margin - 15) : 7);
             final wait = (rows.length - i) * .2;
             return [
               _at(top, FittedText(fitted, clock: clock, color: r.ink, delay: .9 + wait)),
@@ -858,6 +857,20 @@ const _wordColors = {
 
 /// The colour of the band of [family] and of the letters on it: those of its
 /// main word when it has its own.
+/// The band of each family, down to [bottom]: higher with more of the year.
+List<({double y, double height})> tasteBands(List<WrappedFamily> families, double bottom) {
+  const start = 158.0, least = 82.0;
+  final free = bottom - start - least * families.length;
+  final bands = <({double y, double height})>[];
+  var y = start;
+  for (final f in families) {
+    final height = least + free * f.share;
+    bands.add((y: y, height: height));
+    y += height;
+  }
+  return bands;
+}
+
 (Color band, Color ink) tasteColors(WrappedFamily family) =>
     _wordColors[family.words.first] ??
     switch (family.category) {

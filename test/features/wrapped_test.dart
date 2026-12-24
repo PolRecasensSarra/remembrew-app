@@ -23,6 +23,7 @@ import 'package:remembrew/features/wrapped/wrapped_paint.dart';
 import 'package:remembrew/features/wrapped/wrapped_photos.dart';
 import 'package:remembrew/features/wrapped/wrapped_player.dart';
 import 'package:remembrew/features/wrapped/wrapped_screen.dart';
+import 'package:remembrew/features/wrapped/wrapped_slides.dart';
 import 'package:remembrew/features/wrapped/wrapped_text.dart';
 import 'package:remembrew/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -175,6 +176,8 @@ void main() {
     }
   });
 
+  // But for the tastes on two lines: the waves covered their small line there,
+  // so those are as the app has them.
   group('everything is where the prototype has it', () {
     final measures = wrappedFixture('mides.json')! as Map<String, dynamic>;
     for (final (name, who, size, padding) in [
@@ -194,6 +197,30 @@ void main() {
           _compare(tester, '$name ${slide.name}', screens[slide.name] as Map<String, dynamic>);
         }
       });
+    }
+  });
+
+  testWidgets('the small tastes keep clear of the next wave', (tester) async {
+    // How far up the waves go, as in paintWaves.
+    const wave = 9 * 1.4;
+    final data = _yearOf(person('full'));
+    for (final height in [667.0, 740.0, 780.0, 844.0, 932.0]) {
+      final show = await _Show.start(tester, data, size: Size(390, height), quiet: true);
+      await show.open(data, WrappedSlide.taste);
+      final bands = tasteBands(data.families, height);
+      for (final (i, f) in data.families.indexed) {
+        for (final e in find.byType(Line).evaluate()) {
+          final line = e.widget as Line;
+          if (line.style.fontSize != 16 || !line.text.startsWith('${f.words.elementAtOrNull(1)}')) {
+            continue;
+          }
+          expect(
+            _boxOf(e).bottom,
+            lessThanOrEqualTo(bands[i].y + bands[i].height - wave),
+            reason: '${line.text} at $height',
+          );
+        }
+      }
     }
   });
 
