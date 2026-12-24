@@ -30,6 +30,7 @@ import '../domain/equipment.dart';
 import '../domain/models.dart';
 import '../domain/stats.dart';
 import '../domain/wrapped.dart';
+import '../l10n/l10n.dart';
 import 'session.dart';
 
 /// Overridden in main() once the database is open.
@@ -60,6 +61,7 @@ final dataRevisionProvider = StreamProvider<int>(
 class AppSettings {
   const AppSettings({
     this.themeMode = ThemeMode.system,
+    this.language = AppLanguage.system,
     this.currency = 'EUR',
     this.freshness = false,
     this.freshnessNotifications = false,
@@ -67,6 +69,7 @@ class AppSettings {
   });
 
   final ThemeMode themeMode;
+  final AppLanguage language;
   final String currency;
 
   /// Freshness is always shown when a bag has a roast date. Kept for
@@ -81,6 +84,7 @@ class AppSettings {
 
   AppSettings copyWith({
     ThemeMode? themeMode,
+    AppLanguage? language,
     String? currency,
     bool? freshness,
     bool? freshnessNotifications,
@@ -88,6 +92,7 @@ class AppSettings {
   }) =>
       AppSettings(
         themeMode: themeMode ?? this.themeMode,
+        language: language ?? this.language,
         currency: currency ?? this.currency,
         freshness: freshness ?? this.freshness,
         freshnessNotifications: freshnessNotifications ?? this.freshnessNotifications,
@@ -109,7 +114,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
   SharedPreferences get _prefs => ref.read(sharedPrefsProvider);
 
   /// Each account has its own copy of the settings about its library; the
-  /// theme belongs to the phone.
+  /// theme and the language belong to the phone.
   String _key = '';
 
   @override
@@ -125,6 +130,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
         (m) => m.name == p.getString(_theme),
         orElse: () => ThemeMode.system,
       ),
+      language: AppLanguage.read(p),
       currency: p.getString('$_key$_currency') ?? 'EUR',
       freshness: p.getBool('$_key$freshnessKey') ?? false,
       freshnessNotifications: p.getBool('$_key$freshnessNotificationsKey') ?? false,
@@ -155,6 +161,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<void> setThemeMode(ThemeMode m) async {
     await _prefs.setString(_theme, m.name);
     state = state.copyWith(themeMode: m);
+  }
+
+  Future<void> setLanguage(AppLanguage l) async {
+    await _prefs.setString(AppLanguage.prefsKey, l.name);
+    state = state.copyWith(language: l);
   }
 
   Future<void> setCurrency(String v) async {

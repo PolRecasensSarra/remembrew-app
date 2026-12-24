@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/remembrew_icons.dart';
 import '../../core/theme.dart';
 import '../../domain/enums.dart';
+import '../../l10n/l10n.dart';
 
 /// Icons shared by the form tiles and the coffee sheet.
 IconData processIcon(ProcessMethod p) => switch (p) {
@@ -26,6 +27,10 @@ IconData brewTargetIcon(BrewTarget t) => switch (t) {
       BrewTarget.coldBrew => RemembrewIcons.coldBrew,
       BrewTarget.omni => RemembrewIcons.omni,
     };
+
+/// Its name where there is only room for a word.
+String brewTargetShort(BrewTarget t) =>
+    t == BrewTarget.frenchPress ? l10n.tileFrenchPress : t.label;
 
 /// One selectable square: icon on top, short label below.
 class OptionTile extends StatelessWidget {
@@ -144,7 +149,7 @@ class _ProcessTilesState extends State<ProcessTiles> {
         for (final p in values)
           OptionTile(
             icon: processIcon(p),
-            label: p == ProcessMethod.carbonicMaceration ? 'Carbonic' : p.label,
+            label: p == ProcessMethod.carbonicMaceration ? l10n.tileCarbonic : p.label,
             selected: widget.selected == p,
             // Tapping the selected tile again clears it.
             onTap: () => widget.onChanged(widget.selected == p ? null : p),
@@ -153,7 +158,7 @@ class _ProcessTilesState extends State<ProcessTiles> {
       TextButton.icon(
         onPressed: () => setState(() => _expanded = !_expanded),
         icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more, size: 18),
-        label: Text(_expanded ? 'Fewer processes' : 'More processes'),
+        label: Text(_expanded ? l10n.fewerProcesses : l10n.moreProcesses),
       ),
     ]);
   }
@@ -171,7 +176,7 @@ class BrewTargetTiles extends StatelessWidget {
       for (final b in BrewTarget.values)
         OptionTile(
           icon: brewTargetIcon(b),
-          label: b == BrewTarget.milk ? 'Milk' : b.label,
+          label: b == BrewTarget.milk ? l10n.tileMilk : brewTargetShort(b),
           selected: selected.contains(b),
           onTap: () => onChanged(
               selected.contains(b) ? ({...selected}..remove(b)) : {...selected, b}),
@@ -193,10 +198,10 @@ class SpeciesSegments extends StatelessWidget {
       child: SegmentedButton<Species>(
         showSelectedIcon: false,
         emptySelectionAllowed: true,
-        segments: const [
-          ButtonSegment(value: Species.arabica, label: Text('Arabica')),
-          ButtonSegment(value: Species.robusta, label: Text('Robusta')),
-          ButtonSegment(value: Species.arabicaRobusta, label: Text('Blend')),
+        segments: [
+          ButtonSegment(value: Species.arabica, label: Text(l10n.arabica)),
+          ButtonSegment(value: Species.robusta, label: Text(l10n.robusta)),
+          ButtonSegment(value: Species.arabicaRobusta, label: Text(l10n.speciesBlend)),
         ],
         selected: {if (selected != null && selected != Species.other) selected!},
         onSelectionChanged: (s) => onChanged(s.isEmpty ? null : s.first),
@@ -213,11 +218,11 @@ class RoastTiles extends StatelessWidget {
   final ValueChanged<RoastLevel?> onChanged;
 
   static String _short(RoastLevel r) => switch (r) {
-        RoastLevel.light => 'Light',
-        RoastLevel.mediumLight => 'Med-light',
-        RoastLevel.medium => 'Medium',
-        RoastLevel.mediumDark => 'Med-dark',
-        RoastLevel.dark => 'Dark',
+        RoastLevel.light => l10n.roastLight,
+        RoastLevel.mediumLight => l10n.barMediumLight,
+        RoastLevel.medium => l10n.roastMedium,
+        RoastLevel.mediumDark => l10n.barMediumDark,
+        RoastLevel.dark => l10n.roastDark,
       };
 
   @override

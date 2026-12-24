@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of this file, for the texts of WidgetWords.kt. -->
+    <string name="widget_language">ca</string>
+    <string name="widget_open_bag">Bossa oberta</string>
+    <string name="widget_open_bag_description">La frescor de la bossa que tens oberta</string>
+    <string name="widget_open_bag_none">Cap bossa oberta</string>
+    <string name="widget_add_roast_date">Afegeix la data</string>
+    <string name="widget_at_home">A casa</string>
+    <string name="widget_at_home_description">Les bosses que tens a casa</string>
+    <string name="widget_at_home_none">No tens res a casa</string>
+    <string name="widget_open">Oberta</string>
+    <!-- Above several bags. -->
+    <string name="widget_open_bags">Obertes</string>
+    <string name="widget_unopened">Sense obrir</string>
+    <string name="widget_scan">Escaneja</string>
+    <string name="widget_origins_map">Mapa d\'orígens</string>
+    <string name="widget_origins_map_description">Els països d\'on venen els teus cafès</string>
+    <string name="widget_origin">origen</string>
+    <string name="widget_origins">orígens</string>
+</resources>

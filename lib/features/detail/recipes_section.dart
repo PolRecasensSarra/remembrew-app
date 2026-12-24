@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../domain/equipment.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/form_scaffold.dart';
 import '../common/equipment_glyph.dart';
 import '../common/param_values_editor.dart';
@@ -30,10 +31,10 @@ class RecipesSection extends ConsumerWidget {
       return Card(
         child: ListTile(
           leading: const Icon(Icons.coffee_maker_outlined),
-          title: Text(allEquipment.isEmpty ? 'Add your equipment first' : 'No recipes yet'),
+          title: Text(allEquipment.isEmpty ? l10n.addEquipmentFirst : l10n.noRecipes),
           subtitle: Text(allEquipment.isEmpty
-              ? 'Tell the app which machines or brewers you use, then save how you brew this coffee.'
-              : 'Save the equipment, drink and settings you use for this coffee.'),
+              ? l10n.addEquipmentFirstInfo
+              : l10n.noRecipesForCoffee),
           onTap: () => addRecipe(context, ref, coffeeId),
         ),
       );
@@ -57,7 +58,7 @@ class RecipesSection extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text.rich(TextSpan(children: [
-                    TextSpan(text: e?.name ?? 'Equipment', style: t.titleMedium),
+                    TextSpan(text: e?.name ?? l10n.equipment, style: t.titleMedium),
                     if ((e?.grinder ?? '').isNotEmpty)
                       TextSpan(text: '  ·  ${e!.grinder}', style: t.bodySmall),
                   ])),
@@ -104,7 +105,7 @@ class _RecipeCard extends ConsumerWidget {
               Row(children: [
                 // Always there, so a recipe is made favourite with one tap.
                 IconButton(
-                  tooltip: recipe.isFavorite ? 'Remove from favourites' : 'Mark as favourite',
+                  tooltip: recipe.isFavorite ? l10n.removeFromFavourites : l10n.markAsFavourite,
                   visualDensity: VisualDensity.compact,
                   icon: Icon(recipe.isFavorite ? Icons.favorite : Icons.favorite_border,
                       size: 20,
@@ -139,19 +140,19 @@ class _RecipeCard extends ConsumerWidget {
                     }
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    PopupMenuItem(value: 'edit', child: Text(l10n.edit)),
                     PopupMenuItem(
                         value: 'favorite',
-                        child: Text(recipe.isFavorite ? 'Remove from favourites' : 'Mark as favourite')),
-                    const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
-                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        child: Text(recipe.isFavorite ? l10n.removeFromFavourites : l10n.markAsFavourite)),
+                    PopupMenuItem(value: 'duplicate', child: Text(l10n.duplicate)),
+                    PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
                   ],
                 ),
               ]),
               if (shown.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(left: 10),
-                  child: Text('No settings saved', style: t.bodySmall),
+                  child: Text(l10n.noSettingsSaved, style: t.bodySmall),
                 )
               else
                 Padding(
@@ -229,7 +230,7 @@ class RecipeValueRow extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: large ? 14 : 8),
       child: Row(children: [
-        Expanded(child: Text(param.label, style: labelStyle)),
+        Expanded(child: Text(param.title, style: labelStyle)),
         right,
       ]),
     );
@@ -241,11 +242,11 @@ Future<bool> confirmDeleteRecipe(BuildContext context, Recipe recipe) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
-      title: const Text('Delete recipe?'),
-      content: Text('"${recipe.title}" will be permanently deleted. This cannot be undone.'),
+      title: Text(l10n.deleteRecipeAsk),
+      content: Text(l10n.deleteRecipeInfo(recipe.title)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete')),
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(l10n.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(l10n.delete)),
       ],
     ),
   );
@@ -342,11 +343,11 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Delete recipe?'),
-        content: const Text('This recipe will be permanently deleted. This cannot be undone.'),
+        title: Text(l10n.deleteRecipeAsk),
+        content: Text(l10n.deleteThisRecipeInfo),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(l10n.delete)),
         ],
       ),
     );
@@ -384,7 +385,7 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
       _drinkChoice = r.drink;
     } else {
       _drinkChoice = _otherDrink;
-      _customDrink.text = r.drink;
+      _customDrink.text = r.drinkTitle;
     }
   }
 
@@ -392,15 +393,17 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
     final r = _r!;
     final drink = _currentDrink;
     if (drink.isEmpty) {
-      setState(() => _error = 'Choose or type a drink');
+      setState(() => _error = l10n.chooseDrink);
       return;
     }
     if (!_valuesValid) {
-      setState(() => _error = 'Fix the values marked in red');
+      setState(() => _error = l10n.fixRed);
       return;
     }
     r
-      ..drink = drink
+      // A drink of the templates that this equipment does not offer: left as
+      // it was saved.
+      ..drink = drink == r.drinkTitle ? r.drink : drink
       ..name = _name.text.trim().isEmpty ? null : _name.text.trim()
       ..notes = _notes.text.trim().isEmpty ? null : _notes.text.trim();
     await ref.read(repositoryProvider).saveRecipe(r);
@@ -418,23 +421,23 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            tooltip: 'Cancel',
+            tooltip: l10n.cancel,
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.pop(context),
           ),
-          title: const Text('New recipe'),
+          title: Text(l10n.newRecipe),
         ),
         body: EmptyState(
           icon: Icons.coffee_maker_outlined,
-          title: 'Add your equipment first',
-          message: 'Recipes are saved for a machine or brewer.',
+          title: l10n.addEquipmentFirst,
+          message: l10n.recipesNeedEquipment,
           action: FilledButton(
             onPressed: () {
               final router = GoRouter.of(context);
               Navigator.pop(context);
               router.push('/equipment');
             },
-            child: const Text('Go to My equipment'),
+            child: Text(l10n.goToEquipment),
           ),
         ),
       );
@@ -448,13 +451,13 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
     const gap = SizedBox(height: 12);
 
     return FormScaffold(
-      title: r.id == null ? 'New recipe' : 'Edit recipe',
+      title: r.id == null ? l10n.newRecipe : l10n.editRecipe,
       onSave: () => _save(e),
       isDirty: () => _snapshot() != _initial,
       body: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
           children: [
-            FieldTitle('Equipment'),
+            FieldTitle(l10n.equipment),
             DropdownButtonFormField<int>(
               initialValue: e.id,
               items: [
@@ -481,13 +484,13 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
               }),
             ),
             gap,
-            FieldTitle('Drink'),
+            FieldTitle(l10n.drink),
             DropdownButtonFormField<String>(
               key: ValueKey('drink-${e.id}'),
               initialValue: _drinkChoice,
               items: [
-                for (final d in e.drinks) DropdownMenuItem(value: d, child: Text(d)),
-                const DropdownMenuItem(value: _otherDrink, child: Text('Other…')),
+                for (final d in e.drinks) DropdownMenuItem(value: d, child: Text(equipmentTerm(d))),
+                DropdownMenuItem(value: _otherDrink, child: Text(l10n.otherDrink)),
               ],
               onChanged: (d) => setState(() {
                 _drinkChoice = d;
@@ -496,31 +499,31 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
             ),
             if (_drinkChoice == _otherDrink) ...[
               gap,
-              FieldTitle('Drink name'),
+              FieldTitle(l10n.drinkName),
               TextField(
                 controller: _customDrink,
                 textCapitalization: TextCapitalization.sentences,
               ),
             ],
             gap,
-            FieldTitle('Variant name (optional)'),
+            FieldTitle(l10n.variantName),
             TextField(
               controller: _name,
               textCapitalization: TextCapitalization.sentences,
             ),
-            SectionLabel('${e.name} settings'),
+            SectionLabel(l10n.equipmentSettings(e.name)),
             if (e.params.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text('This equipment has no settings yet. Add them in My equipment.',
+                child: Text(l10n.equipmentNoSettings,
                     style: t.bodyMedium),
               ),
             if (_isNewRecipe && !_valuesTouched && r.values.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(_fromLast
-                        ? 'Starting from your last recipe for $_currentDrink.'
-                        : 'Starting from standard values for $_currentDrink.',
+                        ? l10n.startingFromLast(equipmentTerm(_currentDrink))
+                        : l10n.startingFromStandard(equipmentTerm(_currentDrink)),
                     style: t.bodySmall),
               ),
             ParamValuesEditor(
@@ -532,15 +535,15 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
                 _valuesTouched = true;
               }),
             ),
-            FieldTitle('Notes'),
+            FieldTitle(l10n.notes),
             TextField(controller: _notes, maxLines: 2),
             gap,
-            Text('How good is it this way?', style: t.titleSmall),
+            Text(l10n.howGoodThisWay, style: t.titleSmall),
             RatingInput(value: r.rating, onChanged: (v) => setState(() => r.rating = v)),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Favourite recipe'),
-              subtitle: const Text('Shown on the coffee in your library'),
+              title: Text(l10n.favouriteRecipe),
+              subtitle: Text(l10n.favouriteRecipeInfo),
               value: r.isFavorite,
               onChanged: (v) => setState(() => r.isFavorite = v),
             ),
@@ -549,7 +552,7 @@ class _RecipeEditorState extends ConsumerState<RecipeEditor> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ),
-            if (r.id != null) DeleteButton(label: 'Delete recipe', onPressed: _delete),
+            if (r.id != null) DeleteButton(label: l10n.deleteRecipe, onPressed: _delete),
           ],
       ),
     );

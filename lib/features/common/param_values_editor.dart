@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/equipment.dart';
+import '../../l10n/l10n.dart';
 
 /// Inputs for the values of an equipment's settings (levels, grind, numbers,
 /// text, options). Writes straight into [values]; used by recipes and by the
@@ -33,7 +34,7 @@ class _ParamValuesEditorState extends State<ParamValuesEditor> {
 
   static String _text(Object? v) => switch (v) {
         null => '',
-        num n when n == n.roundToDouble() => '${n.round()}',
+        num n => decimalText(n),
         _ => '$v',
       };
 
@@ -81,11 +82,11 @@ class _ParamValuesEditorState extends State<ParamValuesEditor> {
           padding: const EdgeInsets.only(bottom: 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Expanded(child: Text(p.label, style: t.titleSmall)),
+              Expanded(child: Text(p.title, style: t.titleSmall)),
               if (clearable && value != null)
                 TextButton(
                   onPressed: () => _changed(() => values.remove(p.key)),
-                  child: const Text('Clear'),
+                  child: Text(l10n.clear),
                 ),
             ]),
             const SizedBox(height: 6),
@@ -124,7 +125,7 @@ class _ParamValuesEditorState extends State<ParamValuesEditor> {
             onChanged: (v) => _onText(p, v),
             decoration: InputDecoration(
               suffixText: p.unit,
-              errorText: _invalid.contains(p.key) ? 'Not a number' : null,
+              errorText: _invalid.contains(p.key) ? l10n.notANumber : null,
             ),
           ),
           clearable: false,
@@ -168,7 +169,7 @@ class _ParamValuesEditorState extends State<ParamValuesEditor> {
     return labelled(
       Row(children: [
         IconButton(
-          tooltip: 'Lower ${p.label.toLowerCase()}',
+          tooltip: l10n.lowerThing(p.title.toLowerCase()),
           icon: const Icon(Icons.remove_circle_outline),
           onPressed: () => set((v ?? min) - step),
         ),
@@ -178,12 +179,12 @@ class _ParamValuesEditorState extends State<ParamValuesEditor> {
             min: min,
             max: max,
             divisions: ((max - min) / step).round().clamp(1, 400),
-            label: v == null ? 'Not set' : p.format(v),
+            label: v == null ? l10n.notSet : p.format(v),
             onChanged: set,
           ),
         ),
         IconButton(
-          tooltip: 'Raise ${p.label.toLowerCase()}',
+          tooltip: l10n.raiseThing(p.title.toLowerCase()),
           icon: const Icon(Icons.add_circle_outline),
           onPressed: () => set((v ?? min) + step),
         ),

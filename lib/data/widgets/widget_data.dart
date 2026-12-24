@@ -20,11 +20,13 @@ const maxAtHome = 30;
 /// What the home screen widgets read (see `WidgetData.kt`). The dates are worked
 /// out here, with the rules of [Freshness]; the widgets only compare them with
 /// the day they are drawn. [origins]: country code to its number of coffees.
+/// [language]: the one chosen in the app; null to follow the phone.
 Map<String, Object?> widgetData({
   required List<({Coffee coffee, Purchase bag})> openBags,
   required List<CoffeeListItem> atHome,
   required Map<String, int> origins,
   required WidgetPhoto? Function(Coffee coffee) photoOf,
+  String? language,
 }) {
   Map<String, Object?> bag(
       Coffee c, CoffeeForm? form, DateTime? roastDate, DateTime? openedDate) {
@@ -51,6 +53,7 @@ Map<String, Object?> widgetData({
 
   return {
     'v': 1,
+    'language': ?language,
     'openBags': [
       for (final o in openBags) bag(o.coffee, o.bag.form, o.bag.roastDate, o.bag.openedDate),
     ],
@@ -103,10 +106,13 @@ WidgetPhoto? widgetPhoto(Coffee coffee, File? Function(String path) cached) {
 /// asked for meanwhile runs once more at the end, and what has not changed is
 /// not written again.
 class WidgetWriter {
-  WidgetWriter(this.write);
+  WidgetWriter(this.write, {this.language});
 
   /// Stores the JSON (null: nobody is signed in) and tells the widgets.
   final Future<void> Function(String? json) write;
+
+  /// The language chosen in the app; null when it follows the phone.
+  final Future<String?> Function()? language;
 
   String? _last;
   bool _written = false;
@@ -149,12 +155,14 @@ class WidgetWriter {
     final origins = computeStats(await repo.statsData(), StatsPeriod.all,
             currency: 'EUR', now: DateTime.now())
         .countries;
+    final language = await this.language?.call();
     if (cancelled()) return;
     String json() => jsonEncode(widgetData(
           openBags: openBags,
           atHome: atHome,
           origins: {for (final (code, coffees) in origins) code: coffees},
           photoOf: (c) => widgetPhoto(c, (path) => photos?.cached(path)),
+          language: language,
         ));
     // First with what is here, so the widgets do not wait for the network.
     await _write(json());

@@ -6,6 +6,7 @@ import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
 import '../../domain/varieties.dart';
+import '../../l10n/l10n.dart';
 import 'form_widgets.dart';
 import 'tile_pickers.dart';
 import 'variety_field.dart';
@@ -144,7 +145,7 @@ class OriginDetailFields extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (showPercent)
         Labeled(
-          label: 'Share of the blend',
+          label: l10n.shareOfBlend,
           child: TextFormField(
             controller: f.percent,
             keyboardType: TextInputType.number,
@@ -156,13 +157,13 @@ class OriginDetailFields extends StatelessWidget {
             validator: (v) {
               final n = int.tryParse(v?.trim() ?? '');
               if (n == null) return null;
-              return (n < 1 || n > 100) ? 'Between 1 and 100' : null;
+              return (n < 1 || n > 100) ? l10n.between1and100 : null;
             },
           ),
         ),
       if (showRegion)
         Labeled(
-          label: 'Region',
+          label: l10n.region,
           child: TextField(
             controller: f.region,
             textCapitalization: TextCapitalization.words,
@@ -170,7 +171,7 @@ class OriginDetailFields extends StatelessWidget {
           ),
         ),
       Labeled(
-        label: 'Producer / farm',
+        label: l10n.producerFarm,
         child: TextField(
           controller: f.producer,
           textCapitalization: TextCapitalization.words,
@@ -179,7 +180,7 @@ class OriginDetailFields extends StatelessWidget {
       ),
       if (f.hasWashingStation)
         Labeled(
-          label: 'Washing station',
+          label: l10n.washingStation,
           child: TextField(
             key: const ValueKey('washing-station'),
             controller: f.washingStation,
@@ -188,7 +189,7 @@ class OriginDetailFields extends StatelessWidget {
           ),
         ),
       Labeled(
-        label: 'Process',
+        label: l10n.process,
         child: ValueListenableBuilder(
           valueListenable: f.process,
           builder: (context, value, _) => ProcessTiles(
@@ -198,18 +199,18 @@ class OriginDetailFields extends StatelessWidget {
         ),
       ),
       Labeled(
-        label: 'Variety',
+        label: l10n.variety,
         child: VarietyField(chosen: f.varieties, input: f.varietyInput),
       ),
       Labeled(
-        label: 'Altitude (m)',
+        label: l10n.altitudeMetres,
         child: Row(children: [
           Expanded(
             child: TextField(
               controller: f.altMin,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: rangeDecoration(context, 'From', '1700'),
+              decoration: rangeDecoration(context, l10n.rangeFrom, '1700'),
             ),
           ),
           const SizedBox(width: 12),
@@ -218,13 +219,13 @@ class OriginDetailFields extends StatelessWidget {
               controller: f.altMax,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: rangeDecoration(context, 'To', '1900'),
+              decoration: rangeDecoration(context, l10n.rangeTo, '1900'),
             ),
           ),
         ]),
       ),
       Labeled(
-        label: 'Harvest',
+        label: l10n.harvest,
         child: TextField(
           controller: f.harvest,
           decoration: const InputDecoration(hintText: '2024/25'),
@@ -322,10 +323,10 @@ Future<ComponentSheetResult?> showOriginComponentSheet(
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
             child: Row(children: [
-              Expanded(child: Text('Blend component', style: t.titleMedium)),
+              Expanded(child: Text(l10n.blendComponent, style: t.titleMedium)),
               FilledButton(
                 onPressed: () => Navigator.pop(sheet, ComponentSheetResult.done),
-                child: const Text('Done'),
+                child: Text(l10n.done),
               ),
             ]),
           ),
@@ -339,7 +340,7 @@ Future<ComponentSheetResult?> showOriginComponentSheet(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Labeled(
-                        label: 'Country',
+                        label: l10n.country,
                         child: PickerField(
                           value: countryLabel(origin.countryCode),
                           onTap: () async {
@@ -354,7 +355,7 @@ Future<ComponentSheetResult?> showOriginComponentSheet(
                         child: TextButton.icon(
                           onPressed: () => Navigator.pop(sheet, ComponentSheetResult.remove),
                           icon: Icon(Icons.delete_outline, color: scheme.error),
-                          label: Text('Remove component',
+                          label: Text(l10n.removeComponent,
                               style: TextStyle(color: scheme.error)),
                         ),
                       ),

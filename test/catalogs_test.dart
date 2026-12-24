@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/domain/countries.dart';
 import 'package:remembrew/domain/currencies.dart';
+import 'package:remembrew/domain/enum_labels.dart';
 import 'package:remembrew/domain/flavor_wheel.dart';
+import 'package:remembrew/domain/tasting_words.dart';
 
 void main() {
   group('flavor wheel', () {
@@ -54,7 +56,7 @@ void main() {
 
     test('lookup by code ignores case', () {
       expect(countryByCode('ke')!.name, 'Kenya');
-      expect(countryByCode('KE')!.continent, 'Africa');
+      expect(countryByCode('KE')!.continent.label, 'Africa');
       expect(countryByCode(null), isNull);
       expect(countryByCode('XX'), isNull);
     });

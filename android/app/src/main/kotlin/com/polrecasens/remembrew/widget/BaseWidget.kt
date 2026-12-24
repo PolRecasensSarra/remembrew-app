@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -19,6 +21,7 @@ import com.polrecasens.remembrew.R
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
 import java.time.LocalDate
+import kotlin.math.max
 import kotlin.math.min
 
 /** What a widget has to be drawn, in dp. */
@@ -64,8 +67,9 @@ abstract class BaseWidget : HomeWidgetProvider() {
   }
 
   /** The widget upright and on its side: the launcher takes the one it needs. */
-  private fun both(context: Context, options: Bundle, id: Int): RemoteViews {
-    val data = WidgetData.read(context) ?: return empty(context, null)
+  private fun both(system: Context, options: Bundle, id: Int): RemoteViews {
+    val data = WidgetData.read(system) ?: return empty(system, null)
+    val context = system.inLanguage(data.language)
     val images = WidgetImages(context)
     fun of(w: String, h: String): WidgetSize? {
       val width = options.getInt(w)
@@ -135,6 +139,27 @@ fun RemoteViews.text(context: Context, id: Int, value: CharSequence, size: Float
   val scale = min(resources.configuration.fontScale, 1.15f)
   setTextViewText(id, value)
   setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, size * resources.displayMetrics.density * scale)
+}
+
+/**
+ * [size], or less when [value] does not fit in [width] dp: a word in one language can be much
+ * longer in another. Never under [least], where it is cut instead.
+ */
+fun fitted(
+    context: Context,
+    value: String,
+    size: Float,
+    width: Float,
+    bold: Boolean = false,
+    least: Float = 10f,
+): Float {
+  val paint = Paint()
+  paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+  // Measured big, as small sizes are rounded.
+  paint.textSize = 100f
+  val scale = min(context.resources.configuration.fontScale, 1.15f)
+  val needed = paint.measureText(value) / 100 * size * scale
+  return if (needed <= width) size else max(least, size * width / needed)
 }
 
 fun RemoteViews.show(id: Int, visible: Boolean) =

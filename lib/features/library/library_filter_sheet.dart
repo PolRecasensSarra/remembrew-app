@@ -8,8 +8,8 @@ import '../../domain/enums.dart';
 import '../../domain/equipment.dart';
 import '../../domain/flavor_wheel.dart';
 import '../../domain/library_facets.dart';
+import '../../l10n/l10n.dart';
 import '../common/filter_menu.dart';
-import '../common/widgets.dart';
 import '../discover/active_filters.dart';
 import '../edit/tile_pickers.dart';
 
@@ -95,7 +95,7 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
               id: c,
               name: countryName(c),
               flag: countryByCode(c)?.flag,
-              group: countryByCode(c)?.continent ?? '',
+              group: countryByCode(c)?.continent,
               count: facets.count(f.copyWith(countries: {c})),
             )
         else
@@ -123,17 +123,18 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
     final onMenu = _page == _Page.menu;
     final bags = f.shelf == ShelfView.atHome;
 
-    String label = 'Show all';
+    String label = l10n.showAll;
     VoidCallback? press = _apply;
     if (_facets == null) {
       press = null;
     } else if (!onMenu) {
-      label = 'Done';
+      label = l10n.done;
       press = _back;
     } else if (f.activeCount > 0) {
       final n = _facets!.count(f);
-      final noun = bags ? 'bag' : 'coffee';
-      label = n > 0 ? 'Show ${plural(n, noun)}' : 'No ${noun}s';
+      label = bags
+          ? (n > 0 ? l10n.showBags(n) : l10n.noBags)
+          : (n > 0 ? l10n.showCoffees(n) : l10n.noCoffees);
       if (n == 0) press = null;
     }
 
@@ -141,8 +142,8 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
       onReset: () => _set(f.clearFilters()),
       seeAllTitle: switch (_page) {
         _Page.menu => null,
-        _Page.origin => 'Origin',
-        _Page.roaster => 'Roaster',
+        _Page.origin => l10n.origin,
+        _Page.roaster => l10n.roaster,
       },
       onBack: _back,
       buttonLabel: label,
@@ -220,18 +221,18 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionTitle('My opinion', first: true),
+          SectionTitle(l10n.myOpinion, first: true),
           Pills([
             _single(
               'opinion-favourites',
-              'Favourites',
+              l10n.favourites,
               marked: f.favoritesOnly,
               on: f.copyWith(favoritesOnly: true),
               without: f.copyWith(favoritesOnly: false),
             ),
             _single(
               'opinion-buy-again',
-              'Would buy again',
+              l10n.wouldBuyAgain,
               marked: f.wouldBuyAgainOnly,
               on: f.copyWith(wouldBuyAgainOnly: true),
               without: f.copyWith(wouldBuyAgainOnly: false),
@@ -246,7 +247,7 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
                 without: f.copyWith(minRating: null),
               ),
           ]),
-          const SectionTitle('SCA score'),
+          SectionTitle(l10n.scaScore),
           Pills([
             for (final v in const [80.0, 83.0, 85.0, 88.0])
               _single(
@@ -259,7 +260,7 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
           ]),
           if (_countries.isNotEmpty) ...[
             SectionTitle(
-              'Origin',
+              l10n.origin,
               onSeeAll: _countries.length > _shown ? () => _open(_Page.origin) : null,
             ),
             CircleRow(
@@ -283,7 +284,7 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
           ],
           if (_roasters.isNotEmpty) ...[
             SectionTitle(
-              'Roaster',
+              l10n.roaster,
               onSeeAll: _roasters.length > _shown ? () => _open(_Page.roaster) : null,
             ),
             Pills([
@@ -297,7 +298,7 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
                 ),
             ]),
           ],
-          const SectionTitle('Flavour'),
+          SectionTitle(l10n.flavour),
           Pills([
             for (final c in FlavorCategory.values)
               _pill(
@@ -309,7 +310,7 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
                 next: f.copyWith(flavorCategories: _toggle(f.flavorCategories, c)),
               ),
           ]),
-          const SectionTitle('Process'),
+          SectionTitle(l10n.process),
           Pills([
             for (final p in ProcessMethod.values)
               _pill(
@@ -320,13 +321,13 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
                 next: f.copyWith(processes: _toggle(f.processes, p)),
               ),
           ]),
-          const SectionTitle('Brew method'),
+          SectionTitle(l10n.brewMethod),
           CircleRow(
             children: [
               for (final t in const [...discoverMethods, BrewTarget.omni])
                 _circle(
                   'method-${t.name}',
-                  t.label,
+                  brewTargetShort(t),
                   marked: f.bestFor.contains(t),
                   alone: f.copyWith(bestFor: {t}),
                   next: f.copyWith(bestFor: _toggle(f.bestFor, t)),
@@ -338,7 +339,7 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
                 ),
             ],
           ),
-          const SectionTitle('Format'),
+          SectionTitle(l10n.format),
           Pills([
             for (final x in CoffeeForm.values)
               _pill(
@@ -349,11 +350,11 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
                 next: f.copyWith(forms: _toggle(f.forms, x)),
               ),
           ]),
-          const SectionTitle('Type'),
+          SectionTitle(l10n.type),
           Pills([
-            for (final (id, label, value) in const [
-              ('single', 'Single origin', Composition.singleOrigin),
-              ('blend', 'Blend', Composition.blend),
+            for (final (id, label, value) in [
+              ('single', l10n.singleOrigin, Composition.singleOrigin),
+              ('blend', l10n.blend, Composition.blend),
             ])
               _single(
                 'type-$id',
@@ -362,9 +363,9 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
                 on: f.copyWith(composition: value),
                 without: f.copyWith(composition: null),
               ),
-            for (final (id, label, value) in const [
-              ('specialty', 'Specialty', true),
-              ('not-specialty', 'Not specialty', false),
+            for (final (id, label, value) in [
+              ('specialty', l10n.specialty, true),
+              ('not-specialty', l10n.notSpecialty, false),
             ])
               _single(
                 'type-$id',
@@ -373,9 +374,9 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
                 on: f.copyWith(specialty: value),
                 without: f.copyWith(specialty: null),
               ),
-            for (final (id, label, value) in const [
-              ('decaf', 'Decaf', true),
-              ('no-decaf', 'No decaf', false),
+            for (final (id, label, value) in [
+              ('decaf', l10n.decaf, true),
+              ('no-decaf', l10n.noDecaf, false),
             ])
               _single(
                 'type-$id',
@@ -385,25 +386,25 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
                 without: f.copyWith(decaf: null),
               ),
           ]),
-          const SectionTitle('Acidity in my tasting'),
+          SectionTitle(l10n.acidityInTasting),
           Pills([
-            for (final (name, range) in acidityLevels)
+            for (final level in acidityLevels)
               _single(
-                'acidity-${name.toLowerCase()}',
-                name,
-                marked: f.acidity == range,
-                on: f.copyWith(acidity: range),
+                'acidity-${level.id}',
+                level.name,
+                marked: f.acidity == level.range,
+                on: f.copyWith(acidity: level.range),
                 without: f.copyWith(acidity: const NumRange<int>()),
               ),
           ]),
-          const SectionTitle('Body in my tasting'),
+          SectionTitle(l10n.bodyInTasting),
           Pills([
-            for (final (name, range) in bodyLevels)
+            for (final level in bodyLevels)
               _single(
-                'body-${name.toLowerCase()}',
-                name,
-                marked: f.body == range,
-                on: f.copyWith(body: range),
+                'body-${level.id}',
+                level.name,
+                marked: f.body == level.range,
+                on: f.copyWith(body: level.range),
                 without: f.copyWith(body: const NumRange<int>()),
               ),
           ]),
@@ -412,7 +413,7 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
             bars: _facets!.altitudes(f),
             onChange: (min, max) => _set(f.copyWith(minAltitude: min, maxAltitude: max)),
           ),
-          const SectionTitle('Roast level', top: 18),
+          SectionTitle(l10n.roastLevel, top: 18),
           Pills([
             for (final r in RoastLevel.values)
               _pill(
@@ -424,7 +425,7 @@ class _LibraryFilterSheetState extends ConsumerState<_LibraryFilterSheet> {
               ),
           ]),
           if (_equipment.isNotEmpty) ...[
-            const SectionTitle('Brewed with'),
+            SectionTitle(l10n.brewedWith),
             Pills([
               for (final e in _equipment)
                 _pill(

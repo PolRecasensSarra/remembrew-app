@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../domain/countries.dart';
+import '../../domain/tasting_words.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// Shown in the library in place of the list while the search field is open
@@ -25,10 +27,10 @@ class SearchSuggestions extends ConsumerWidget {
     final recentNotifier = ref.read(recentSearchesProvider.notifier);
 
     if (recents.isEmpty && roasters.isEmpty && countries.isEmpty && notes.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.search,
-        title: 'Search your library',
-        message: 'Find coffees by name, roaster, origin or tasting notes.',
+        title: l10n.searchLibrary,
+        message: l10n.searchLibraryInfo,
       );
     }
 
@@ -38,9 +40,9 @@ class SearchSuggestions extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (recents.isNotEmpty) ...[
-            _Header('Recent', action: TextButton(
+            _Header(l10n.recent, action: TextButton(
               onPressed: recentNotifier.clear,
-              child: const Text('Clear'),
+              child: Text(l10n.clear),
             )),
             for (final r in recents)
               ListTile(
@@ -48,7 +50,7 @@ class SearchSuggestions extends ConsumerWidget {
                 title: Text(r, maxLines: 1, overflow: TextOverflow.ellipsis),
                 onTap: () => onRecent(r),
                 trailing: IconButton(
-                  tooltip: 'Remove from recent',
+                  tooltip: l10n.removeFromRecent,
                   icon: const Icon(Icons.close, size: 20),
                   onPressed: () => recentNotifier.remove(r),
                 ),
@@ -56,13 +58,13 @@ class SearchSuggestions extends ConsumerWidget {
           ],
           if (roasters.isNotEmpty)
             _ChipSection(
-              title: 'Roasters',
+              title: l10n.roasters,
               chips: [for (final r in roasters) (r, r)],
               onPick: onPick,
             ),
           if (countries.isNotEmpty)
             _ChipSection(
-              title: 'Origins',
+              title: l10n.origins,
               chips: [
                 for (final c in countries)
                   ('${countryByCode(c)?.flag ?? ''} ${countryName(c)}'.trim(), countryName(c)),
@@ -71,8 +73,8 @@ class SearchSuggestions extends ConsumerWidget {
             ),
           if (notes.isNotEmpty)
             _ChipSection(
-              title: 'Tasting notes',
-              chips: [for (final n in notes) (n, n)],
+              title: l10n.tastingNotes,
+              chips: [for (final n in noteLabels(notes)) (n, n)],
               onPick: onPick,
             ),
         ],
@@ -148,7 +150,7 @@ class _ChipSectionState extends State<_ChipSection> {
               if (collapsible)
                 ActionChip(
                   avatar: Icon(_expanded ? Icons.expand_less : Icons.expand_more, size: 18),
-                  label: Text(_expanded ? 'Show less' : '+$hidden more'),
+                  label: Text(_expanded ? l10n.showLess : l10n.hiddenMore(hidden)),
                   onPressed: () => setState(() => _expanded = !_expanded),
                 ),
             ],

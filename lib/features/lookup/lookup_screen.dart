@@ -11,6 +11,7 @@ import '../../data/db/catalog_database.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/catalog_results.dart';
 import '../common/widgets.dart';
 import '../library/coffee_card.dart';
@@ -174,12 +175,12 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
           textInputAction: TextInputAction.search,
           onChanged: _changed,
           decoration: InputDecoration(
-            hintText: 'Coffee or roaster name',
+            hintText: l10n.lookupHint,
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _query.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Clear',
+                    tooltip: l10n.clear,
                     icon: const Icon(Icons.close),
                     onPressed: () {
                       _query.clear();
@@ -196,17 +197,17 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
           ),
         ),
         if (!_searching)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 48),
             child: EmptyState(
               icon: Icons.travel_explore,
-              title: 'Find your coffee',
-              message: 'We search your library and the catalog.',
+              title: l10n.findYourCoffee,
+              message: l10n.findYourCoffeeInfo,
             ),
           )
         else ...[
           if (_local.isNotEmpty) ...[
-            const SectionLabel('Already in my library'),
+            SectionLabel(l10n.alreadyInLibrary),
             for (final item in _local.take(5))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -230,14 +231,14 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
               ),
             ),
             icon: const Icon(Icons.edit_note),
-            label: const Text('Not found? Enter it manually'),
+            label: Text(l10n.notFoundEnter),
           ),
         ),
       ],
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Search by name')),
+      appBar: AppBar(title: Text(l10n.searchByName)),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -258,15 +259,15 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     final state = ref.watch(catalogStateProvider);
     if (!state.hasCopy && state.phase == CatalogSyncPhase.failed) return const [];
     return [
-      const SectionLabel('Remembrew catalog'),
+      SectionLabel(l10n.remembrewCatalog),
       if (state.hasCopy) ...[
         ..._results(context),
       ] else
-        const Row(
+        Row(
           children: [
             SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             SizedBox(width: 12),
-            Expanded(child: Text('Getting the coffees for the first time…')),
+            Expanded(child: Text(l10n.gettingCoffees)),
           ],
         ),
     ];
@@ -278,7 +279,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
       if (found == null)
         const SizedBox.shrink()
       else if (found.verifiedCount == 0 && found.unverifiedCount == 0)
-        const Text('No results.')
+        Text(l10n.noResults)
       else
         CatalogResults(result: found, onOpen: _openEntry),
     ];

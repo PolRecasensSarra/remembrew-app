@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 
+import '../../l10n/l10n.dart';
 import 'wrapped_paint.dart';
 
 // ------------------------------------------------------------------- styles
@@ -41,12 +41,9 @@ TextStyle midText(Color color, {double size = 31}) =>
 TextStyle smallText(Color color, {double size = 18}) =>
     mona(size, 650, spacing: -.01, height: 1.25, color: color);
 
-/// 69500 → "69,500".
-String thousands(int n) => NumberFormat('#,##0', 'en_US').format(n);
-
 /// "750 g", "9.3 kg", "10 kg".
 String kilos(int grams) =>
-    grams < 1000 ? '$grams g' : '${(grams / 1000).toStringAsFixed(1).replaceFirst('.0', '')} kg';
+    grams < 1000 ? '$grams g' : '${decimalText((grams / 100).round() / 10)} kg';
 
 // -------------------------------------------------------------------- lines
 

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The language of this file, for the texts of WidgetWords.kt. -->
+    <string name="widget_language">en</string>
     <string name="widget_open_bag">Open bag</string>
     <string name="widget_open_bag_description">How fresh your open bag is</string>
     <string name="widget_open_bag_none">No open bags</string>
@@ -8,6 +10,8 @@
     <string name="widget_at_home_description">The bags you have at home</string>
     <string name="widget_at_home_none">Nothing at home</string>
     <string name="widget_open">Open</string>
+    <!-- Above several bags. -->
+    <string name="widget_open_bags">Open</string>
     <string name="widget_unopened">Unopened</string>
     <string name="widget_scan">Scan</string>
     <string name="widget_origins_map">Origins map</string>

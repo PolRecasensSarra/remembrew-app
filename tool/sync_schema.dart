@@ -162,8 +162,10 @@ String renderDart(String json) {
     }
     out
       ..writeln()
-      ..writeln('  const $type(this.label);')
-      ..writeln('  final String label;')
+      ..writeln('  const $type(this.english);')
+      ..writeln()
+      ..writeln('  /// Its English name. The app shows `label`, in its own language.')
+      ..writeln('  final String english;')
       ..writeln('}');
   }
 

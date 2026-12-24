@@ -66,6 +66,13 @@ android {
         }
     }
 
+    // The language can be another than the phone's: all of them in the download.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")

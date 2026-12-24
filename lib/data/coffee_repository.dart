@@ -12,6 +12,7 @@ import '../domain/library_facets.dart';
 import '../domain/models.dart';
 import '../domain/package_barcode.dart';
 import '../domain/stats.dart';
+import '../domain/tasting_words.dart';
 import '../domain/uuid_v7.dart';
 import 'db/filter_query.dart';
 import 'db/schema.dart';
@@ -103,7 +104,10 @@ class CoffeeRepository {
     final search = CoffeeSearch(filter.query);
     return [
       for (final item in items)
-        if (search.matches(item.coffee)) item,
+        if (search.matches(item.coffee) &&
+            (filter.flavorCategories.isEmpty ||
+                filter.flavorCategories.any(flavoursOf(item.coffee).contains)))
+          item,
     ];
   }
 
@@ -409,7 +413,7 @@ class CoffeeRepository {
   }
 
   /// Every tasting note used (roaster notes, flavour and aroma tags), most
-  /// frequent first, case-insensitively de-duplicated.
+  /// frequent first, once each however they are written.
   Future<List<String>> tastingNotes() async {
     const cols = ['roaster_notes', 'flavor_tags', 'aroma_tags'];
     final rows = await db.query('coffees', columns: cols);
@@ -429,7 +433,7 @@ class CoffeeRepository {
         for (final v in decoded) {
           final note = v.toString().trim();
           if (note.isEmpty) continue;
-          final key = note.toLowerCase();
+          final key = noteKey(note);
           counts[key] = (counts[key] ?? 0) + 1;
           display.putIfAbsent(key, () => note);
         }

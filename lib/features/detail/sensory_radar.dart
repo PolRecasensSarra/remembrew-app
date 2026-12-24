@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 
 /// Radar chart of the 1–5 sensory profile.
 class SensoryRadar extends StatelessWidget {
@@ -23,12 +26,14 @@ class SensoryRadar extends StatelessWidget {
 
   final List<double> values;
 
-  static const _names = [
-    'Acidity',
-    'Body',
-    'Sweetness',
-    'Bitterness',
-    'Aftertaste',
+  static const _titleOffset = 0.18;
+
+  static List<String> get _names => [
+    l10n.acidity,
+    l10n.body,
+    l10n.sweetness,
+    l10n.bitterness,
+    l10n.aftertaste,
   ];
 
   @override
@@ -42,6 +47,21 @@ class SensoryRadar extends StatelessWidget {
       borderWidth: 0,
     );
 
+    final style = Theme.of(context).textTheme.labelMedium;
+    // Those at the sides are centred on their place: a long word would step on
+    // the chart, so it goes further away.
+    double away(int i) {
+      if (i != 1 && i != 4) return _titleOffset;
+      final word = TextPainter(
+        text: TextSpan(text: _names[i], style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final half = word.width / 2;
+      word.dispose();
+      return _titleOffset + max(0, half - 17) * 0.01;
+    }
+
     return RadarChart(
       RadarChartData(
         radarShape: RadarShape.polygon,
@@ -50,9 +70,12 @@ class SensoryRadar extends StatelessWidget {
         tickBorderData: BorderSide(color: scheme.outlineVariant),
         gridBorderData: BorderSide(color: scheme.outlineVariant),
         radarBorderData: BorderSide(color: scheme.outline),
-        titlePositionPercentageOffset: 0.18,
-        titleTextStyle: Theme.of(context).textTheme.labelMedium,
-        getTitle: (i, _) => RadarChartTitle(text: _names[i]),
+        titlePositionPercentageOffset: _titleOffset,
+        titleTextStyle: style,
+        getTitle: (i, _) => RadarChartTitle(
+          text: _names[i],
+          positionPercentageOffset: away(i),
+        ),
         dataSets: [
           // Invisible sets pin the scale to 0..5.
           fixed(0),

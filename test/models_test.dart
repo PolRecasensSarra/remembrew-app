@@ -502,17 +502,16 @@ void main() {
     });
 
     test('every enum has a non-empty unique label', () {
-      for (final values in <List<dynamic>>[
-        CoffeeForm.values,
-        RoastLevel.values,
-        ProcessMethod.values,
-        Species.values,
-        Composition.values,
-        BrewTarget.values,
-        LegacyDrink.values,
-        SortOption.values,
+      for (final labels in <List<String>>[
+        [for (final v in CoffeeForm.values) v.label],
+        [for (final v in RoastLevel.values) v.label],
+        [for (final v in ProcessMethod.values) v.label],
+        [for (final v in Species.values) v.label],
+        [for (final v in Composition.values) v.label],
+        [for (final v in BrewTarget.values) v.label],
+        [for (final v in LegacyDrink.values) v.label],
+        [for (final v in SortOption.values) v.label],
       ]) {
-        final labels = values.map((v) => v.label as String).toList();
         expect(labels.every((l) => l.isNotEmpty), isTrue);
         expect(labels.toSet().length, labels.length, reason: '$labels');
       }

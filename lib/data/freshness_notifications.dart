@@ -11,6 +11,7 @@ import '../domain/freshness.dart';
 import '../domain/models.dart';
 import '../domain/stats.dart';
 import '../domain/wrapped.dart';
+import '../l10n/l10n.dart';
 import 'coffee_repository.dart';
 
 /// Optional freshness reminders (local notifications, Android only).
@@ -24,19 +25,19 @@ class FreshnessNotifications {
 
   static bool get supported => !kIsWeb && Platform.isAndroid;
 
-  static const _details = NotificationDetails(
+  static NotificationDetails get _details => NotificationDetails(
     android: AndroidNotificationDetails(
       'freshness',
-      'Freshness reminders',
-      channelDescription: 'When a bag is ready to brew and when to use it soon',
+      l10n.freshnessReminders,
+      channelDescription: l10n.channelFreshnessInfo,
     ),
   );
 
-  static const _wrappedDetails = NotificationDetails(
+  static NotificationDetails get _wrappedDetails => NotificationDetails(
     android: AndroidNotificationDetails(
       'wrapped',
-      'Your year in coffee',
-      channelDescription: 'Once a year, when your year in coffee is ready',
+      l10n.channelYear,
+      channelDescription: l10n.channelYearInfo,
     ),
   );
 
@@ -150,8 +151,8 @@ class FreshnessNotifications {
       // The ones about a bag end in 1–4 and start at 11.
       id: 5,
       when: when,
-      title: 'Your ${now.year} in coffee',
-      body: "It's ready to open.",
+      title: l10n.notifyYear(now.year),
+      body: l10n.notifyYearInfo,
       payload: _wrappedPayload,
     );
   }
@@ -182,10 +183,9 @@ class FreshnessNotifications {
       }
 
       if (f.readyOn.isAfter(f.roastDate)) {
-        at(1, f.readyOn, '${c.name} is ready to brew',
-            'It has rested since roasting and is entering its best days.');
+        at(1, f.readyOn, l10n.notifyReady(c.name), l10n.notifyReadyInfo);
       }
-      at(2, f.useSoonFrom, 'Use ${c.name} soon', 'It has about a week left at its best.');
+      at(2, f.useSoonFrom, l10n.notifyUseSoon(c.name), l10n.notifyUseSoonInfo);
     }
     return out;
   }

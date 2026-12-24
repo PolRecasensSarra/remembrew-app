@@ -6,8 +6,10 @@ import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
 import '../../domain/countries.dart';
+import '../../domain/enums.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// Two coffees side by side: origin, roast, scores, tasting and buying.
@@ -23,11 +25,11 @@ class CompareScreen extends ConsumerWidget {
     final left = da.value;
     final right = db.value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Compare')),
+      appBar: AppBar(title: Text(l10n.compare)),
       body: (da.isLoading && left == null) || (db.isLoading && right == null)
           ? const Center(child: CircularProgressIndicator())
           : (left == null || right == null)
-              ? const EmptyState(icon: Icons.compare_arrows, title: 'Coffee not found')
+              ? EmptyState(icon: Icons.compare_arrows, title: l10n.coffeeNotFound)
               : _CompareView(a: left, b: right),
     );
   }
@@ -48,6 +50,8 @@ class _CompareView extends ConsumerWidget {
     final r = c.origins.map((o) => o.region).whereType<String>().where((s) => s.isNotEmpty);
     return r.isEmpty ? null : r.join(', ');
   }
+
+  static String? _score(double? v) => v == null ? null : decimalText(v);
 
   static String? _pricePerKg(CoffeeDetail d) {
     for (final p in d.purchases) {
@@ -106,56 +110,56 @@ class _CompareView extends ConsumerWidget {
     }
 
     final rows = <Widget?>[
-      textRow('Roaster', ca.displayRoaster, cb.displayRoaster),
-      textRow('Origin', _origin(ca), _origin(cb)),
-      textRow('Region', _region(ca), _region(cb)),
-      textRow('Altitude', ca.altitudeLabel, cb.altitudeLabel),
-      textRow('Process', ca.processLabel, cb.processLabel),
-      textRow('Variety', ca.varietiesLabel, cb.varietiesLabel),
-      textRow('Producer', ca.producerLabel, cb.producerLabel),
-      textRow('Species', ca.species?.label, cb.species?.label),
-      textRow('Form', ca.form.label, cb.form.label),
+      textRow(l10n.roaster, ca.displayRoaster, cb.displayRoaster),
+      textRow(l10n.origin, _origin(ca), _origin(cb)),
+      textRow(l10n.region, _region(ca), _region(cb)),
+      textRow(l10n.altitude, ca.altitudeLabel, cb.altitudeLabel),
+      textRow(l10n.process, ca.processLabel, cb.processLabel),
+      textRow(l10n.variety, ca.varietiesLabel, cb.varietiesLabel),
+      textRow(l10n.producer, ca.producerLabel, cb.producerLabel),
+      textRow(l10n.species, ca.species?.label, cb.species?.label),
+      textRow(l10n.form, ca.form.label, cb.form.label),
       if (ca.roastLevel != null || cb.roastLevel != null)
         _Row(
-          label: 'Roast',
+          label: l10n.roast,
           left: RoastBar(level: ca.roastLevel, showLabels: false),
           right: RoastBar(level: cb.roastLevel, showLabels: false),
         ),
-      textRow('Roast level', ca.roastLevel?.label, cb.roastLevel?.label),
-      textRow('SCA score', ca.scaScore?.toString(), cb.scaScore?.toString(),
+      textRow(l10n.roastLevel, ca.roastLevel?.label, cb.roastLevel?.label),
+      textRow(l10n.scaScore, _score(ca.scaScore), _score(cb.scaScore),
           boldHigher: true, na: ca.scaScore, nb: cb.scaScore),
-      textRow('Specialty', ca.isSpecialty ? 'Yes' : 'No', cb.isSpecialty ? 'Yes' : 'No'),
-      textRow('Recommended for', ca.bestFor.map((e) => e.label).join(', '),
+      textRow(l10n.specialty, ca.isSpecialty ? l10n.yes : l10n.no, cb.isSpecialty ? l10n.yes : l10n.no),
+      textRow(l10n.recommendedFor, ca.bestFor.map((e) => e.label).join(', '),
           cb.bestFor.map((e) => e.label).join(', ')),
     ];
 
     final tasting = <Widget?>[
       if (ca.rating != null || cb.rating != null)
         _Row(
-          label: 'My rating',
+          label: l10n.myRating,
           left: RatingStars(rating: ca.rating, size: 16),
           right: RatingStars(rating: cb.rating, size: 16),
         ),
-      scaleRow('Acidity', ca.acidity, cb.acidity),
-      scaleRow('Body', ca.body, cb.body),
-      scaleRow('Sweetness', ca.sweetness, cb.sweetness),
-      scaleRow('Bitterness', ca.bitterness, cb.bitterness),
-      scaleRow('Aftertaste', ca.aftertaste, cb.aftertaste),
-      tagsRow("Roaster's notes", ca.roasterNotes, cb.roasterNotes),
-      tagsRow('Aroma', ca.aromaTags, cb.aromaTags),
-      tagsRow('Flavour', ca.flavorTags, cb.flavorTags),
-      textRow('Would buy again',
-          ca.wouldBuyAgain == null ? null : (ca.wouldBuyAgain! ? 'Yes' : 'No'),
-          cb.wouldBuyAgain == null ? null : (cb.wouldBuyAgain! ? 'Yes' : 'No')),
+      scaleRow(l10n.acidity, ca.acidity, cb.acidity),
+      scaleRow(l10n.body, ca.body, cb.body),
+      scaleRow(l10n.sweetness, ca.sweetness, cb.sweetness),
+      scaleRow(l10n.bitterness, ca.bitterness, cb.bitterness),
+      scaleRow(l10n.aftertaste, ca.aftertaste, cb.aftertaste),
+      tagsRow(l10n.roastersNotes, ca.roasterNotes, cb.roasterNotes),
+      tagsRow(l10n.aroma, ca.aromaTags, cb.aromaTags),
+      tagsRow(l10n.flavour, ca.flavorTags, cb.flavorTags),
+      textRow(l10n.wouldBuyAgain,
+          ca.wouldBuyAgain == null ? null : (ca.wouldBuyAgain! ? l10n.yes : l10n.no),
+          cb.wouldBuyAgain == null ? null : (cb.wouldBuyAgain! ? l10n.yes : l10n.no)),
     ];
 
     final buying = <Widget?>[
-      textRow('Price', _pricePerKg(a), _pricePerKg(b)),
-      textRow('Bags bought', plural(a.purchases.length, 'bag'), plural(b.purchases.length, 'bag')),
-      textRow('Favourite recipe', _favouriteRecipe(a), _favouriteRecipe(b)),
+      textRow(l10n.price, _pricePerKg(a), _pricePerKg(b)),
+      textRow(l10n.bagsBought, l10n.bags(a.purchases.length), l10n.bags(b.purchases.length)),
+      textRow(l10n.favouriteRecipe, _favouriteRecipe(a), _favouriteRecipe(b)),
       if (fresh(a) != null || fresh(b) != null)
         _Row(
-          label: 'Freshness',
+          label: l10n.freshness,
           left: fresh(a) == null ? const Text('–') : FreshnessBadge(freshness: fresh(a)!),
           right: fresh(b) == null ? const Text('–') : FreshnessBadge(freshness: fresh(b)!),
         ),
@@ -172,16 +176,16 @@ class _CompareView extends ConsumerWidget {
           const SizedBox(width: 12),
           Expanded(child: _Header(coffee: cb, color: colorB)),
         ]),
-        const SectionLabel('The coffee'),
+        SectionLabel(l10n.theCoffee),
         ...rows.whereType<Widget>(),
-        const SectionLabel('My tasting'),
+        SectionLabel(l10n.myTasting),
         if (hasProfile)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: SizedBox(height: 240, child: _OverlayRadar(a: ca, b: cb, colorA: colorA, colorB: colorB)),
           ),
         ...tasting.whereType<Widget>(),
-        const SectionLabel('Buying'),
+        SectionLabel(l10n.buying),
         ...buying.whereType<Widget>(),
       ],
     );
@@ -258,7 +262,7 @@ class _OverlayRadar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    const labels = ['Acidity', 'Body', 'Sweetness', 'Bitterness', 'Aftertaste'];
+    final labels = [l10n.acidity, l10n.body, l10n.sweetness, l10n.bitterness, l10n.aftertaste];
     List<int?> values(Coffee c) => [c.acidity, c.body, c.sweetness, c.bitterness, c.aftertaste];
     RadarDataSet set(List<int?> v, Color color, {bool hidden = false}) => RadarDataSet(
           dataEntries: [for (final x in v) RadarEntry(value: (x ?? 0).toDouble())],

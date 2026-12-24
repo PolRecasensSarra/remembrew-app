@@ -363,7 +363,7 @@ void main() {
 
     // Back closes the page, not the menu. Countries go by continent.
     await seeAll('origin');
-    expect(find.text(coffeeCountries.first.continent), findsWidgets);
+    expect(find.text(coffeeCountries.first.continent.label), findsWidgets);
     await tester.binding.handlePopRoute();
     await settle(tester, 2);
     expect(find.text('Filters'), findsOneWidget);

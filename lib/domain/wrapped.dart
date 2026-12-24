@@ -2,6 +2,7 @@ import 'countries.dart';
 import 'flavor_wheel.dart';
 import 'models.dart';
 import 'stats.dart';
+import 'tasting_words.dart';
 
 /// The screens of Wrapped, in order.
 enum WrappedSlide { open, coffees, kilos, world, height, year, taste, roaster, best, bag }
@@ -119,12 +120,6 @@ List<T> _ranked<T>(Iterable<T> list, int Function(T a, T b) compare) {
   return [for (final (_, x) in indexed) x];
 }
 
-/// How a flavour is written on the wheel, by its lower case.
-final Map<String, String> _wheelWords = {
-  for (final c in FlavorCategory.values)
-    for (final d in c.descriptors) d.toLowerCase(): d,
-};
-
 /// Works out the year in coffee. Pure: no clock, no database. Null when there
 /// is nothing to show.
 WrappedData? computeWrapped(StatsData data, {required DateTime today}) {
@@ -165,8 +160,9 @@ WrappedData? computeWrapped(StatsData data, {required DateTime today}) {
 
   final roasterBags = <String, int>{};
   for (final p in bags) {
-    final name = byId[p.coffeeId]!.displayRoaster;
-    if (name == 'Unknown roaster') continue;
+    final coffee = byId[p.coffeeId]!;
+    if (!coffee.hasRoaster) continue;
+    final name = coffee.displayRoaster;
     roasterBags[name] = (roasterBags[name] ?? 0) + 1;
   }
   final roasters = [
@@ -271,17 +267,17 @@ WrappedHeight? _height(Coffee coffee) {
 }
 
 ({List<WrappedFamily> families, int tagCount, String? topTaste}) _tastes(List<Coffee> coffees) {
-  // By lower case: "honey " and "Honey" are the same word.
+  // "honey ", "Honey" and "Miel" are the same word.
   final counts = <String, int>{};
   final written = <String, String>{};
   for (final c in coffees) {
     final own = <String>{};
     for (final tag in c.flavorTags) {
       final word = tag.trim();
-      final key = word.toLowerCase();
+      final key = noteKey(word);
       if (key.isEmpty || !own.add(key)) continue;
       counts[key] = (counts[key] ?? 0) + 1;
-      written[key] ??= _wheelWords[key] ?? word[0].toUpperCase() + word.substring(1);
+      written[key] ??= tastingWordOf(word)?.en ?? word[0].toUpperCase() + word.substring(1);
     }
   }
   final words = _ranked(counts.entries, (a, b) => b.value.compareTo(a.value));

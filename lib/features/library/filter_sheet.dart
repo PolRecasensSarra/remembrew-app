@@ -8,6 +8,7 @@ import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/flavor_wheel.dart';
 import '../../domain/varieties.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../edit/form_widgets.dart';
 
@@ -89,7 +90,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   }
 
   Widget _triState(String title, bool? value, ValueChanged<bool?> onChanged,
-      {String yes = 'Yes', String no = 'No'}) {
+      {String? yes, String? no}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -98,9 +99,9 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
           SegmentedButton<int>(
             showSelectedIcon: false,
             segments: [
-              const ButtonSegment(value: 0, label: Text('Any')),
-              ButtonSegment(value: 1, label: Text(yes)),
-              ButtonSegment(value: 2, label: Text(no)),
+              ButtonSegment(value: 0, label: Text(l10n.anyShort)),
+              ButtonSegment(value: 1, label: Text(yes ?? l10n.yes)),
+              ButtonSegment(value: 2, label: Text(no ?? l10n.no)),
             ],
             selected: {value == null ? 0 : (value ? 1 : 2)},
             onSelectionChanged: (s) =>
@@ -126,7 +127,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
         Row(
           children: [
             Expanded(child: Text(title)),
-            Text(value == null ? 'Any' : '≥ ${format(value)}',
+            Text(value == null ? l10n.any : '≥ ${format(value)}',
                 style: Theme.of(context).textTheme.labelLarge),
           ],
         ),
@@ -135,7 +136,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
           min: min,
           max: max,
           divisions: divisions,
-          label: value == null ? 'Any' : format(value),
+          label: value == null ? l10n.any : format(value),
           onChanged: (v) => onChanged(v <= min ? null : v),
         ),
       ],
@@ -143,20 +144,20 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   }
 
   List<Widget> _typeSection() => [
-        const SectionLabel('Type'),
-        _triState('Specialty coffee', f.specialty,
+        SectionLabel(l10n.type),
+        _triState(l10n.specialtyCoffee, f.specialty,
             (v) => setState(() => f = f.copyWith(specialty: v))),
-        _triState('Decaf', f.decaf,
+        _triState(l10n.decaf, f.decaf,
             (v) => setState(() => f = f.copyWith(decaf: v))),
         Row(
           children: [
-            const Expanded(child: Text('Composition')),
+            Expanded(child: Text(l10n.composition)),
             SegmentedButton<Composition?>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: null, label: Text('Any')),
-                ButtonSegment(value: Composition.singleOrigin, label: Text('Single')),
-                ButtonSegment(value: Composition.blend, label: Text('Blend')),
+              segments: [
+                ButtonSegment(value: null, label: Text(l10n.anyShort)),
+                ButtonSegment(value: Composition.singleOrigin, label: Text(l10n.single)),
+                ButtonSegment(value: Composition.blend, label: Text(l10n.blend)),
               ],
               selected: {f.composition},
               onSelectionChanged: (s) =>
@@ -170,22 +171,22 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
       '${countryByCode(code)?.flag ?? ''} ${countryName(code)}';
 
   List<Widget> _flavourAndProcess() => [
-        const SectionLabel('Flavour family'),
+        SectionLabel(l10n.flavourFamily),
         _chips(FlavorCategory.values, f.flavorCategories, (e) => e.label,
             (s) => setState(() => f = f.copyWith(flavorCategories: s))),
-        const SectionLabel('Process'),
+        SectionLabel(l10n.process),
         _chips(ProcessMethod.values, f.processes, (e) => e.label,
             (s) => setState(() => f = f.copyWith(processes: s))),
       ];
 
   List<Widget> _bestForSection() => [
-        const SectionLabel('Best for'),
+        SectionLabel(l10n.bestFor),
         _chips(BrewTarget.values, f.bestFor, (e) => e.label,
             (s) => setState(() => f = f.copyWith(bestFor: s))),
       ];
 
   Widget _scaSlider() => _minSlider(
-        title: 'SCA score',
+        title: l10n.scaScore,
         value: f.minSca,
         min: 79,
         max: 92,
@@ -195,12 +196,12 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
       );
 
   Widget _altitudeSlider() => _minSlider(
-        title: 'Altitude',
+        title: l10n.altitude,
         value: f.minAltitude?.toDouble(),
         min: 0,
         max: 2400,
         divisions: 24,
-        format: (v) => '${v.round()} m',
+        format: (v) => '${thousands(v.round())} m',
         onChanged: (v) => setState(() => f = f.copyWith(minAltitude: v?.round())),
       );
 
@@ -218,7 +219,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     final all = [for (final key in names.keys.toList()..sort()) names[key]!];
     final picked = await pickFromList(
       context,
-      hint: 'Search variety',
+      hint: l10n.searchVariety,
       items: all,
       label: (v) => v,
     );
@@ -257,27 +258,27 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
 
   List<Widget> _catalogSections() => [
         ..._typeSection(),
-        const SectionLabel('Origin country'),
+        SectionLabel(l10n.originCountry),
         _chipsWithAll(
           common: _topCountries,
           selected: f.countries,
           label: _countryLabel,
           onChange: (s) => setState(() => f = f.copyWith(countries: s)),
-          all: 'All countries…',
+          all: l10n.allCountries,
           onAll: _allCountries,
         ),
         ..._flavourAndProcess(),
-        const SectionLabel('Variety'),
+        SectionLabel(l10n.variety),
         _chipsWithAll(
           common: _topVarieties,
           selected: f.varieties,
           label: (v) => v,
           onChange: (s) => setState(() => f = f.copyWith(varieties: s)),
-          all: 'All varieties…',
+          all: l10n.allVarieties,
           onAll: _allVarieties,
         ),
         ..._bestForSection(),
-        const SectionLabel('Altitude & score'),
+        SectionLabel(l10n.altitudeAndScore),
         _altitudeSlider(),
         _scaSlider(),
       ];
@@ -294,11 +295,11 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Text('Filters', style: Theme.of(context).textTheme.titleLarge),
+                Text(l10n.filters, style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
                 TextButton(
                   onPressed: () => setState(() => f = f.clearFilters()),
-                  child: const Text('Reset'),
+                  child: Text(l10n.resetFilters),
                 ),
               ],
             ),
@@ -322,8 +323,8 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                     Navigator.pop(context);
                   },
                   child: Text(f.activeCount == 0
-                      ? 'Show all'
-                      : 'Apply ${plural(f.activeCount, 'filter')}'),
+                      ? l10n.showAll
+                      : l10n.applyFilters(f.activeCount)),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/auth/auth_service.dart';
+import '../../l10n/l10n.dart';
 import 'auth_widgets.dart';
 
 /// «Reset your password»: asks for the email, then says the same thing
@@ -44,7 +45,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
       setState(() {
         _emailError = email.isEmpty
-            ? 'Type your email.'
+            ? l10n.typeEmail
             : AuthProblem.invalidEmail.message;
       });
       return;
@@ -78,8 +79,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         leading: BackButton(onPressed: () => Navigator.of(context).maybePop()),
       ),
       children: [
-        const Text(
-          'Reset your password',
+        Text(
+          l10n.resetTitle,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 24,
@@ -89,8 +90,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          "Enter the email you signed up with and we'll send you a link to "
-          'choose a new password.',
+          l10n.resetInfo,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
         ),
@@ -111,7 +111,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               minimumSize: authButtonSize,
               shape: authButtonShape,
             ),
-            child: const Text('Back to sign in'),
+            child: Text(l10n.backToSignIn),
           ),
           const SizedBox(height: 8),
           Center(
@@ -120,12 +120,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               child: _busy
                   ? const ButtonSpinner()
-                  : const Text("Didn't get it? Send again"),
+                  : Text(l10n.sendAgain),
             ),
           ),
         ] else ...[
           AuthField(
-            label: 'Email',
+            label: l10n.email,
             fieldKey: const ValueKey('ResetEmail'),
             controller: _email,
             enabled: !_busy,
@@ -147,7 +147,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             ),
             child: _busy
                 ? const ButtonSpinner()
-                : const Text('Send reset link'),
+                : Text(l10n.sendResetLink),
           ),
         ],
       ],

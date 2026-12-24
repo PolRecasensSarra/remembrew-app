@@ -12,6 +12,7 @@ import '../../core/providers.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
+import '../../l10n/l10n.dart';
 import '../common/catalog_photo.dart';
 import '../common/widgets.dart';
 
@@ -169,7 +170,7 @@ class DiscoverTitle extends StatelessWidget {
               visualDensity: VisualDensity.standard,
             ),
             child: Text(
-              'See all',
+              l10n.seeAll,
               style: DefaultTextStyle.of(context).style.copyWith(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -306,7 +307,7 @@ class DiscoverCard extends ConsumerWidget {
             if (unopened != null) ...[
               const SizedBox(height: 3),
               Text(
-                unopened ? 'Unopened bag' : 'In your library',
+                unopened ? l10n.unopenedBag : l10n.inYourLibrary,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: _roasterStyle(scheme.primary).copyWith(fontWeight: FontWeight.w600),
@@ -520,7 +521,7 @@ class OriginCard extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    plural(count, 'coffee'),
+                    l10n.coffees(count),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

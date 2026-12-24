@@ -1,14 +1,20 @@
 import 'package:intl/intl.dart';
 
+import '../l10n/l10n.dart';
+
 /// A currency that can be used as the default for purchase prices.
 class Currency {
-  const Currency(this.code, this.name, this.countryCode);
+  const Currency(this.code, this.en, this.ca, this.es, this.countryCode);
 
   /// ISO 4217 code, e.g. `EUR`.
   final String code;
 
-  /// English name, e.g. `Euro`.
-  final String name;
+  final String en;
+  final String ca;
+  final String es;
+
+  /// Its name in the language of the app, e.g. `Swiss franc`.
+  String get name => inLanguage(en: en, ca: ca, es: es);
 
   /// ISO 3166-1 alpha-2 code of the main issuing area (`EU` for the euro).
   /// Empty when unknown, in which case [flag] is empty.
@@ -26,40 +32,40 @@ class Currency {
 }
 
 const List<Currency> currencies = [
-  Currency('EUR', 'Euro', 'EU'),
-  Currency('USD', 'US dollar', 'US'),
-  Currency('GBP', 'British pound', 'GB'),
-  Currency('CHF', 'Swiss franc', 'CH'),
-  Currency('SEK', 'Swedish krona', 'SE'),
-  Currency('NOK', 'Norwegian krone', 'NO'),
-  Currency('DKK', 'Danish krone', 'DK'),
-  Currency('PLN', 'Polish złoty', 'PL'),
-  Currency('CZK', 'Czech koruna', 'CZ'),
-  Currency('HUF', 'Hungarian forint', 'HU'),
-  Currency('CAD', 'Canadian dollar', 'CA'),
-  Currency('AUD', 'Australian dollar', 'AU'),
-  Currency('NZD', 'New Zealand dollar', 'NZ'),
-  Currency('JPY', 'Japanese yen', 'JP'),
-  Currency('KRW', 'South Korean won', 'KR'),
-  Currency('CNY', 'Chinese yuan', 'CN'),
-  Currency('TWD', 'New Taiwan dollar', 'TW'),
-  Currency('HKD', 'Hong Kong dollar', 'HK'),
-  Currency('SGD', 'Singapore dollar', 'SG'),
-  Currency('THB', 'Thai baht', 'TH'),
-  Currency('IDR', 'Indonesian rupiah', 'ID'),
-  Currency('INR', 'Indian rupee', 'IN'),
-  Currency('AED', 'UAE dirham', 'AE'),
-  Currency('ZAR', 'South African rand', 'ZA'),
-  Currency('KES', 'Kenyan shilling', 'KE'),
-  Currency('ETB', 'Ethiopian birr', 'ET'),
-  Currency('MXN', 'Mexican peso', 'MX'),
-  Currency('BRL', 'Brazilian real', 'BR'),
-  Currency('COP', 'Colombian peso', 'CO'),
-  Currency('ARS', 'Argentine peso', 'AR'),
-  Currency('CLP', 'Chilean peso', 'CL'),
-  Currency('PEN', 'Peruvian sol', 'PE'),
-  Currency('CRC', 'Costa Rican colón', 'CR'),
-  Currency('GTQ', 'Guatemalan quetzal', 'GT'),
+  Currency('EUR', 'Euro', 'Euro', 'Euro', 'EU'),
+  Currency('USD', 'US dollar', 'Dòlar dels EUA', 'Dólar estadounidense', 'US'),
+  Currency('GBP', 'British pound', 'Lliura esterlina', 'Libra esterlina', 'GB'),
+  Currency('CHF', 'Swiss franc', 'Franc suís', 'Franco suizo', 'CH'),
+  Currency('SEK', 'Swedish krona', 'Corona sueca', 'Corona sueca', 'SE'),
+  Currency('NOK', 'Norwegian krone', 'Corona noruega', 'Corona noruega', 'NO'),
+  Currency('DKK', 'Danish krone', 'Corona danesa', 'Corona danesa', 'DK'),
+  Currency('PLN', 'Polish złoty', 'Zloty polonès', 'Esloti polaco', 'PL'),
+  Currency('CZK', 'Czech koruna', 'Corona txeca', 'Corona checa', 'CZ'),
+  Currency('HUF', 'Hungarian forint', 'Fòrint hongarès', 'Forinto húngaro', 'HU'),
+  Currency('CAD', 'Canadian dollar', 'Dòlar canadenc', 'Dólar canadiense', 'CA'),
+  Currency('AUD', 'Australian dollar', 'Dòlar australià', 'Dólar australiano', 'AU'),
+  Currency('NZD', 'New Zealand dollar', 'Dòlar neozelandès', 'Dólar neozelandés', 'NZ'),
+  Currency('JPY', 'Japanese yen', 'Ien japonès', 'Yen japonés', 'JP'),
+  Currency('KRW', 'South Korean won', 'Won sud-coreà', 'Won surcoreano', 'KR'),
+  Currency('CNY', 'Chinese yuan', 'Iuan xinès', 'Yuan chino', 'CN'),
+  Currency('TWD', 'New Taiwan dollar', 'Dòlar taiwanès', 'Dólar taiwanés', 'TW'),
+  Currency('HKD', 'Hong Kong dollar', 'Dòlar de Hong Kong', 'Dólar hongkonés', 'HK'),
+  Currency('SGD', 'Singapore dollar', 'Dòlar de Singapur', 'Dólar singapurense', 'SG'),
+  Currency('THB', 'Thai baht', 'Baht tailandès', 'Bat tailandés', 'TH'),
+  Currency('IDR', 'Indonesian rupiah', 'Rupia indonèsia', 'Rupia indonesia', 'ID'),
+  Currency('INR', 'Indian rupee', 'Rupia índia', 'Rupia india', 'IN'),
+  Currency('AED', 'UAE dirham', 'Dírham dels Emirats', 'Dírham de los Emiratos', 'AE'),
+  Currency('ZAR', 'South African rand', 'Rand sud-africà', 'Rand sudafricano', 'ZA'),
+  Currency('KES', 'Kenyan shilling', 'Xíling kenyà', 'Chelín keniano', 'KE'),
+  Currency('ETB', 'Ethiopian birr', 'Birr etíop', 'Bir etíope', 'ET'),
+  Currency('MXN', 'Mexican peso', 'Peso mexicà', 'Peso mexicano', 'MX'),
+  Currency('BRL', 'Brazilian real', 'Real brasiler', 'Real brasileño', 'BR'),
+  Currency('COP', 'Colombian peso', 'Peso colombià', 'Peso colombiano', 'CO'),
+  Currency('ARS', 'Argentine peso', 'Peso argentí', 'Peso argentino', 'AR'),
+  Currency('CLP', 'Chilean peso', 'Peso xilè', 'Peso chileno', 'CL'),
+  Currency('PEN', 'Peruvian sol', 'Sol peruà', 'Sol peruano', 'PE'),
+  Currency('CRC', 'Costa Rican colón', 'Colón costa-riqueny', 'Colón costarricense', 'CR'),
+  Currency('GTQ', 'Guatemalan quetzal', 'Quetzal guatemalenc', 'Quetzal guatemalteco', 'GT'),
 ];
 
 /// Currencies offered at the top of the picker.
@@ -71,5 +77,5 @@ Currency currencyFor(String code) {
   for (final c in currencies) {
     if (c.code == code) return c;
   }
-  return Currency(code, code, '');
+  return Currency(code, code, code, code, '');
 }

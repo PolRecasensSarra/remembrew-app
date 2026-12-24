@@ -13,6 +13,7 @@ import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
 import '../../domain/stats.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../detail/sensory_radar.dart';
 import 'world_map.dart';
@@ -27,7 +28,7 @@ class StatsScreen extends ConsumerWidget {
     final stats = ref.watch(statsSummaryProvider);
     final library = ref.watch(statsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Stats')),
+      appBar: AppBar(title: Text(l10n.stats)),
       body: stats.when(
         skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -37,11 +38,11 @@ class StatsScreen extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('$e')),
           data: (l) => l.coffeeCount == 0
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.insights,
-                  title: 'No stats yet',
+                  title: l10n.noStats,
                   message:
-                      'Add a few coffees to see where your beans come from.',
+                      l10n.noStatsInfo,
                 )
               : _StatsBody(stats: s),
         ),
@@ -253,7 +254,7 @@ class _StatsBody extends ConsumerWidget {
           const StatsPeriodSelector(),
           _Numbers(stats: s),
           if (s.spent > 0) ...[
-            const SectionHeader('Spending', compact: true),
+            SectionHeader(l10n.spending, compact: true),
             _SpendingCard(
               key: ValueKey(period),
               stats: s,
@@ -262,12 +263,12 @@ class _StatsBody extends ConsumerWidget {
             ),
           ],
           if (s.gramsPerDay != null || s.bagDays != null) ...[
-            const SectionHeader('Your rhythm', compact: true),
+            SectionHeader(l10n.yourRhythm, compact: true),
             _RhythmCard(stats: s),
           ],
           if (s.topRated.isNotEmpty) ...[
             SectionHeader(
-              'Top rated',
+              l10n.topRated,
               compact: true,
               onSeeAll: () {
                 _openLibrary(
@@ -283,12 +284,12 @@ class _StatsBody extends ConsumerWidget {
             _TopRatedRow(coffees: s.topRated),
           ],
           if (s.ratedCount > 0) ...[
-            const SectionHeader('Ratings', compact: true),
+            SectionHeader(l10n.ratings, compact: true),
             _RatingsCard(stats: s),
           ],
           if (s.countries.isNotEmpty) ...[
             SectionHeader(
-              'Favourite origins',
+              l10n.favouriteOrigins,
               compact: true,
               onSeeAll: () => context.push('/you/stats/origins'),
             ),
@@ -296,7 +297,7 @@ class _StatsBody extends ConsumerWidget {
           ],
           if (s.roasters.isNotEmpty) ...[
             SectionHeader(
-              'Favourite roasters',
+              l10n.favouriteRoasters,
               compact: true,
               onSeeAll: () => context.push('/you/stats/roasters'),
             ),
@@ -305,7 +306,7 @@ class _StatsBody extends ConsumerWidget {
           if (s.taste != null ||
               s.roastCounts.isNotEmpty ||
               s.processCounts.isNotEmpty) ...[
-            const SectionHeader('Your taste', compact: true),
+            SectionHeader(l10n.yourTaste, compact: true),
             _TasteCard(stats: s),
           ],
         ],
@@ -322,7 +323,7 @@ class _Numbers extends StatelessWidget {
 
   static String _kg(int grams) {
     final kg = grams / 1000;
-    return '${kg.toStringAsFixed(kg >= 100 ? 0 : 1)} kg';
+    return '${decimalText(kg, kg >= 100 ? 0 : 1)} kg';
   }
 
   @override
@@ -362,9 +363,9 @@ class _Numbers extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            cell('${stats.coffeeCount}', 'coffees', first: true),
-            cell('${stats.bagCount}', 'bags', first: false),
-            cell(_kg(stats.grams), 'of coffee', first: false),
+            cell('${stats.coffeeCount}', l10n.statCoffees(stats.coffeeCount), first: true),
+            cell('${stats.bagCount}', l10n.statBags(stats.bagCount), first: false),
+            cell(_kg(stats.grams), l10n.statOfCoffee, first: false),
           ],
         ),
       ),
@@ -439,9 +440,12 @@ class _SpendingCardState extends State<_SpendingCard> {
     });
   }
 
-  String _barLabel(DateTime d) => widget.period == StatsPeriod.year
-      ? DateFormat('MMMMM').format(d)
-      : '${d.year}';
+  /// One letter for each month: in Catalan the locale has two ("GN").
+  String _barLabel(DateTime d) => widget.period != StatsPeriod.year
+      ? '${d.year}'
+      : l10n.localeName == 'ca'
+      ? 'GFMAMJJASOND'[d.month - 1]
+      : DateFormat('MMMMM').format(d);
 
   @override
   Widget build(BuildContext context) {
@@ -471,7 +475,7 @@ class _SpendingCardState extends State<_SpendingCard> {
               ),
               const SizedBox(width: 8),
               Text(
-                'spent',
+                l10n.statSpent,
                 style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
               ),
             ],
@@ -496,7 +500,9 @@ class _SpendingCardState extends State<_SpendingCard> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '${money.format(s.spendAverage)} a ${yearly ? 'year' : 'month'} on average',
+                      yearly
+                          ? l10n.averageYear(money.format(s.spendAverage))
+                          : l10n.averageMonth(money.format(s.spendAverage)),
                       style: TextStyle(
                         fontSize: 13,
                         color: scheme.onSurfaceVariant,
@@ -721,9 +727,9 @@ class _RhythmCard extends StatelessWidget {
     );
     final parts = [
       if (stats.gramsPerDay != null)
-        part(stats.gramsPerDay!, 'g', 'of coffee\na day'),
+        part(stats.gramsPerDay!, 'g', l10n.rhythmPerDay),
       if (stats.bagDays != null)
-        part(stats.bagDays!, 'days', 'a 250 g bag\nlasts'),
+        part(stats.bagDays!, l10n.rhythmLastsUnit, l10n.rhythmLasts),
     ];
     return StatsCard(
       child: IntrinsicHeight(
@@ -753,8 +759,6 @@ class _RhythmCard extends StatelessWidget {
 }
 
 // -------------------------------------------------------------- top rated
-
-String _ratingText(double r) => r == r.roundToDouble() ? '${r.round()}' : '$r';
 
 class _TopRatedRow extends StatelessWidget {
   const _TopRatedRow({required this.coffees});
@@ -813,7 +817,7 @@ class _TopRatedRow extends StatelessWidget {
                               Icon(Icons.star_rounded, size: 15, color: AppTheme.starColor(context)),
                               const SizedBox(width: 2),
                               Text(
-                                _ratingText(c.rating!),
+                                decimalText(c.rating!),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -879,7 +883,7 @@ class _RatingsCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                avg.toStringAsFixed(1),
+                decimalText(avg, 1),
                 style: const TextStyle(
                   fontSize: 40,
                   fontWeight: FontWeight.w700,
@@ -894,7 +898,7 @@ class _RatingsCard extends StatelessWidget {
                 color: AppTheme.starColor(context),
               ),
               const SizedBox(height: 4),
-              Text('${plural(stats.ratedCount, 'coffee')} rated', style: small),
+              Text(l10n.coffeesRated(stats.ratedCount), style: small),
             ],
           ),
           const SizedBox(width: 18),
@@ -996,7 +1000,7 @@ class _OriginsCard extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                countries.length == 1 ? 'country tried' : 'countries tried',
+                l10n.countriesTried(countries.length),
                 style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
               ),
             ],
@@ -1098,7 +1102,7 @@ class _StatsRoasterCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              plural(roaster.bags, 'bag'),
+              l10n.bags(roaster.bags),
               style: t.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 letterSpacing: 0,
@@ -1207,7 +1211,7 @@ class _TasteCard extends StatelessWidget {
       first = false;
       children
         ..add(
-          const Text('From the coffees you rated 4★ or more', style: heading),
+          Text(l10n.fromCoffeesRated, style: heading),
         )
         ..add(
           Padding(
@@ -1218,7 +1222,7 @@ class _TasteCard extends StatelessWidget {
     }
     if (s.roastCounts.isNotEmpty) {
       children.add(
-        section('Roast', [
+        section(l10n.roast, [
           for (final e in s.roastCounts.entries)
             (e.key.label, e.value, AppTheme.roastColor(e.key)),
         ]),
@@ -1226,7 +1230,7 @@ class _TasteCard extends StatelessWidget {
     }
     if (s.processCounts.isNotEmpty) {
       children.add(
-        section('Process', [
+        section(l10n.process, [
           for (final (i, e) in s.processCounts.indexed)
             (e.$1.label, e.$2, processColors[i]),
         ]),

@@ -259,7 +259,7 @@ void main() {
       'processes': ',washed,',
       'varieties': ',sl28,',
       'best_for': ',filter,omni,',
-      'notes': '|cherry|chocolate|',
+      'flavours': ',fruity,nuttyCocoa,',
       'is_specialty': 1,
       'is_decaf': 0,
       'composition': 'blend',
@@ -268,12 +268,12 @@ void main() {
       'altitude_min': 1700,
     });
     expect(facet.countries, {'KE', 'ET'});
-    expect(facet.notes, {'cherry', 'chocolate'});
+    expect(facet.flavours, {'fruity', 'nuttyCocoa'});
     expect(facet.verified, isTrue);
     expect(facet.sca, 88.0);
     expect([facet.altitudeMin, facet.altitudeMax], [1700, 1900]);
     expect(facet.matches(const CoffeeFilter(composition: Composition.blend)), isTrue);
-    final empty = CatalogFacet.fromRow({'verified': 0, 'countries': null, 'notes': ''});
+    final empty = CatalogFacet.fromRow({'verified': 0, 'countries': null, 'flavours': ''});
     expect(empty.countries, isEmpty);
     expect(empty.verified, isFalse);
   });

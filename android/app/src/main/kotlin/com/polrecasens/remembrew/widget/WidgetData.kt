@@ -30,6 +30,8 @@ data class WidgetData(
     val atHome: List<WidgetBag>,
     /** Country code to its number of coffees. */
     val origins: Map<String, Int>,
+    /** The one chosen in the app; null to follow the phone. */
+    val language: String?,
 ) {
   companion object {
     /** Null when nobody is signed in, or before the app has written anything. */
@@ -47,6 +49,7 @@ data class WidgetData(
             openBags = bags(json.getJSONArray("openBags")),
             atHome = bags(json.getJSONArray("atHome")),
             origins = counts(json.optJSONObject("origins") ?: JSONObject()),
+            language = if (json.isNull("language")) null else json.getString("language"),
         )
 
     private fun counts(json: JSONObject) = json.keys().asSequence().associateWith(json::getInt)

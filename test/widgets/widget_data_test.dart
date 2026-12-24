@@ -291,6 +291,17 @@ void main() {
       expect(shown('name'), ['A']);
     });
 
+    test('the language chosen in the app goes with the data', () async {
+      String? language = 'ca';
+      writer = WidgetWriter((json) async => written.add(json), language: () async => language);
+      await open(Coffee(name: 'A'));
+      await writer.update(repo, null);
+      expect((jsonDecode(written.last!) as Map)['language'], 'ca');
+      language = null;
+      await writer.update(repo, null);
+      expect((jsonDecode(written.last!) as Map).containsKey('language'), isFalse);
+    });
+
     test('a failed write is tried again with the same data', () async {
       var fail = true;
       writer = WidgetWriter((json) async {

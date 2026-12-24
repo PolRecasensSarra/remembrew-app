@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../l10n/l10n.dart';
 import 'coffee_repository.dart';
 import 'legacy_migration.dart';
 import 'photo_storage.dart';
@@ -74,17 +75,17 @@ class BackupService {
     try {
       decoded = jsonDecode(utf8.decode(bytes));
     } catch (_) {
-      throw const FormatException('The file is not valid JSON.');
+      throw FormatException(l10n.backupNotJson);
     }
     if (decoded is! Map || !{format, legacyFormat}.contains(decoded['format'])) {
-      throw const FormatException('This is not a Remembrew backup.');
+      throw FormatException(l10n.backupNotOurs);
     }
     // A newer app may have tables or columns this one does not know: say so
     // instead of failing half way with a database error.
     final fileVersion = decoded['version'];
     if (fileVersion is num && fileVersion > version) {
-      throw const FormatException(
-          'This backup is from a newer version of Remembrew. Update the app to import it.');
+      throw FormatException(
+          l10n.backupNewer);
     }
     List<Map<String, Object?>> table(String key) => [
           for (final r in (decoded as Map)[key] as List? ?? const [])
