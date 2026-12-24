@@ -307,15 +307,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    /// A photo of [width] by [height], its lower half [low].
-    Future<File> photo(WidgetTester tester, String name, int width, int height, Color low) async {
+    /// A photo of [width] by [height], its lower half [low], with a dark [patch].
+    Future<File> photo(
+      WidgetTester tester,
+      String name,
+      int width,
+      int height,
+      Color low, {
+      Rect patch = Rect.zero,
+    }) async {
       final recorder = ui.PictureRecorder();
       Canvas(recorder)
         ..drawPaint(Paint()..color = const Color(0xFFF0F0F0))
-        ..drawRect(
-          Rect.fromLTWH(0, height / 2, width.toDouble(), height / 2),
-          Paint()..color = low,
-        );
+        ..drawRect(Rect.fromLTWH(0, height / 2, width.toDouble(), height / 2), Paint()..color = low)
+        ..drawRect(patch, Paint()..color = const Color(0xFF503020));
       final file = File('${dir.path}/$name.png');
       await tester.runAsync(() async {
         final image = await recorder.endRecording().toImage(width, height);
@@ -332,8 +337,34 @@ void main() {
     });
 
     testWidgets('a soft shadow is still a plain background', (tester) async {
-      await pump(tester, await photo(tester, 'shadow', 300, 400, const Color(0xFFC4C4C4)));
+      await pump(tester, await photo(tester, 'shadow', 300, 400, const Color(0xFFDCDCDC)));
       expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
+    });
+
+    testWidgets('a sticker that reaches a side leaves the background plain', (tester) async {
+      final file = await photo(
+        tester,
+        'sticker',
+        300,
+        300,
+        const Color(0xFFF0F0F0),
+        patch: const Rect.fromLTWH(200, 60, 100, 24),
+      );
+      await pump(tester, file);
+      expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
+    });
+
+    testWidgets('a photo with two different sides is framed whole', (tester) async {
+      final file = await photo(
+        tester,
+        'sides',
+        300,
+        300,
+        const Color(0xFFF0F0F0),
+        patch: const Rect.fromLTWH(150, 0, 150, 300),
+      );
+      await pump(tester, file);
+      expect(tester.getSize(find.byType(RawImage)), const Size.square(156));
     });
 
     testWidgets('a wide photo is framed whole, also with a plain background', (tester) async {

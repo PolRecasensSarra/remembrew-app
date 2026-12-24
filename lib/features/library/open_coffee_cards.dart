@@ -463,13 +463,13 @@ class _WidePhotoState extends State<WidePhoto> {
   }
 }
 
-/// Whether both sides of the square in the middle of [image] are about one
-/// colour from top to bottom, and so can go on past it. Never when the photo is
-/// wide itself.
+/// Whether both sides of the square in the middle of [image] are about the same
+/// one colour from top to bottom, and so can go on past it. Never when the photo
+/// is wide itself.
 Future<bool> _hasPlainSides(ui.Image image) async {
   if (image.width > image.height * 1.2) return false;
-  // Soft shadows of the photos of shops reach 47, and the first real scene 62.
-  const most = 54;
+  // The shadows of the photos of shops reach 23, and those taken at home start at 48.
+  const most = 34;
   const n = 40;
   final square = min(image.width, image.height).toDouble();
   final recorder = ui.PictureRecorder();
@@ -485,18 +485,21 @@ Future<bool> _hasPlainSides(ui.Image image) async {
   final data = await small.toByteData();
   small.dispose();
   if (data == null) return true;
-  // Not the very edge, which may be a border of the file.
-  for (final x in const [1, n - 3]) {
-    for (var channel = 0; channel < 3; channel++) {
-      var low = 255.0, high = 0.0;
-      for (var y = 0; y < n; y++) {
-        final at = (y * n + x) * 4 + channel;
-        final value = (data.getUint8(at) + data.getUint8(at + 4)) / 2;
-        low = min(low, value);
-        high = max(high, value);
-      }
-      if (high - low > most) return false;
-    }
+  for (var channel = 0; channel < 3; channel++) {
+    // Not the very edge, which may be a border of the file.
+    final [left, right] = [
+      for (final x in const [1, n - 3])
+        [
+          for (var y = 0; y < n; y++)
+            (data.getUint8((y * n + x) * 4 + channel) +
+                    data.getUint8((y * n + x + 1) * 4 + channel)) /
+                2,
+        ]..sort(),
+    ];
+    // Without the ends, as a sticker may reach a side.
+    double spread(List<double> side) => side[n - 5] - side[4];
+    if (spread(left) > most || spread(right) > most) return false;
+    if ((left[n ~/ 2] - right[n ~/ 2]).abs() > most) return false;
   }
   return true;
 }
