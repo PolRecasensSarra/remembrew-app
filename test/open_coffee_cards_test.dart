@@ -281,14 +281,14 @@ void main() {
     setUp(() => dir = Directory.systemTemp.createTempSync('wide_photo'));
     tearDown(() => dir.deleteSync(recursive: true));
 
-    Future<void> pump(WidgetTester tester, File file) async {
+    Future<void> pump(WidgetTester tester, File file, {bool framed = false}) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Center(
             child: SizedBox(
               width: 328,
               height: 176,
-              child: WidePhoto(file, fallback: const CoffeeThumbDrawing()),
+              child: WidePhoto(file, framed: framed, fallback: const CoffeeThumbDrawing()),
             ),
           ),
         ),
@@ -325,9 +325,9 @@ void main() {
       return file;
     }
 
-    testWidgets('a photo of a real place fills the space', (tester) async {
+    testWidgets('a photo of a real place is framed whole', (tester) async {
       await pump(tester, await photo(tester, 'scene', 300, 400, const Color(0xFF503020)));
-      expect(tester.getSize(find.byType(RawImage)), const Size(328, 176));
+      expect(tester.getSize(find.byType(RawImage)), const Size(117, 156));
       expect(find.byType(ShaderMask), findsNothing);
     });
 
@@ -336,9 +336,15 @@ void main() {
       expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
     });
 
-    testWidgets('a wide photo fills the space, also with a plain background', (tester) async {
+    testWidgets('a wide photo is framed whole, also with a plain background', (tester) async {
       await pump(tester, await photo(tester, 'wide', 400, 300, const Color(0xFFF0F0F0)));
-      expect(tester.getSize(find.byType(RawImage)), const Size(328, 176));
+      expect(tester.getSize(find.byType(RawImage)), const Size(208, 156));
+    });
+
+    testWidgets('a photo of the user is framed whole on any background', (tester) async {
+      final file = await photo(tester, 'own', 300, 400, const Color(0xFFF0F0F0));
+      await pump(tester, file, framed: true);
+      expect(tester.getSize(find.byType(RawImage)), const Size(117, 156));
     });
 
     testWidgets('a photo already in memory shows at once', (tester) async {
@@ -355,7 +361,7 @@ void main() {
       await pump(tester, await photo(tester, 'one', 300, 400, const Color(0xFFF0F0F0)));
       expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
       await pump(tester, await photo(tester, 'two', 300, 400, const Color(0xFF503020)));
-      expect(tester.getSize(find.byType(RawImage)), const Size(328, 176));
+      expect(tester.getSize(find.byType(RawImage)), const Size(117, 156));
     });
 
     testWidgets('a file that is no photo leaves the drawing', (tester) async {

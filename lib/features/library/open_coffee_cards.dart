@@ -324,7 +324,7 @@ class _OpenPhoto extends StatelessWidget {
     Widget wide(File file) => WidePhoto(file, fallback: drawing);
     final Widget photo;
     if (path != null && File(path).existsSync()) {
-      photo = wide(File(path));
+      photo = WidePhoto(File(path), framed: true, fallback: drawing);
     } else {
       final published = CatalogPhoto.ofSnapshot(coffee.catalogSnapshot);
       photo = published == null
@@ -346,10 +346,14 @@ class _OpenPhoto extends StatelessWidget {
 
 /// A photo across a wide space. With a plain background, as in a shop, its
 /// square goes in the middle and the background goes on to both sides. Any other
-/// photo fills the space: going on with its sides would look broken.
+/// photo is framed whole: going on with its sides would look broken.
 class WidePhoto extends StatefulWidget {
-  const WidePhoto(this.file, {super.key, required this.fallback});
+  const WidePhoto(this.file, {super.key, this.framed = false, required this.fallback});
   final File file;
+
+  /// Whether to frame it without looking at its background, as with the photos
+  /// people take: a wall or a table is never as plain as the background of a shop.
+  final bool framed;
 
   /// Shown when the file cannot be read as a photo.
   final Widget fallback;
@@ -400,7 +404,7 @@ class _WidePhotoState extends State<WidePhoto> {
   Future<void> _show(ImageInfo info) async {
     final completer = _stream?.completer;
     var plain = completer == null ? null : _plainOf[completer];
-    if (plain == null) {
+    if (plain == null && !widget.framed) {
       plain = await _hasPlainSides(info.image);
       if (completer != null) _plainOf[completer] = plain;
       // Another photo may have come in the meantime.
@@ -410,7 +414,7 @@ class _WidePhotoState extends State<WidePhoto> {
     setState(() {
       _info?.dispose();
       _info = info;
-      _plain = plain!;
+      _plain = plain ?? false;
       _failed = false;
     });
   }
@@ -427,37 +431,34 @@ class _WidePhotoState extends State<WidePhoto> {
     if (_failed) return widget.fallback;
     final image = _info?.image;
     if (image == null) return const SizedBox.expand();
+    if (widget.framed || !_plain) return _FramedPhoto(image);
     return ColorFiltered(
       colorFilter: const ColorFilter.mode(photoTone, BlendMode.modulate),
-      child: !_plain
-          ? SizedBox.expand(
-              child: RawImage(image: image, fit: BoxFit.cover),
-            )
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                CustomPaint(painter: _PhotoEdges(image)),
-                Center(
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    // Fades into its edges at both sides.
-                    child: ShaderMask(
-                      blendMode: BlendMode.dstIn,
-                      shaderCallback: (rect) => const LinearGradient(
-                        colors: [
-                          Color(0x00000000),
-                          Color(0xFF000000),
-                          Color(0xFF000000),
-                          Color(0x00000000),
-                        ],
-                        stops: [0, 0.07, 0.93, 1],
-                      ).createShader(rect),
-                      child: RawImage(image: image, fit: BoxFit.cover),
-                    ),
-                  ),
-                ),
-              ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(painter: _PhotoEdges(image)),
+          Center(
+            child: AspectRatio(
+              aspectRatio: 1,
+              // Fades into its edges at both sides.
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (rect) => const LinearGradient(
+                  colors: [
+                    Color(0x00000000),
+                    Color(0xFF000000),
+                    Color(0xFF000000),
+                    Color(0x00000000),
+                  ],
+                  stops: [0, 0.07, 0.93, 1],
+                ).createShader(rect),
+                child: RawImage(image: image, fit: BoxFit.cover),
+              ),
             ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -498,6 +499,29 @@ Future<bool> _hasPlainSides(ui.Image image) async {
     }
   }
   return true;
+}
+
+/// The whole photo, of any shape, on a plain tone of the app.
+class _FramedPhoto extends StatelessWidget {
+  const _FramedPhoto(this.image);
+  final ui.Image image;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    padding: const EdgeInsets.all(10),
+    alignment: Alignment.center,
+    child: AspectRatio(
+      aspectRatio: image.width / image.height,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: ColorFiltered(
+          colorFilter: const ColorFilter.mode(photoTone, BlendMode.modulate),
+          child: RawImage(image: image, fit: BoxFit.cover),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A thin strip of each side of the photo's square, stretched to the edge of
