@@ -554,8 +554,8 @@ const methodDrawings = <BrewTarget, (String, double)>{
 };
 
 /// The browns and creams of the drawings that are lost on the dark card.
-class DarkDrawing extends ColorMapper {
-  const DarkDrawing();
+class _DarkDrawing extends ColorMapper {
+  const _DarkDrawing();
 
   @override
   Color substitute(String? id, String elementName, String attributeName, Color color) =>
@@ -616,7 +616,7 @@ class MethodCard extends StatelessWidget {
               child: ExcludeSemantics(
                 child: SvgPicture.asset(
                   'assets/discover/brew/$drawing.svg',
-                  colorMapper: dark ? const DarkDrawing() : null,
+                  colorMapper: dark ? const _DarkDrawing() : null,
                 ),
               ),
             ),

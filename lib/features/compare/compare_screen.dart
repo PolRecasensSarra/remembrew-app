@@ -14,7 +14,7 @@ import '../../domain/models.dart';
 import '../../domain/tasting_words.dart';
 import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
-import '../discover/discover_cards.dart' show DarkDrawing, countryShapesProvider, methodDrawings;
+import '../discover/discover_cards.dart' show countryShapesProvider;
 import '../edit/tile_pickers.dart';
 
 class CompareScreen extends ConsumerWidget {
@@ -113,23 +113,23 @@ class _View extends ConsumerWidget {
     List<int?> profile(Coffee c) => [c.acidity, c.body, c.sweetness, c.bitterness, c.aftertaste];
     final pa = profile(ca), pb = profile(cb);
 
-    // ---- brew
-    bool several(Coffee c) => c.bestFor.where(methodDrawings.containsKey).length > 1;
-    final little = several(ca) || several(cb);
-    Widget brew(Set<BrewTarget> v) {
-      final list = [for (final m in BrewTarget.values) if (v.contains(m) && methodDrawings.containsKey(m)) m];
-      final size = little ? 60.0 : 78.0;
-      return Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 10, children: [
-        for (final m in list)
-          SizedBox(width: little ? 66 : 100, child: Column(children: [
-            SvgPicture.asset('assets/discover/brew/${methodDrawings[m]!.$1}.svg', width: size, height: size,
-                colorMapper: dark ? const DarkDrawing() : null),
-            const SizedBox(height: 6),
-            text(m == BrewTarget.milk ? l10n.tileMilk : brewTargetShort(m), t.labelLarge!.copyWith(fontWeight: FontWeight.w600)),
-          ])),
-      ]);
-    }
-    bool drawn(Coffee c) => c.bestFor.any(methodDrawings.containsKey);
+    // ---- brew: a short list on each side
+    Set<BrewTarget> brews(Coffee c) => {
+          for (final m in c.bestFor)
+            if (m == BrewTarget.omni) ...[BrewTarget.espresso, BrewTarget.filter] else m,
+        };
+    final ba = brews(ca), bb = brews(cb);
+    // As wide as its longest name, so that the icons line up.
+    Widget brew(Set<BrewTarget> v) => IntrinsicWidth(child: Column(children: [
+          for (final (i, m) in [for (final m in BrewTarget.values) if (v.contains(m)) m].indexed) ...[
+            if (i > 0) const SizedBox(height: 10),
+            Row(children: [
+              Icon(brewTargetIcon(m), size: 24, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 10),
+              Flexible(child: Text(m == BrewTarget.milk ? l10n.tileMilk : brewTargetShort(m), style: value)),
+            ]),
+          ],
+        ]));
 
     // ---- roast
     Widget roast(RoastLevel v) => Column(children: [
@@ -216,8 +216,7 @@ class _View extends ConsumerWidget {
                 for (final (i, n) in [l10n.acidity, l10n.body, l10n.sweetness, l10n.bitterness, l10n.aftertaste].indexed)
                   if (pa[i] != null || pb[i] != null) _Mirror(n, pa[i], pb[i]),
               ])),
-            if (drawn(ca) || drawn(cb))
-              card(l10n.recommendedFor, pair(drawn(ca) ? brew(ca.bestFor) : null, drawn(cb) ? brew(cb.bestFor) : null)),
+            if (ba.isNotEmpty || bb.isNotEmpty) card(l10n.recommendedFor, pair(ba.isEmpty ? null : brew(ba), bb.isEmpty ? null : brew(bb))),
             if (ca.roastLevel != null || cb.roastLevel != null)
               card(l10n.roast, pair(ca.roastLevel == null ? null : roast(ca.roastLevel!), cb.roastLevel == null ? null : roast(cb.roastLevel!))),
             if (origin(ca, colA) != null || origin(cb, colB) != null)
@@ -298,7 +297,7 @@ class _Bean extends CustomPainter {
     final box = Rect.fromCenter(center: Offset(12 * k, 12 * k), width: 15 * k, height: 21.5 * k);
     final light = Color.lerp(color, Colors.white, .22)!, deep = Color.lerp(color, Colors.black, .28)!;
     canvas.drawOval(box, Paint()..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [light, color, deep], stops: const [0, .5, 1]).createShader(box));
-    if (dark) canvas.drawOval(box, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white.withValues(alpha: .16));
+    if (dark) canvas.drawOval(box, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = Colors.white.withValues(alpha: .34));
     final crease = Path()..moveTo(12 * k, 1.9 * k)..cubicTo(7.8 * k, 7.4 * k, 16.2 * k, 16.6 * k, 12 * k, 22.1 * k);
     canvas.drawPath(crease, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5 * k..strokeCap = StrokeCap.round..color = Color.lerp(color, Colors.black, .5)!);
   }

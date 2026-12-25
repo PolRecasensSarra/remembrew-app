@@ -61,7 +61,8 @@ void main() {
     'cmp': 'Burundi Gatukuza|Piedra Azul', 'cmplong': 'Burundi Gatukuza|Piedra Azul', 'cmpscroll': 'Burundi Gatukuza|Piedra Azul',
     'cat': 'Gachatha|Ngarantua Estate', 'poor': 'Sweet Dreams|Superautomática', 'mix': 'Chocomonkey|Bookkisa',
     'common': 'Burundi Gatukuza|El Triunfo', 'blendsheet': 'S:Sweet Dreams', 'nosheet': 'S:Superautomática',
-    'names': 'Tanzania Karatu|Montesol', 'equal': 'Burundi Gatukuza|Chocomonkey', 'same': 'Bookkisa|Basha Bekele', 'big': 'Burundi Gatukuza|Piedra Azul', 'w320': 'Burundi Gatukuza|Piedra Azul',
+    'names': 'Tanzania Karatu|Montesol', 'equal': 'Burundi Gatukuza|Chocomonkey', 'r1': 'Burundi Gatukuza|Sweet Dreams', 'r2': 'Burundi Gatukuza|Sweet Dreams', 'r3': 'Burundi Gatukuza|Sweet Dreams',
+    'm2': 'Bookkisa|Gachatha', 'm3': 'Brasil|Chocomonkey', 'm0': 'Carmen Estate|El Triunfo', 'm1': 'Burundi Gatukuza|Piedra Azul', 'same': 'Bookkisa|Basha Bekele', 'big': 'Burundi Gatukuza|Piedra Azul', 'w320': 'Burundi Gatukuza|Piedra Azul',
   };
   for (final dark in [false, true]) {
     for (final MapEntry(key: shot, value: spec) in shots.entries) {
@@ -105,7 +106,12 @@ void main() {
           accountProvider.overrideWithValue(const SignedInAccount(uid: 'u', email: 'you@example.com', emailVerified: true)),
           catalogPhotosProvider.overrideWithValue(_Photos()),
           countryShapesProvider.overrideWith((ref) async => shapes),
-          catalogCoffeeProvider.overrideWith((ref, id) async => shot == 'names' && id == entries['Tanzania Karatu']!.id
+          coffeeDetailProvider.overrideWith((ref, id) async {
+            final d = await repo.getDetail(id);
+            if (shot.startsWith('r')) { d!.coffee.roastLevel = [RoastLevel.light, RoastLevel.medium, RoastLevel.dark][int.parse(shot[1]) - 1]; }
+            return d;
+          }),
+          catalogCoffeeProvider.overrideWith((ref, id) async => shot == 'r1' || shot == 'r3' ? CatalogEntry(CatalogCoffee.fromJson({...(json['coffees'] as List).firstWhere((c) => c['id'] == id) as Map<String, Object?>, 'roastLevel': shot == 'r1' ? 'mediumLight' : 'dark'})!, roasterName: 'Ciano Coffee') : shot == 'names' && id == entries['Tanzania Karatu']!.id
               ? CatalogEntry(CatalogCoffee.fromJson({...(json['coffees'] as List).firstWhere((c) => c['id'] == id) as Map<String, Object?>, 'name': 'Finca La Esperanza Gesha Natural'})!, roasterName: 'D·Origen Coffee Roasters')
               : byId[id]),
         ]);
