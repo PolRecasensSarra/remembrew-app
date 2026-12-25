@@ -46,9 +46,9 @@
 {"text":"Your year tasted of","rect":[22,71,274.2,44],"lines":1,"size":31,"wght":800,"wdth":100,"spacing":-0.93,"height":31.62,"color":"rgb(27, 15, 10)"},
 {"text":"Orange","rect":[22,203.5,304.7,110],"lines":1,"size":78,"wght":900,"wdth":125,"spacing":-3.51,"height":70.2,"color":"rgb(51, 16, 0)"},
 {"text":"Blueberry, Strawberry, Red fruits","rect":[22,298.7,245.3,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(51, 16, 0)"},
-{"text":"Milk","rect":[22,378.7,170.8,110],"lines":1,"size":78,"wght":900,"wdth":125,"spacing":-3.51,"height":70.2,"color":"rgb(255, 230, 204)"},
-{"text":"chocolate","rect":[22,448.9,340.6,110],"lines":1,"size":77.9886,"wght":900,"wdth":95,"spacing":-3.50949,"height":70.1897,"color":"rgb(255, 230, 204)"},
-{"text":"Dark chocolate, Hazelnut, Almond","rect":[22,544.1,260.6,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(255, 230, 204)"},
+{"text":"Milk","rect":[22,377.3,170.8,110],"lines":1,"size":78,"wght":900,"wdth":125,"spacing":-3.51,"height":70.2,"color":"rgb(255, 230, 204)"},
+{"text":"chocolate","rect":[22,447.5,340.7,110],"lines":1,"size":77.9886,"wght":900,"wdth":95,"spacing":-3.50949,"height":70.1897,"color":"rgb(255, 230, 204)"},
+{"text":"Dark chocolate, Hazelnut, Almond","rect":[22,542.6,260.6,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(255, 230, 204)"},
 {"text":"Caramel","rect":[22,606,317,98],"lines":1,"size":69.524,"wght":900,"wdth":125,"spacing":-3.12858,"height":62.5716,"color":"rgb(58, 29, 0)"},
 {"text":"Honey, Cane sugar, Panela","rect":[22,691.6,202.1,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(58, 29, 0)"},
 {"text":"Jasmine","rect":[22,771.2,183.1,59],"lines":1,"size":41.958,"wght":900,"wdth":125,"spacing":-1.88811,"height":37.7622,"color":"rgb(58, 10, 38)"}],"boxes":[
@@ -184,9 +184,9 @@
 {"text":"Blueberry, Bergamot, Plum","rect":[22,355.3,203.9,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(51, 16, 0)"},
 {"text":"Honey","rect":[22,514.3,257.3,106],"lines":1,"size":75.5067,"wght":900,"wdth":125,"spacing":-3.3978,"height":67.956,"color":"rgb(58, 29, 0)"},
 {"text":"Caramel","rect":[22,607.3,66.6,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(58, 29, 0)"},
-{"text":"Milk","rect":[22,660.1,165.4,106],"lines":1,"size":75.5067,"wght":900,"wdth":125,"spacing":-3.3978,"height":67.956,"color":"rgb(255, 230, 204)"},
-{"text":"chocolate","rect":[22,728.1,329.8,106],"lines":1,"size":75.5067,"wght":900,"wdth":95,"spacing":-3.3978,"height":67.956,"color":"rgb(255, 230, 204)"},
-{"text":"Almond","rect":[22,821,60.5,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(255, 230, 204)"}],"boxes":[
+{"text":"Milk","rect":[22,666.7,145.7,93],"lines":1,"size":66.5432,"wght":900,"wdth":125,"spacing":-2.99444,"height":59.8889,"color":"rgb(255, 230, 204)"},
+{"text":"chocolate","rect":[22,726.6,290.6,93],"lines":1,"size":66.5432,"wght":900,"wdth":95,"spacing":-2.99444,"height":59.8889,"color":"rgb(255, 230, 204)"},
+{"text":"Almond","rect":[22,808,60.5,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(255, 230, 204)"}],"boxes":[
 {"what":"bars","tag":"div","rect":[12,12,366,3]},
 {"what":"x","tag":"button","rect":[340,20,44,44]}]},"roaster":{"texts":[
 {"text":"You kept going back to","rect":[22,71,330.1,44],"lines":1,"size":31,"wght":800,"wdth":100,"spacing":-0.93,"height":31.62,"color":"rgb(27, 15, 10)"},
@@ -378,9 +378,9 @@
 {"text":"Your year tasted of","rect":[22,71,274.2,44],"lines":1,"size":31,"wght":800,"wdth":100,"spacing":-0.93,"height":31.62,"color":"rgb(27, 15, 10)"},
 {"text":"Orange","rect":[22,182.1,243.3,88],"lines":1,"size":62.314,"wght":900,"wdth":125,"spacing":-2.80413,"height":56.0826,"color":"rgb(51, 16, 0)"},
 {"text":"Blueberry, Strawberry","rect":[22,259.2,165.8,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(51, 16, 0)"},
-{"text":"Milk","rect":[22,306.4,125.7,81],"lines":1,"size":57.4167,"wght":900,"wdth":125,"spacing":-2.58375,"height":51.675,"color":"rgb(255, 230, 204)"},
-{"text":"chocolate","rect":[22,358,304,81],"lines":1,"size":57.4167,"wght":900,"wdth":125,"spacing":-2.58375,"height":51.675,"color":"rgb(255, 230, 204)"},
-{"text":"Dark chocolate, Hazelnut","rect":[22,429.7,193.3,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(255, 230, 204)"},
+{"text":"Milk","rect":[22,313.2,103.8,67],"lines":1,"size":47.4167,"wght":900,"wdth":125,"spacing":-2.13375,"height":42.675,"color":"rgb(255, 230, 204)"},
+{"text":"chocolate","rect":[22,355.9,251.1,67],"lines":1,"size":47.4167,"wght":900,"wdth":125,"spacing":-2.13375,"height":42.675,"color":"rgb(255, 230, 204)"},
+{"text":"Dark chocolate, Hazelnut","rect":[22,415.7,193.3,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(255, 230, 204)"},
 {"text":"Caramel","rect":[22,470.3,237.8,74],"lines":1,"size":52.178,"wght":900,"wdth":125,"spacing":-2.34801,"height":46.9602,"color":"rgb(58, 29, 0)"},
 {"text":"Honey, Cane sugar","rect":[22,536.3,143.4,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(58, 29, 0)"},
 {"text":"Jasmine","rect":[22,599.5,174.6,57],"lines":1,"size":40,"wght":900,"wdth":125,"spacing":-1.8,"height":36,"color":"rgb(58, 10, 38)"}],"boxes":[
@@ -517,9 +517,9 @@
 {"text":"Your year tasted of","rect":[22,105,274.2,44],"lines":1,"size":31,"wght":800,"wdth":100,"spacing":-0.93,"height":31.62,"color":"rgb(27, 15, 10)"},
 {"text":"Orange","rect":[22,228.4,304.7,110],"lines":1,"size":78,"wght":900,"wdth":125,"spacing":-3.51,"height":70.2,"color":"rgb(51, 16, 0)"},
 {"text":"Blueberry, Strawberry, Red fruits","rect":[22,323.5,245.3,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(51, 16, 0)"},
-{"text":"Milk","rect":[22,385.6,170.8,110],"lines":1,"size":78,"wght":900,"wdth":125,"spacing":-3.51,"height":70.2,"color":"rgb(255, 230, 204)"},
-{"text":"chocolate","rect":[22,455.8,340.6,110],"lines":1,"size":77.9886,"wght":900,"wdth":95,"spacing":-3.50949,"height":70.1897,"color":"rgb(255, 230, 204)"},
-{"text":"Dark chocolate, Hazelnut, Almond","rect":[22,551,260.6,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(255, 230, 204)"},
+{"text":"Milk","rect":[22,387.4,157.9,102],"lines":1,"size":72.1164,"wght":900,"wdth":125,"spacing":-3.24524,"height":64.9048,"color":"rgb(255, 230, 204)"},
+{"text":"chocolate","rect":[22,452.3,314.9,102],"lines":1,"size":72.1058,"wght":900,"wdth":95,"spacing":-3.24476,"height":64.8952,"color":"rgb(255, 230, 204)"},
+{"text":"Dark chocolate, Hazelnut, Almond","rect":[22,540.7,260.6,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(255, 230, 204)"},
 {"text":"Caramel","rect":[22,601.6,294.6,91],"lines":1,"size":64.624,"wght":900,"wdth":125,"spacing":-2.90808,"height":58.1616,"color":"rgb(58, 29, 0)"},
 {"text":"Honey, Cane sugar, Panela","rect":[22,681.7,202.1,22],"lines":1,"size":16,"wght":650,"wdth":100,"spacing":-0.16,"height":20,"color":"rgb(58, 29, 0)"},
 {"text":"Jasmine","rect":[22,756.9,178.5,58],"lines":1,"size":40.908,"wght":900,"wdth":125,"spacing":-1.84086,"height":36.8172,"color":"rgb(58, 10, 38)"}],"boxes":[
