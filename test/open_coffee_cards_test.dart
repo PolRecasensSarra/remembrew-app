@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -280,18 +281,20 @@ void main() {
     setUp(() => dir = Directory.systemTemp.createTempSync('wide_photo'));
     tearDown(() => dir.deleteSync(recursive: true));
 
-    Future<void> pump(WidgetTester tester, File file) async {
+    Future<void> pump(WidgetTester tester, File file, {bool framed = false}) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Center(
             child: SizedBox(
               width: 328,
               height: 176,
-              child: WidePhoto(file, fallback: const CoffeeThumbDrawing()),
+              child: WidePhoto(file, framed: framed, fallback: const CoffeeThumbDrawing()),
             ),
           ),
         ),
       );
+      // Read, and then looked at: twice as many frames.
+      await _settle(tester);
       await _settle(tester);
     }
 
@@ -302,6 +305,94 @@ void main() {
       expect(find.byType(CoffeeThumbDrawing), findsNothing);
       expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
       expect(tester.takeException(), isNull);
+    });
+
+    /// A photo of [width] by [height], its lower half [low], with a dark [patch].
+    Future<File> photo(
+      WidgetTester tester,
+      String name,
+      int width,
+      int height,
+      Color low, {
+      Rect patch = Rect.zero,
+    }) async {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder)
+        ..drawPaint(Paint()..color = const Color(0xFFF0F0F0))
+        ..drawRect(Rect.fromLTWH(0, height / 2, width.toDouble(), height / 2), Paint()..color = low)
+        ..drawRect(patch, Paint()..color = const Color(0xFF503020));
+      final file = File('${dir.path}/$name.png');
+      await tester.runAsync(() async {
+        final image = await recorder.endRecording().toImage(width, height);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        await file.writeAsBytes(bytes!.buffer.asUint8List());
+      });
+      return file;
+    }
+
+    testWidgets('a photo of a real place is framed whole', (tester) async {
+      await pump(tester, await photo(tester, 'scene', 300, 400, const Color(0xFF503020)));
+      expect(tester.getSize(find.byType(RawImage)), const Size(117, 156));
+      expect(find.byType(ShaderMask), findsNothing);
+    });
+
+    testWidgets('a soft shadow is still a plain background', (tester) async {
+      await pump(tester, await photo(tester, 'shadow', 300, 400, const Color(0xFFDCDCDC)));
+      expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
+    });
+
+    testWidgets('a sticker that reaches a side leaves the background plain', (tester) async {
+      final file = await photo(
+        tester,
+        'sticker',
+        300,
+        300,
+        const Color(0xFFF0F0F0),
+        patch: const Rect.fromLTWH(200, 60, 100, 24),
+      );
+      await pump(tester, file);
+      expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
+    });
+
+    testWidgets('a photo with two different sides is framed whole', (tester) async {
+      final file = await photo(
+        tester,
+        'sides',
+        300,
+        300,
+        const Color(0xFFF0F0F0),
+        patch: const Rect.fromLTWH(150, 0, 150, 300),
+      );
+      await pump(tester, file);
+      expect(tester.getSize(find.byType(RawImage)), const Size.square(156));
+    });
+
+    testWidgets('a wide photo is framed whole, also with a plain background', (tester) async {
+      await pump(tester, await photo(tester, 'wide', 400, 300, const Color(0xFFF0F0F0)));
+      expect(tester.getSize(find.byType(RawImage)), const Size(208, 156));
+    });
+
+    testWidgets('a photo of the user is framed whole on any background', (tester) async {
+      final file = await photo(tester, 'own', 300, 400, const Color(0xFFF0F0F0));
+      await pump(tester, file, framed: true);
+      expect(tester.getSize(find.byType(RawImage)), const Size(117, 156));
+    });
+
+    testWidgets('a photo already in memory shows at once', (tester) async {
+      final file = await photo(tester, 'again', 300, 400, const Color(0xFF503020));
+      await pump(tester, file);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(home: WidePhoto(file, fallback: const CoffeeThumbDrawing())),
+      );
+      expect(find.byType(RawImage), findsOneWidget);
+    });
+
+    testWidgets('a change of photo shows the new one', (tester) async {
+      await pump(tester, await photo(tester, 'one', 300, 400, const Color(0xFFF0F0F0)));
+      expect(tester.getSize(find.byType(RawImage)), const Size.square(176));
+      await pump(tester, await photo(tester, 'two', 300, 400, const Color(0xFF503020)));
+      expect(tester.getSize(find.byType(RawImage)), const Size(117, 156));
     });
 
     testWidgets('a file that is no photo leaves the drawing', (tester) async {
