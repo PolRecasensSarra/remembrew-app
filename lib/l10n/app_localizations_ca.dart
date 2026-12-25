@@ -899,8 +899,8 @@ class AppLocalizationsCa extends AppLocalizations {
   String get unknownCountry => 'País desconegut';
 
   @override
-  String masl(Object m) {
-    return '$m msnm';
+  String altitudeValue(Object m) {
+    return '$m m';
   }
 
   @override

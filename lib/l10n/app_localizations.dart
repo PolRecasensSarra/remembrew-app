@@ -1645,11 +1645,11 @@ abstract class AppLocalizations {
   /// **'Unknown country'**
   String get unknownCountry;
 
-  /// No description provided for @masl.
+  /// No description provided for @altitudeValue.
   ///
   /// In en, this message translates to:
-  /// **'{m} masl'**
-  String masl(Object m);
+  /// **'{m} m'**
+  String altitudeValue(Object m);
 
   /// No description provided for @percentArabica.
   ///
