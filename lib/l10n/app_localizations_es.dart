@@ -380,7 +380,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se eliminarán para siempre tu cuenta, la biblioteca que tiene en este móvil (fotos incluidas) y todo lo que tenga en la nube. Los cafés que hayas añadido a la base de datos pública se quedan, sin tu nombre.\n\nNo se puede deshacer.';
 
   @override
-  String get exportFirst => 'Antes, exportar una copia';
+  String get exportFirst => 'Exportar antes una copia';
 
   @override
   String get accountDeleted => 'Cuenta eliminada.';
@@ -627,7 +627,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get resetFilters => 'Quitar';
+  String get resetFilters => 'Quitar todos';
 
   @override
   String get clearFilters => 'Quitar los filtros';
@@ -698,7 +698,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notSpecialty => 'No de especialidad';
 
   @override
-  String get noDecaf => 'No descafeinado';
+  String get noDecaf => 'Con cafeína';
 
   @override
   String get specialtyCoffee => 'Café de especialidad';
@@ -1082,7 +1082,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get printedOnBag => 'Sale en la bolsa';
 
   @override
-  String get whereFrom => 'Dónde lo has comprado';
+  String get whereFrom => 'Dónde la has comprado';
 
   @override
   String get pickKnownShop => 'Elegir una tienda conocida';
@@ -1151,6 +1151,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get restingReadyToday => 'Reposando · listo hoy';
 
   @override
+  String restingShort(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Listo en $n días',
+      one: 'Listo mañana',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String restingReadyIn(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -1183,7 +1194,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hintDiscover => 'Cafés, tostadores, orígenes';
 
   @override
-  String get noCoffeesMatch => 'Ningún café coincide';
+  String get noCoffeesMatch => 'No hay ningún café así';
 
   @override
   String get forYou => 'Para ti';
@@ -1529,7 +1540,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Lo buscamos en tu biblioteca y en el catálogo.';
 
   @override
-  String get alreadyInLibrary => 'Ya están en mi biblioteca';
+  String get alreadyInLibrary => 'Ya en tu biblioteca';
 
   @override
   String get notFoundEnter => '¿No está? Escríbelo a mano';
@@ -1622,10 +1633,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get favouriteRecipes => 'Favoritas';
 
   @override
-  String get noRecipesMatch => 'Ninguna receta coincide';
+  String get noRecipesMatch => 'No hay ninguna receta así';
 
   @override
-  String get addEquipmentFirst => 'Antes, añade tu aparato';
+  String get addEquipmentFirst => 'Primero, añade tu aparato';
 
   @override
   String get addEquipmentFirstInfo =>
@@ -1648,7 +1659,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get editRecipe => 'Editar receta';
 
   @override
-  String get recipesNeedEquipment => 'Cada receta va con una cafetera.';
+  String get recipesNeedEquipment => 'Cada receta es para una cafetera.';
 
   @override
   String get goToEquipment => 'Ir a «Mis aparatos»';
@@ -1672,7 +1683,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get equipmentNoSettings =>
-      'Este aparato todavía no tiene ningún valor. Añádelos en «Mis aparatos».';
+      'Este aparato todavía no tiene valores. Añádelos en «Mis aparatos».';
 
   @override
   String startingFromLast(Object drink) {
@@ -1685,7 +1696,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get howGoodThisWay => '¿Qué tal está así?';
+  String get howGoodThisWay => '¿Qué tal sale así?';
 
   @override
   String get favouriteRecipe => 'Receta favorita';
@@ -1799,7 +1810,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Lo que puedes ajustar en este aparato. Cada receta que hagas con él te pedirá estos valores.';
 
   @override
-  String get moveUp => 'Subir';
+  String get moveUp => 'Mover arriba';
 
   @override
   String describeLevel(Object max) {
@@ -1831,7 +1842,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get enterMl => 'Escribe un número de ml';
+  String get enterMl => 'Escribe una cantidad en ml';
 
   @override
   String drinkVolume(Object drink) {
@@ -1870,7 +1881,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get numberOfLevels => 'Cuántos niveles tiene';
 
   @override
-  String get grindRange => 'Margen de molienda';
+  String get grindRange => 'Rango de molienda';
 
   @override
   String get finest => 'Más fina';
@@ -2086,7 +2097,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchByNameInfo => 'En tu biblioteca y en el catálogo';
 
   @override
-  String get enterManuallyInfo => 'Rellena tú mismo la ficha';
+  String get enterManuallyInfo => 'Rellena la ficha con sus datos';
 
   @override
   String get searchLibrary => 'Busca en la biblioteca';
@@ -2237,7 +2248,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get reportGone => 'Este café ya no está en el catálogo.';
 
   @override
-  String get reportVerify => 'Antes verifica tu correo (Ajustes › Cuenta).';
+  String get reportVerify => 'Primero verifica tu correo (Ajustes › Cuenta).';
 
   @override
   String get reportFailed => 'No se ha podido enviar. Inténtalo más tarde.';
@@ -2548,7 +2559,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get wrappedTasted => 'Tu año ha sabido a';
 
   @override
-  String get wrappedGoingBack => 'Has vuelto siempre a';
+  String get wrappedGoingBack => 'Siempre vuelves a';
 
   @override
   String wrappedBagsFromThem(int n) {

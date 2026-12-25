@@ -11,6 +11,7 @@ import '../../domain/freshness.dart';
 import '../../domain/models.dart';
 import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
+import '../detail/sensory_radar.dart';
 
 /// Two coffees side by side: origin, roast, scores, tasting and buying.
 class CompareScreen extends ConsumerWidget {
@@ -281,7 +282,10 @@ class _OverlayRadar extends StatelessWidget {
         radarBorderData: BorderSide(color: scheme.outline),
         titlePositionPercentageOffset: 0.18,
         titleTextStyle: Theme.of(context).textTheme.labelMedium,
-        getTitle: (i, _) => RadarChartTitle(text: labels[i]),
+        getTitle: (i, _) => RadarChartTitle(
+          text: labels[i],
+          positionPercentageOffset: SensoryRadar.titleOffset(context, labels[i], i),
+        ),
         dataSets: [
           set(List.filled(5, 0), colorA, hidden: true),
           set(List.filled(5, 5), colorA, hidden: true),

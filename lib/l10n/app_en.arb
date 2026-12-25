@@ -588,6 +588,14 @@
   "stageUseSoon": "Use soon",
   "stagePast": "Past its best",
   "restingReadyToday": "Resting · ready today",
+  "restingShort": "{n, plural, =1{Ready tomorrow} other{Ready in {n} days}}",
+  "@restingShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "restingReadyIn": "{n, plural, =1{Resting · ready tomorrow} other{Resting · ready in {n} days}}",
   "@restingReadyIn": {
     "placeholders": {

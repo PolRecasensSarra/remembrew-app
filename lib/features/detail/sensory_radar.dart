@@ -36,6 +36,24 @@ class SensoryRadar extends StatelessWidget {
     l10n.aftertaste,
   ];
 
+  /// How far from the chart the name of side [i] goes. Those at the sides are
+  /// centred on their place: a long word would step on the chart, so it goes
+  /// further away.
+  static double titleOffset(BuildContext context, String name, int i) {
+    if (i != 1 && i != 4) return _titleOffset;
+    final word = TextPainter(
+      text: TextSpan(
+        text: name,
+        style: Theme.of(context).textTheme.labelMedium,
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final half = word.width / 2;
+    word.dispose();
+    return _titleOffset + max(0, half - 17) * 0.01;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -48,20 +66,6 @@ class SensoryRadar extends StatelessWidget {
     );
 
     final style = Theme.of(context).textTheme.labelMedium;
-    // Those at the sides are centred on their place: a long word would step on
-    // the chart, so it goes further away.
-    double away(int i) {
-      if (i != 1 && i != 4) return _titleOffset;
-      final word = TextPainter(
-        text: TextSpan(text: _names[i], style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-      final half = word.width / 2;
-      word.dispose();
-      return _titleOffset + max(0, half - 17) * 0.01;
-    }
-
     return RadarChart(
       RadarChartData(
         radarShape: RadarShape.polygon,
@@ -74,7 +78,7 @@ class SensoryRadar extends StatelessWidget {
         titleTextStyle: style,
         getTitle: (i, _) => RadarChartTitle(
           text: _names[i],
-          positionPercentageOffset: away(i),
+          positionPercentageOffset: titleOffset(context, _names[i], i),
         ),
         dataSets: [
           // Invisible sets pin the scale to 0..5.

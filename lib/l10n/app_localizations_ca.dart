@@ -379,7 +379,7 @@ class AppLocalizationsCa extends AppLocalizations {
       'Se suprimiran per sempre el teu compte, la biblioteca que té en aquest mòbil (fotos incloses) i tot el que tingui al núvol. Els cafès que hagis afegit a la base de dades pública s\'hi queden, sense el teu nom.\n\nNo es pot desfer.';
 
   @override
-  String get exportFirst => 'Primer, exporta una còpia';
+  String get exportFirst => 'Exporta abans una còpia';
 
   @override
   String get accountDeleted => 'Compte suprimit.';
@@ -464,7 +464,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get backToSignIn => 'Torna a l\'inici de sessió';
 
   @override
-  String get sendAgain => 'No t\'ha arribat? Torna-l\'hi a enviar';
+  String get sendAgain => 'No t\'ha arribat? Torna\'l a enviar';
 
   @override
   String get email => 'Correu';
@@ -605,7 +605,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get nothingOnWishlistInfo =>
-      'Toca el marcador de qualsevol cafè per guardar-lo per més endavant.';
+      'Toca el marcador de qualsevol cafè per desar-lo per a més endavant.';
 
   @override
   String get openLibrary => 'Obre la biblioteca';
@@ -625,7 +625,7 @@ class AppLocalizationsCa extends AppLocalizations {
   }
 
   @override
-  String get resetFilters => 'Treu-los';
+  String get resetFilters => 'Treu-los tots';
 
   @override
   String get clearFilters => 'Treu els filtres';
@@ -696,7 +696,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get notSpecialty => 'No d\'especialitat';
 
   @override
-  String get noDecaf => 'No descafeïnat';
+  String get noDecaf => 'Amb cafeïna';
 
   @override
   String get specialtyCoffee => 'Cafè d\'especialitat';
@@ -1080,7 +1080,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get printedOnBag => 'Surt a la bossa';
 
   @override
-  String get whereFrom => 'On l\'has comprat';
+  String get whereFrom => 'On l\'has comprada';
 
   @override
   String get pickKnownShop => 'Tria una botiga coneguda';
@@ -1092,7 +1092,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get bought => 'Data de compra';
 
   @override
-  String get openedOn => 'Quan l\'has obert';
+  String get openedOn => 'Quan l\'has oberta';
 
   @override
   String get finishedOn => 'Quan s\'ha acabat';
@@ -1102,7 +1102,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get finishedAfterOpening =>
-      'Quan l\'hagis obert, podràs dir quan s\'ha acabat.';
+      'Quan l\'hagis oberta, podràs dir quan s\'ha acabat.';
 
   @override
   String get bagNotesHint => 'Punt de mòlta, com l\'has guardat…';
@@ -1149,11 +1149,22 @@ class AppLocalizationsCa extends AppLocalizations {
   String get restingReadyToday => 'Reposant · a punt avui';
 
   @override
+  String restingShort(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Reposa $n dies més',
+      one: 'A punt demà',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String restingReadyIn(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'Reposant · a punt en $n dies',
+      other: 'Reposant · a punt d\'aquí a $n dies',
       one: 'Reposant · a punt demà',
     );
     return '$_temp0';
@@ -1181,7 +1192,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get hintDiscover => 'Cafès, torradors, orígens';
 
   @override
-  String get noCoffeesMatch => 'Cap cafè coincideix';
+  String get noCoffeesMatch => 'No hi ha cap cafè així';
 
   @override
   String get forYou => 'Per a tu';
@@ -1526,7 +1537,7 @@ class AppLocalizationsCa extends AppLocalizations {
       'El busquem a la teva biblioteca i al catàleg.';
 
   @override
-  String get alreadyInLibrary => 'Ja els tinc a la biblioteca';
+  String get alreadyInLibrary => 'Ja a la teva biblioteca';
 
   @override
   String get notFoundEnter => 'No hi és? Escriu-lo a mà';
@@ -1576,7 +1587,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get noSettingsTapEdit =>
-      'No hi ha cap valor desat. Toca «Edita» per afegir-los.';
+      'No hi ha cap valor desat. Toca «Edita» per afegir-n\'hi.';
 
   @override
   String get noSettingsSaved => 'Cap valor desat';
@@ -1619,7 +1630,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get favouriteRecipes => 'Preferides';
 
   @override
-  String get noRecipesMatch => 'Cap recepta coincideix';
+  String get noRecipesMatch => 'No hi ha cap recepta així';
 
   @override
   String get addEquipmentFirst => 'Primer, afegeix el teu aparell';
@@ -1645,7 +1656,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get editRecipe => 'Edita la recepta';
 
   @override
-  String get recipesNeedEquipment => 'Cada recepta va amb una cafetera.';
+  String get recipesNeedEquipment => 'Cada recepta és per a una cafetera.';
 
   @override
   String get goToEquipment => 'Ves a «Els meus aparells»';
@@ -1669,7 +1680,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get equipmentNoSettings =>
-      'Aquest aparell encara no té cap valor. Afegeix-los a «Els meus aparells».';
+      'Aquest aparell encara no té valors. Afegeix-n\'hi a «Els meus aparells».';
 
   @override
   String startingFromLast(Object drink) {
@@ -1682,7 +1693,7 @@ class AppLocalizationsCa extends AppLocalizations {
   }
 
   @override
-  String get howGoodThisWay => 'Què tal és així?';
+  String get howGoodThisWay => 'Què tal surt així?';
 
   @override
   String get favouriteRecipe => 'Recepta preferida';
@@ -1716,7 +1727,7 @@ class AppLocalizationsCa extends AppLocalizations {
   }
 
   @override
-  String get noRecipesUseIt => 'Cap recepta el fa servir. No es pot desfer.';
+  String get noRecipesUseIt => 'Cap recepta no el fa servir. No es pot desfer.';
 
   @override
   String recipesLost(int n) {
@@ -1796,7 +1807,7 @@ class AppLocalizationsCa extends AppLocalizations {
       'El que pots ajustar en aquest aparell. Cada recepta que hi facis et demanarà aquests valors.';
 
   @override
-  String get moveUp => 'Amunt';
+  String get moveUp => 'Mou amunt';
 
   @override
   String describeLevel(Object max) {
@@ -1828,7 +1839,7 @@ class AppLocalizationsCa extends AppLocalizations {
   }
 
   @override
-  String get enterMl => 'Escriu un número de ml';
+  String get enterMl => 'Escriu una quantitat en ml';
 
   @override
   String drinkVolume(Object drink) {
@@ -1867,7 +1878,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get numberOfLevels => 'Quants nivells té';
 
   @override
-  String get grindRange => 'Marge de mòlta';
+  String get grindRange => 'Interval de mòlta';
 
   @override
   String get finest => 'Més fina';
@@ -2083,7 +2094,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get searchByNameInfo => 'A la teva biblioteca i al catàleg';
 
   @override
-  String get enterManuallyInfo => 'Omple tu mateix la fitxa';
+  String get enterManuallyInfo => 'Omple la fitxa amb les seves dades';
 
   @override
   String get searchLibrary => 'Cerca a la biblioteca';
@@ -2248,7 +2259,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get reasonDuplicate => 'Repetit';
 
   @override
-  String get reasonSpam => 'Correu brossa';
+  String get reasonSpam => 'Spam';
 
   @override
   String get reasonOffensive => 'Ofensiu';
@@ -2546,7 +2557,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get wrappedTasted => 'El gust del teu any';
 
   @override
-  String get wrappedGoingBack => 'Has tornat sempre a';
+  String get wrappedGoingBack => 'Sempre tornes a';
 
   @override
   String wrappedBagsFromThem(int n) {

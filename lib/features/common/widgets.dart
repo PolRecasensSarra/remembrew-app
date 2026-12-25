@@ -764,7 +764,7 @@ void showAppMessage(
           const SizedBox(width: 12),
         ],
         Expanded(
-          child: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis),
+          child: Text(message, maxLines: 3, overflow: TextOverflow.ellipsis),
         ),
       ],
     ),

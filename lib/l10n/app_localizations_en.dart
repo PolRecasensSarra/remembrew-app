@@ -1146,6 +1146,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restingReadyToday => 'Resting · ready today';
 
   @override
+  String restingShort(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Ready in $n days',
+      one: 'Ready tomorrow',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String restingReadyIn(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

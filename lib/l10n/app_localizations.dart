@@ -2059,6 +2059,12 @@ abstract class AppLocalizations {
   /// **'Resting · ready today'**
   String get restingReadyToday;
 
+  /// No description provided for @restingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Ready tomorrow} other{Ready in {n} days}}'**
+  String restingShort(int n);
+
   /// No description provided for @restingReadyIn.
   ///
   /// In en, this message translates to:

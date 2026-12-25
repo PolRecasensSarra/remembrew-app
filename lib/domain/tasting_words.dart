@@ -259,9 +259,9 @@ const tastingWords = {
     TastingWord('Chamomile', 'Camamilla', 'Manzanilla', 'camomila'),
     TastingWord(
       'Orange blossom',
-      'Tarongina',
+      'Flor de taronger',
       'Azahar',
-      'flor de azahar,flor de naranjo,flor de taronger,neroli',
+      'flor de azahar,flor de naranjo,tarongina,neroli',
     ),
     TastingWord('Almond blossom', "Flor d'ametller", 'Flor de almendro'),
     TastingWord('Elderflower', 'Flor de saüc', 'Flor de saúco'),

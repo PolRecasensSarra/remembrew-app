@@ -126,6 +126,7 @@ class Freshness {
   /// For where [summary] does not fit: the days to act on ("Ready in 3 days"),
   /// or the stage when its day matters less. The colour says the rest.
   String get shortSummary => switch (stage) {
+    FreshnessStage.resting when _days(now, readyOn) > 0 => l10n.restingShort(_days(now, readyOn)),
     FreshnessStage.resting || FreshnessStage.useSoon => toBeginningOfSentenceCase(
       summary.split(' · ').last,
     ),
