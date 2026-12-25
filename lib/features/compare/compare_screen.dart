@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -12,7 +13,6 @@ import '../../domain/models.dart';
 import '../../domain/tasting_words.dart';
 import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
-import '../discover/discover_cards.dart' show countryShapesProvider;
 import '../edit/tile_pickers.dart';
 import 'compare_drawings.dart';
 import 'compare_head.dart';
@@ -255,39 +255,62 @@ class _View extends ConsumerWidget {
       ],
     );
 
-    // ---- origin
-    final shapes = ref.watch(countryShapesProvider).value ?? const {};
-    Widget? origin(Coffee c, Color color) {
+    // ---- origin: a list like that of the brew, with the flag as its icon
+    // Smaller when a word is wider than its column, not to break it.
+    Widget place(String v, TextStyle style) {
+      final width = (MediaQuery.sizeOf(context).width - 24 - 20 - 8) / 2 - 34;
+      final scaler = MediaQuery.textScalerOf(context);
+      final painter = TextPainter(textDirection: Directionality.of(context), textScaler: scaler);
+      var widest = 0.0;
+      for (final word in v.split(' ')) {
+        painter
+          ..text = TextSpan(text: word, style: style)
+          ..layout();
+        widest = math.max(widest, painter.width);
+      }
+      painter.dispose();
+      final fits = widest <= width ? 1.0 : (width - 1) / widest;
+      return Text(v, style: style.copyWith(fontSize: style.fontSize! * fits));
+    }
+
+    Widget? origin(Coffee c) {
       final codes = {for (final o in c.origins) ?o.countryCode}.toList();
       if (codes.isEmpty) return null;
       final regions = {
         for (final o in c.origins)
           if ((o.region ?? '').isNotEmpty) o.region!,
       };
-      return Column(
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, k) in codes.take(2).indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  if (shapes[k] case final s?)
-                    SvgPicture.string(
-                      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 ${s.width + 2} ${s.height + 2}"><path d="${s.path}"/></svg>',
-                      width: codes.length > 1 ? 58 : 100,
-                      height: 84,
-                      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      return IntrinsicWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, code) in codes.indexed) ...[
+              if (i > 0) const SizedBox(height: 10),
+              Row(
+                children: [
+                  ExcludeSemantics(
+                    child: SizedBox(
+                      width: 24,
+                      child: Text(
+                        countryByCode(code)?.flag ?? '',
+                        // As large as an icon, whatever the text of the phone.
+                        textScaler: TextScaler.noScaling,
+                        style: value.copyWith(fontSize: 19, height: 1),
+                      ),
                     ),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(child: place(countryName(code), value)),
                 ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          text(codes.map(countryName).join(' · ')),
-          if (codes.length == 1 && regions.isNotEmpty) text(regions.join(' · '), small),
-        ],
+              ),
+            ],
+            if (codes.length == 1 && regions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 34),
+                child: place(regions.join(' · '), small),
+              ),
+          ],
+        ),
       );
     }
 
@@ -444,8 +467,12 @@ class _View extends ConsumerWidget {
                       cb.roastLevel == null ? null : roast(cb.roastLevel!),
                     ),
                   ),
-                if (origin(ca, colA) != null || origin(cb, colB) != null)
-                  card(l10n.origin, pair(origin(ca, colA), origin(cb, colB))),
+                if (origin(ca) != null || origin(cb) != null)
+                  card(
+                    l10n.origin,
+                    pair(origin(ca), origin(cb), gap: 8),
+                    padding: const EdgeInsets.fromLTRB(10, 16, 10, 20),
+                  ),
                 if (aa != null || ab != null)
                   card(
                     l10n.altitude,

@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:remembrew/core/providers.dart';
@@ -21,7 +20,6 @@ import 'package:remembrew/features/compare/compare_drawings.dart';
 import 'package:remembrew/features/compare/compare_picker.dart';
 import 'package:remembrew/features/compare/compare_screen.dart';
 import 'package:remembrew/features/detail/coffee_detail_screen.dart';
-import 'package:remembrew/features/discover/discover_cards.dart' show countryShapesProvider;
 import 'package:remembrew/features/library/coffee_card.dart';
 import 'package:remembrew/features/lookup/lookup_screen.dart';
 import 'package:remembrew/features/wishlist/wishlist_coffee_screen.dart';
@@ -100,15 +98,7 @@ Future<CoffeeRepository> _open(
     textScale: textScale,
     filter: filter,
     prefs: {RecentlyViewed.key: seen},
-    overrides: [
-      if (sync != null) catalogSyncProvider.overrideWithValue(sync),
-      countryShapesProvider.overrideWith(
-        (_) async => {
-          for (final code in ['BR', 'CO', 'ET', 'KE', 'PG', 'CD', 'DO'])
-            code: (width: 100, height: 80, path: 'M0 0H100V80H0Z'),
-        },
-      ),
-    ],
+    overrides: [if (sync != null) catalogSyncProvider.overrideWithValue(sync)],
     seed: (repo) async {
       await _clear(repo);
       final start = DateTime(2026);
@@ -752,7 +742,7 @@ void main() {
       expect(_onPage('Process'), findsNothing);
     });
 
-    testWidgets('a blend: two shapes, every country and no regions', (tester) async {
+    testWidgets('a blend: every country with its flag and no regions', (tester) async {
       await _compare(
         tester,
         Coffee(
@@ -766,11 +756,9 @@ void main() {
         ),
         Coffee(name: 'Bravo'),
       );
-      expect(_onPage('Brazil · Colombia · Ethiopia'), findsOneWidget);
-      expect(
-        find.descendant(of: find.byType(CompareScreen), matching: find.byType(SvgPicture)),
-        findsNWidgets(2),
-      );
+      for (final country in ['Brazil', 'Colombia', 'Ethiopia', '🇧🇷', '🇨🇴', '🇪🇹']) {
+        expect(_onPage(country), findsOneWidget, reason: country);
+      }
       expect(find.textContaining('Huila'), findsNothing);
     });
 
