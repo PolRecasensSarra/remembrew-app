@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/catalog_coffee.dart';
+import '../../l10n/l10n.dart';
 import '../catalog/catalog_coffee_screen.dart';
 import '../common/catalog_tile.dart';
 
@@ -21,26 +22,26 @@ class DifferentCoffee extends DuplicateChoice {
 
 Future<DuplicateChoice?> showExistsSheet(BuildContext context, CatalogEntry entry) => _show(
   context,
-  title: 'This coffee already exists',
+  title: l10n.alreadyExists,
   entries: [entry],
   actions: (sheet) => [
     FilledButton(
       onPressed: () => Navigator.pop(sheet, UseThisOne(entry)),
-      child: const Text('Use this one'),
+      child: Text(l10n.useThisOne),
     ),
-    TextButton(onPressed: () => Navigator.pop(sheet), child: const Text('Keep editing')),
+    TextButton(onPressed: () => Navigator.pop(sheet), child: Text(l10n.keepEditing)),
   ],
 );
 
 Future<DuplicateChoice?> showSimilarSheet(BuildContext context, List<CatalogEntry> entries) =>
     _show(
       context,
-      title: 'Is it one of these?',
+      title: l10n.isItOneOfThese,
       entries: entries,
       actions: (sheet) => [
         OutlinedButton(
           onPressed: () => Navigator.pop(sheet, const DifferentCoffee()),
-          child: const Text("No, it's a different coffee"),
+          child: Text(l10n.itsDifferent),
         ),
       ],
     );

@@ -10,6 +10,7 @@ import '../../domain/catalog_coffee.dart';
 import '../../domain/enums.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
 import '../edit/form_widgets.dart';
@@ -109,7 +110,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
 
   static String _priceText(double? v) {
     if (v == null) return '';
-    return v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+    return decimalText(v, v == v.roundToDouble() ? 0 : 2);
   }
 
   /// The form shown as chosen: the coffee's own until the bag says otherwise.
@@ -194,9 +195,9 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     if (!mounted) return;
     if (wishlistedAt != null) {
       final coffeeId = p.coffeeId;
-      showAppMessage(context, 'Removed from Wishlist',
+      showAppMessage(context, l10n.removedFromWishlist,
           icon: Icons.bookmark_remove_outlined,
-          actionLabel: 'Undo',
+          actionLabel: l10n.undo,
           onAction: () => repo.addToWishlist(coffeeId, addedAt: wishlistedAt));
     } else {
       widget.onSaved?.call(p);
@@ -208,11 +209,11 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Delete this bag?'),
-        content: const Text('This purchase will be permanently deleted. This cannot be undone.'),
+        title: Text(l10n.deleteBagAsk),
+        content: Text(l10n.deleteBagInfo),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(l10n.delete)),
         ],
       ),
     );
@@ -223,7 +224,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
 
   static String? _perKg(double? price, int? weightG, String currency) {
     if (price == null || weightG == null || weightG <= 0) return null;
-    return '${NumberFormat.simpleCurrency(name: currency).format(price / weightG * 1000)} / kg';
+    return l10n.pricePerKilo(
+        NumberFormat.simpleCurrency(name: currency).format(price / weightG * 1000));
   }
 
   @override
@@ -256,8 +258,8 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
     final typingShop = _newShop || shops.isEmpty;
 
     return FormScaffold(
-      title: widget.existing == null ? 'New bag' : 'Edit bag',
-      saveLabel: widget.existing == null ? 'Save bag' : 'Save changes',
+      title: widget.existing == null ? l10n.newBag : l10n.editBag,
+      saveLabel: widget.existing == null ? l10n.saveBag : l10n.saveChanges,
       bottomSave: true,
       onSave: _save,
       isDirty: () => _snapshot() != _initial,
@@ -272,7 +274,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
           ),
           _Section(
             icon: Icons.inventory_2_outlined,
-            title: 'Format',
+            title: l10n.format,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -280,16 +282,16 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
                   width: double.infinity,
                   child: SegmentedButton<CoffeeForm>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: CoffeeForm.wholeBean,
                         icon: Icon(RemembrewIcons.wholeBean),
-                        label: Text('Whole bean'),
+                        label: Text(l10n.wholeBean),
                       ),
                       ButtonSegment(
                         value: CoffeeForm.ground,
                         icon: Icon(RemembrewIcons.ground),
-                        label: Text('Ground'),
+                        label: Text(l10n.ground),
                       ),
                     ],
                     selected: {_formOf(coffee)},
@@ -307,7 +309,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
                   }),
                   trailing: [
                     ChoiceChip(
-                      label: const Text('Other'),
+                      label: Text(l10n.otherOne),
                       selected: otherWeight,
                       showCheckmark: false,
                       visualDensity: VisualDensity.compact,
@@ -337,15 +339,15 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
           ),
           _Section(
             icon: Icons.local_fire_department_outlined,
-            title: 'Roast date',
-            subtitle: 'Printed on the bag',
+            title: l10n.roastDate,
+            subtitle: l10n.printedOnBag,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DateChips(
                   value: p.roastDate,
                   daysAgo: const [1, 3, 7],
-                  clearLabel: 'Unknown',
+                  clearLabel: l10n.unknown,
                   onChanged: (d) => setState(() => p.roastDate = d),
                 ),
                 AnimatedSize(
@@ -364,7 +366,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
           ),
           _Section(
             icon: Icons.storefront_outlined,
-            title: 'Where from',
+            title: l10n.whereFrom,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -377,7 +379,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
                     trailing: [
                       ActionChip(
                         avatar: Icon(_newShop ? Icons.list : Icons.add, size: 16),
-                        label: Text(_newShop ? 'Pick a known shop' : 'New shop'),
+                        label: Text(_newShop ? l10n.pickKnownShop : l10n.newShop),
                         onPressed: () => setState(() {
                           _newShop = !_newShop;
                           if (_newShop) _shop.clear();
@@ -394,7 +396,7 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
           ),
           _Section(
             icon: Icons.shopping_bag_outlined,
-            title: 'Bought',
+            title: l10n.bought,
             child: DateChips(
               value: p.date,
               onChanged: (d) => setState(() {
@@ -414,10 +416,10 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
               // A bag is bought, then opened, then finished: each step only
               // offers dates from the one before, and "finished" only once
               // it has been opened.
-              const FieldTitle('Opened on'),
+              FieldTitle(l10n.openedOn),
               DateChips(
                 value: p.openedDate,
-                clearLabel: 'Not yet',
+                clearLabel: l10n.notYet,
                 firstDate: p.date,
                 onChanged: (d) => setState(() {
                   p.openedDate = d;
@@ -430,35 +432,35 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
               ),
               const SizedBox(height: 16),
               if (p.openedDate != null || p.finishedDate != null) ...[
-                const FieldTitle('Finished on'),
+                FieldTitle(l10n.finishedOn),
                 DateChips(
                   value: p.finishedDate,
-                  clearLabel: 'Not yet',
+                  clearLabel: l10n.notYet,
                   firstDate: p.openedDate ?? p.date,
                   onChanged: (d) => setState(() => p.finishedDate = d),
                 ),
               ] else
                 Text(
-                  'Once it is opened, you can say when it ran out.',
+                  l10n.finishedAfterOpening,
                   style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               const SizedBox(height: 16),
-              const FieldTitle('Notes'),
+              FieldTitle(l10n.notes),
               TextField(
                 controller: _notes,
                 minLines: 2,
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(hintText: 'Grind setting, how it was stored…'),
+                decoration: InputDecoration(hintText: l10n.bagNotesHint),
               ),
             ],
           ),
-          if (widget.existing != null) DeleteButton(label: 'Delete bag', onPressed: _delete),
+          if (widget.existing != null) DeleteButton(label: l10n.deleteBag, onPressed: _delete),
           if (widget.existing == null && p.finishedDate == null)
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: Text(
-                'It shows under At home until you mark it as finished.',
+                l10n.bagShowsAtHome,
                 textAlign: TextAlign.center,
                 style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
@@ -535,12 +537,12 @@ class _Ticket extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
             child: Column(
               children: [
-                Text('PRICE', style: t.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                Text(l10n.price.toUpperCase(), style: t.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
                 priceField,
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 150),
                   child: Text(
-                    perKg ?? 'Add price and size to see the price per kilo',
+                    perKg ?? l10n.addPriceAndSize,
                     key: ValueKey(perKg),
                     textAlign: TextAlign.center,
                     style: (perKg == null ? t.bodySmall : t.titleSmall)?.copyWith(
@@ -562,7 +564,7 @@ class _Ticket extends StatelessWidget {
                         Icon(Icons.history, size: 14, color: scheme.onSecondaryContainer),
                         const SizedBox(width: 6),
                         Text(
-                          'Filled in from your last bag',
+                          l10n.filledFromLastBag,
                           style: t.labelMedium?.copyWith(color: scheme.onSecondaryContainer),
                         ),
                       ],
@@ -609,7 +611,7 @@ class _PriceField extends StatelessWidget {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: style,
               decoration: InputDecoration(
-                hintText: '0.00',
+                hintText: decimalText(0, 2),
                 hintStyle: style?.copyWith(color: scheme.outlineVariant),
                 filled: false,
                 border: InputBorder.none,
@@ -702,11 +704,11 @@ class _MoreDetails extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'More details',
+                            l10n.moreDetails,
                             style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            'Opened, finished, notes',
+                            l10n.moreDetailsInfo,
                             style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                         ],

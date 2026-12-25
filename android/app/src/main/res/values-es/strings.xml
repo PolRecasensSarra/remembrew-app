@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of this file, for the texts of WidgetWords.kt. -->
+    <string name="widget_language">es</string>
+    <string name="widget_open_bag">Bolsa abierta</string>
+    <string name="widget_open_bag_description">La frescura de la bolsa que tienes abierta</string>
+    <string name="widget_open_bag_none">Ninguna bolsa abierta</string>
+    <string name="widget_add_roast_date">Añadir la fecha</string>
+    <string name="widget_at_home">En casa</string>
+    <string name="widget_at_home_description">Las bolsas que tienes en casa</string>
+    <string name="widget_at_home_none">No tienes nada en casa</string>
+    <string name="widget_open">Abierta</string>
+    <!-- Above several bags. -->
+    <string name="widget_open_bags">Abiertas</string>
+    <string name="widget_unopened">Sin abrir</string>
+    <string name="widget_scan">Escanear</string>
+    <string name="widget_origins_map">Mapa de orígenes</string>
+    <string name="widget_origins_map_description">Los países de los que vienen tus cafés</string>
+    <string name="widget_origin">origen</string>
+    <string name="widget_origins">orígenes</string>
+</resources>

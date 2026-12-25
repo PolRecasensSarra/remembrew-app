@@ -13,6 +13,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../../core/env.dart';
 import '../../core/firebase_bootstrap.dart';
+import '../../l10n/l10n.dart';
 import '../api/api_client.dart';
 import '../auth/firebase_auth_service.dart';
 import '../coffee_repository.dart';
@@ -38,6 +39,7 @@ Future<bool> _run(Map<String, dynamic>? inputData) async {
     await startFirebase(env);
     await FreshnessNotifications.init();
     final prefs = await SharedPreferences.getInstance();
+    useLanguage(AppLanguage.read(prefs).resolved);
     final files = LibraryFiles(
       factory: databaseFactory,
       databasesDir: await getDatabasesPath(),

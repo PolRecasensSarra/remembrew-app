@@ -5,6 +5,7 @@ import '../../core/remembrew_icons.dart';
 import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 
 /// The formats a coffee is sold in, in the Basics section of the form: one
 /// row per format (tap to edit it) and "Add format", up to the catalog limit.
@@ -57,7 +58,7 @@ class FormatsField extends StatelessWidget {
               key: const ValueKey('add-format'),
               onPressed: () => _add(context),
               icon: const Icon(Icons.add),
-              label: const Text('Add format'),
+              label: Text(l10n.addFormat),
             ),
           ),
       ],
@@ -80,8 +81,8 @@ class FormatRow extends StatelessWidget {
     final subtitle = hasCode
         ? p.barcode!
         : p.weightG == null
-            ? 'Tap to add weight and barcode'
-            : 'No barcode';
+            ? l10n.tapWeightBarcode
+            : l10n.noBarcode;
     return Material(
       color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
       borderRadius: BorderRadius.circular(12),
@@ -186,9 +187,9 @@ class _FormatSheetState extends State<_FormatSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Format', style: Theme.of(context).textTheme.titleLarge),
+            Text(l10n.format, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 14),
-            _label('Form'),
+            _label(l10n.form),
             SegmentedButton<CoffeeForm>(
               segments: [
                 for (final f in CoffeeForm.values)
@@ -201,7 +202,7 @@ class _FormatSheetState extends State<_FormatSheet> {
               onSelectionChanged: (s) => setState(() => _form = s.first),
             ),
             const SizedBox(height: 14),
-            _label('Weight'),
+            _label(l10n.weight),
             Align(
               alignment: Alignment.centerLeft,
               child: SizedBox(
@@ -220,7 +221,7 @@ class _FormatSheetState extends State<_FormatSheet> {
                     if (text.isEmpty) return null;
                     final g = int.tryParse(text);
                     if (g == null || g < 1 || g > CatalogLimits.weightGMax) {
-                      return '1 to ${CatalogLimits.weightGMax} g';
+                      return l10n.weightRange(CatalogLimits.weightGMax);
                     }
                     return null;
                   },
@@ -228,7 +229,7 @@ class _FormatSheetState extends State<_FormatSheet> {
               ),
             ),
             const SizedBox(height: 14),
-            _label('Barcode'),
+            _label(l10n.barcode),
             TextFormField(
               key: const ValueKey('format-barcode'),
               controller: _barcode,
@@ -243,13 +244,13 @@ class _FormatSheetState extends State<_FormatSheet> {
                   style: TextButton.styleFrom(foregroundColor: scheme.error),
                   onPressed: () =>
                       Navigator.of(context).pop(const FormatSheetResult.removed()),
-                  child: const Text('Remove format'),
+                  child: Text(l10n.removeFormat),
                 ),
               const Spacer(),
               FilledButton(
                 key: const ValueKey('format-done'),
                 onPressed: _done,
-                child: const Text('Done'),
+                child: Text(l10n.done),
               ),
             ]),
           ],

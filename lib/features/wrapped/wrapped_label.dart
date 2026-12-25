@@ -3,13 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../domain/countries.dart';
+import '../../domain/tasting_words.dart';
 import '../../domain/wrapped.dart';
+import '../../l10n/l10n.dart';
 import 'wrapped_paint.dart';
 import 'wrapped_photos.dart';
 import 'wrapped_text.dart';
 
 /// The name of a country, short enough for a big title.
-String wrappedCountry(String code) => code == 'US' ? 'Hawaii' : countryName(code);
+String wrappedCountry(String code) => code == 'US' ? inLanguage(en: 'Hawaii', ca: 'Hawaii', es: 'Hawái') : countryName(code);
 
 /// What the label says, apart from the drawing of it.
 class LabelContent {
@@ -20,18 +22,16 @@ class LabelContent {
       roaster = d.slides.contains(WrappedSlide.roaster) || d.roasters.length == 1
           ? d.roasters.first.name
           : null,
-      taste = d.slides.contains(WrappedSlide.taste) ? d.topTaste : null,
+      taste = d.slides.contains(WrappedSlide.taste) ? noteLabel(d.topTaste!) : null,
       numbers = [
-        ('${d.coffees.length}', _word(d.coffees.length, 'coffee')),
-        ('${d.bagCount}', _word(d.bagCount, 'bag')),
-        if (d.grams > 0) (kilos(d.grams), 'of coffee'),
+        ('${d.coffees.length}', l10n.statCoffees(d.coffees.length)),
+        ('${d.bagCount}', l10n.statBags(d.bagCount)),
+        if (d.grams > 0) (kilos(d.grams), l10n.statOfCoffee),
         if (d.countries.isNotEmpty)
-          ('${d.countries.length}', _word(d.countries.length, 'origin')),
-        if (d.roasters.isNotEmpty) ('${d.roasters.length}', _word(d.roasters.length, 'roaster')),
-        if (d.highs.length > 2) ('${thousands(d.highs.first.meters)} m', 'highest'),
+          ('${d.countries.length}', l10n.wrappedNumOrigins(d.countries.length)),
+        if (d.roasters.isNotEmpty) ('${d.roasters.length}', l10n.wrappedNumRoasters(d.roasters.length)),
+        if (d.highs.length > 2) ('${thousands(d.highs.first.meters)} m', l10n.wrappedNumHighest),
       ];
-
-  static String _word(int n, String one) => n == 1 ? one : '${one}s';
 
   final (String, String) years;
   final List<String> coffees, origins;
@@ -41,11 +41,11 @@ class LabelContent {
   /// All of it, one thing after another.
   String get spoken => [
     '${years.$1}${years.$2}',
-    'Top coffees',
+    l10n.wrappedTopCoffees,
     ...coffees,
-    if (origins.isNotEmpty) ...['Top origins', ...origins],
-    if (roaster case final r?) ...['Top roaster', r],
-    if (taste case final t?) ...['Top taste', t],
+    if (origins.isNotEmpty) ...[l10n.wrappedTopOrigins, ...origins],
+    if (roaster case final r?) ...[l10n.wrappedTopRoaster, r],
+    if (taste case final t?) ...[l10n.wrappedTopTaste, t],
     for (final (n, word) in numbers) '$n $word',
     'Remembrew',
   ].join(', ');
@@ -94,13 +94,13 @@ class WrappedLabel extends StatelessWidget {
           ),
           const SizedBox(height: 11),
           _pair(
-            _list('Top coffees', content.coffees),
-            content.origins.isEmpty ? null : _list('Top origins', content.origins),
+            _list(l10n.wrappedTopCoffees, content.coffees),
+            content.origins.isEmpty ? null : _list(l10n.wrappedTopOrigins, content.origins),
           ),
           if (content.roaster != null || content.taste != null)
             _pair(
-              content.roaster == null ? null : _single('Top roaster', content.roaster!),
-              content.taste == null ? null : _single('Top taste', content.taste!),
+              content.roaster == null ? null : _single(l10n.wrappedTopRoaster, content.roaster!),
+              content.taste == null ? null : _single(l10n.wrappedTopTaste, content.taste!, fit: true),
             ),
           Container(
             decoration: const BoxDecoration(border: Border(top: _rule)),
@@ -162,9 +162,14 @@ class WrappedLabel extends StatelessWidget {
     ],
   );
 
-  Widget _single(String title, String value) => Column(
+  /// With [fit], a [value] that is too long gets smaller instead of cut.
+  Widget _single(String title, String value, {bool fit = false}) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
-    children: [_heading(title), const SizedBox(height: 1), Line(value, _name)],
+    children: [
+      _heading(title),
+      const SizedBox(height: 1),
+      if (fit) FittedBox(fit: BoxFit.scaleDown, child: Line(value, _name)) else Line(value, _name),
+    ],
   );
 }
 

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../domain/equipment.dart';
+import '../../l10n/l10n.dart';
 import '../common/form_scaffold.dart';
 import '../common/equipment_glyph.dart';
 import '../common/widgets.dart';
@@ -82,14 +83,13 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text('Delete ${_e!.name}?'),
+        title: Text(l10n.deleteNamedAsk(_e!.name)),
         content: Text(n == 0
-            ? 'No recipes use it. This cannot be undone.'
-            : 'Its $n ${n == 1 ? 'recipe' : 'recipes'} will be permanently deleted from your coffees. '
-                'This cannot be undone.'),
+            ? l10n.noRecipesUseIt
+            : l10n.recipesLost(n)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(l10n.delete)),
         ],
       ),
     );
@@ -113,11 +113,11 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
 
   String _volumeSummary(Equipment e, String drink) {
     final ml = e.drinkVolumes[drink];
-    return ml == null ? 'No volume · tap to set' : '${formatMl(ml)} ml';
+    return ml == null ? l10n.noVolume : '${formatMl(ml)} ml';
   }
 
   Future<void> _addDrink() async {
-    final name = await _askText(context, title: 'Add drink', hint: 'e.g. Cortado, Iced latte');
+    final name = await _askText(context, title: l10n.addDrink, hint: l10n.addDrinkHint);
     if (name != null && name.isNotEmpty && !_e!.drinks.contains(name)) {
       setState(() => _e!.drinks.add(name));
     }
@@ -134,11 +134,10 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
       context: context,
       builder: (d) => AlertDialog(
         title: Text(title),
-        content: Text('$count ${count == 1 ? 'recipe has' : 'recipes have'} a value for '
-            '"$label". Those values will be cleared when you save this equipment.'),
+        content: Text(l10n.valuesLost(count, label)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Continue')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(l10n.continueAction)),
         ],
       ),
     );
@@ -150,7 +149,7 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
     final n = await _usage(p);
     if (!mounted) return;
     if (n > 0 &&
-        !await _confirmLosingValues(title: 'Remove "${p.label}"?', label: p.label, count: n)) {
+        !await _confirmLosingValues(title: l10n.removeSettingAsk(p.title), label: p.title, count: n)) {
       return;
     }
     setState(() => _e!.params.removeAt(i));
@@ -167,8 +166,8 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
       if (!mounted) return;
       if (n > 0 &&
           !await _confirmLosingValues(
-              title: 'Change the type of "${existing.label}"?',
-              label: existing.label,
+              title: l10n.changeTypeAsk(existing.title),
+              label: existing.title,
               count: n)) {
         return;
       }
@@ -211,7 +210,7 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
     final t = Theme.of(context).textTheme;
 
     return FormScaffold(
-      title: _isNew ? 'New equipment' : 'Edit equipment',
+      title: _isNew ? l10n.newEquipment : l10n.editEquipment,
       onSave: _save,
       isDirty: () => _snapshot() != _initial,
       body: Form(
@@ -225,33 +224,32 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
               Expanded(child: Text(e.type.label, style: t.titleMedium)),
             ]),
             const SizedBox(height: 16),
-            const FieldTitle('Name *'),
+            FieldTitle(l10n.nameRequired),
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+              validator: (v) => (v == null || v.trim().isEmpty) ? l10n.required : null,
             ),
             if (e.type.usesExternalGrinder) ...[
               const SizedBox(height: 12),
-              const FieldTitle('Grinder used'),
+              FieldTitle(l10n.grinderUsed),
               TextField(
                 controller: _grinder,
                 textCapitalization: TextCapitalization.words,
               ),
             ],
 
-            SectionLabel('Drinks',
+            SectionLabel(l10n.drinks,
                 trailing: TextButton.icon(
                   onPressed: _addDrink,
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add'),
+                  label: Text(l10n.add),
                 )),
             if (e.drinks.isEmpty)
-              Text('Add the drinks you make with it.', style: t.bodyMedium)
+              Text(l10n.addDrinksInfo, style: t.bodyMedium)
             else ...[
               Text(
-                'Tap a drink to set how much it pours. Everything else '
-                '(temperature, grind…) is set in each recipe.',
+                l10n.drinksInfo,
                 style: t.bodySmall,
               ),
               const SizedBox(height: 8),
@@ -261,11 +259,11 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
                   child: Card(
                     child: ListTile(
                       contentPadding: const EdgeInsets.only(left: 16, right: 4),
-                      title: Text(d),
+                      title: Text(equipmentTerm(d)),
                       subtitle: Text(_volumeSummary(e, d)),
                       onTap: () => _editVolume(d),
                       trailing: IconButton(
-                        tooltip: 'Remove drink',
+                        tooltip: l10n.removeDrink,
                         icon: const Icon(Icons.remove_circle_outline, size: 20),
                         onPressed: () => setState(() {
                           e.drinks.remove(d);
@@ -277,14 +275,14 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
                 ),
             ],
 
-            SectionLabel('Settings',
+            SectionLabel(l10n.equipmentParams,
                 trailing: TextButton.icon(
                   onPressed: () => _editParam(),
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add'),
+                  label: Text(l10n.add),
                 )),
             Text(
-              'What you adjust on this equipment. Every recipe made with it will ask for these values.',
+              l10n.equipmentParamsInfo,
               style: t.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -294,17 +292,17 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
                 child: Card(
                   child: ListTile(
                     contentPadding: const EdgeInsets.only(left: 16, right: 4),
-                    title: Text(e.params[i].label),
+                    title: Text(e.params[i].title),
                     subtitle: Text(describeParam(e.params[i])),
                     onTap: () => _editParam(i),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       IconButton(
-                        tooltip: 'Move up',
+                        tooltip: l10n.moveUp,
                         icon: const Icon(Icons.arrow_upward, size: 20),
                         onPressed: i == 0 ? null : () => _moveParam(i, -1),
                       ),
                       IconButton(
-                        tooltip: 'Remove',
+                        tooltip: l10n.remove,
                         icon: const Icon(Icons.remove_circle_outline, size: 20),
                         onPressed: () => _removeParam(i),
                       ),
@@ -312,12 +310,12 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
                   ),
                 ),
               ),
-            const SectionLabel('Notes'),
+            SectionLabel(l10n.notes),
             TextField(
               controller: _notes,
               maxLines: 3,
             ),
-            if (!_isNew) DeleteButton(label: 'Delete equipment', onPressed: _delete),
+            if (!_isNew) DeleteButton(label: l10n.deleteEquipment, onPressed: _delete),
           ],
         ),
       ),
@@ -326,12 +324,12 @@ class _EquipmentEditScreenState extends ConsumerState<EquipmentEditScreen> {
 }
 
 String describeParam(EquipmentParam p) => switch (p.kind) {
-      ParamKind.level => 'Level 1–${p.effectiveMax}',
-      ParamKind.grind => 'Grind ${p.effectiveMin}–${p.effectiveMax}',
-      ParamKind.number => 'Number${(p.unit ?? '').isEmpty ? '' : ' in ${p.unit}'}',
-      ParamKind.text => 'Text',
+      ParamKind.level => l10n.describeLevel(p.effectiveMax),
+      ParamKind.grind => l10n.describeGrind(p.effectiveMin, p.effectiveMax),
+      ParamKind.number => (p.unit ?? '').isEmpty ? l10n.describeNumber : l10n.describeNumberIn(p.unit!),
+      ParamKind.text => l10n.describeText,
       ParamKind.choice =>
-        p.options.isEmpty ? 'Options (none yet)' : 'Options: ${p.options.join(', ')}',
+        p.options.isEmpty ? l10n.describeNoOptions : l10n.describeOptions(p.options.join(', ')),
     };
 
 Future<String?> _askText(BuildContext context, {required String title, String? hint}) {
@@ -348,16 +346,15 @@ Future<String?> _askText(BuildContext context, {required String title, String? h
         onSubmitted: (v) => Navigator.pop(d, v.trim()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(d, ctrl.text.trim()), child: const Text('Add')),
+        TextButton(onPressed: () => Navigator.pop(d), child: Text(l10n.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(d, ctrl.text.trim()), child: Text(l10n.add)),
       ],
     ),
   );
 }
 
 /// "40" or "37.5": a volume without needless decimals.
-String formatMl(num ml) =>
-    ml == ml.roundToDouble() ? ml.round().toString() : ml.toString();
+String formatMl(num ml) => decimalText(ml);
 
 /// Asks for the ml a drink pours. Returns 0 when the field is cleared,
 /// null when cancelled.
@@ -373,29 +370,29 @@ Future<num?> _askVolume(BuildContext context, {required String drink, num? curre
           if (text.isEmpty) return Navigator.pop(d, 0);
           final n = num.tryParse(text);
           if (n == null || n <= 0) {
-            setLocal(() => error = 'Enter a number of ml');
+            setLocal(() => error = l10n.enterMl);
             return;
           }
           Navigator.pop(d, n);
         }
 
         return AlertDialog(
-          title: Text('$drink volume'),
+          title: Text(l10n.drinkVolume(equipmentTerm(drink))),
           content: TextField(
             controller: ctrl,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
               suffixText: 'ml',
-              hintText: 'e.g. 40',
-              helperText: 'Leave empty for no volume',
+              hintText: l10n.mlHint,
+              helperText: l10n.emptyNoVolume,
               errorText: error,
             ),
             onSubmitted: (_) => done(),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-            FilledButton(onPressed: done, child: const Text('Done')),
+            TextButton(onPressed: () => Navigator.pop(d), child: Text(l10n.cancel)),
+            FilledButton(onPressed: done, child: Text(l10n.done)),
           ],
         );
       },
@@ -415,9 +412,9 @@ class ParamEditorSheet extends StatefulWidget {
 class _ParamEditorSheetState extends State<ParamEditorSheet> {
   late final EquipmentParam p = widget.param ??
       EquipmentParam(key: newParamKey(), label: '', kind: ParamKind.number);
-  late final _label = TextEditingController(text: p.label);
-  late final _min = TextEditingController(text: p.min?.toString() ?? '');
-  late final _max = TextEditingController(text: p.max?.toString() ?? '');
+  late final _label = TextEditingController(text: p.title);
+  late final _min = TextEditingController(text: p.min == null ? '' : decimalText(p.min!));
+  late final _max = TextEditingController(text: p.max == null ? '' : decimalText(p.max!));
   late final _unit = TextEditingController(text: p.unit ?? '');
   late final _options = TextEditingController(text: p.options.join(', '));
   String? _error;
@@ -447,21 +444,22 @@ class _ParamEditorSheetState extends State<ParamEditorSheet> {
   void _done() {
     final label = _label.text.trim();
     if (label.isEmpty) {
-      setState(() => _error = 'Give the setting a name');
+      setState(() => _error = l10n.settingNeedsName);
       return;
     }
     final min = num.tryParse(_min.text.trim().replaceAll(',', '.'));
     final max = num.tryParse(_max.text.trim().replaceAll(',', '.'));
     if ((p.kind == ParamKind.level || p.kind == ParamKind.grind) && max == null) {
-      setState(() => _error = 'Set the highest value');
+      setState(() => _error = l10n.setHighest);
       return;
     }
     if (p.kind == ParamKind.grind && min != null && max != null && min >= max) {
-      setState(() => _error = 'The lowest value must be smaller than the highest');
+      setState(() => _error = l10n.lowestSmaller);
       return;
     }
     p
-      ..label = label
+      // The name of a template stays as it was saved unless it is changed.
+      ..label = label == p.title ? p.label : label
       ..min = p.kind == ParamKind.level ? 1 : (p.kind == ParamKind.grind ? (min ?? 1) : null)
       ..max = (p.kind == ParamKind.level || p.kind == ParamKind.grind) ? max : null
       ..step = p.kind == ParamKind.grind ? _step : p.step
@@ -476,22 +474,22 @@ class _ParamEditorSheetState extends State<ParamEditorSheet> {
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 12);
     return FormScaffold(
-      title: widget.param == null ? 'New setting' : 'Edit setting',
-      saveLabel: 'Done',
+      title: widget.param == null ? l10n.newSetting : l10n.editSetting,
+      saveLabel: l10n.done,
       onSave: _done,
       isDirty: () =>
           p.kind != _initialKind || _texts() != _initialText || _step != _initialStep,
       body: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
           children: [
-            const FieldTitle('Name'),
+            FieldTitle(l10n.name),
             TextField(
               controller: _label,
               autofocus: widget.param == null,
               textCapitalization: TextCapitalization.sentences,
             ),
             gap,
-            const FieldTitle('Type of value'),
+            FieldTitle(l10n.typeOfValue),
             DropdownButtonFormField<ParamKind>(
               initialValue: p.kind,
               items: [
@@ -502,19 +500,19 @@ class _ParamEditorSheetState extends State<ParamEditorSheet> {
             gap,
             switch (p.kind) {
               ParamKind.level => Labeled(
-                  label: 'Number of levels',
+                  label: l10n.numberOfLevels,
                   child: TextField(controller: _max, keyboardType: TextInputType.number),
                 ),
               ParamKind.grind => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                  const FieldTitle('Grind range'),
+                  FieldTitle(l10n.grindRange),
                   Row(children: [
                   Expanded(
                     child: TextField(
                       controller: _min,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(prefixText: 'Finest  '),
+                      decoration: InputDecoration(prefixText: '${l10n.finest}  '),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -522,30 +520,30 @@ class _ParamEditorSheetState extends State<ParamEditorSheet> {
                     child: TextField(
                       controller: _max,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(prefixText: 'Coarsest  '),
+                      decoration: InputDecoration(prefixText: '${l10n.coarsest}  '),
                     ),
                   ),
                 ]),
                   const SizedBox(height: 16),
-                  const Text('Steps on the dial'),
+                  Text(l10n.dialSteps),
                   const SizedBox(height: 6),
                   SegmentedButton<num>(
                     showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: 1, label: Text('Whole (4)')),
-                      ButtonSegment(value: 0.5, label: Text('Halves (4.5)')),
-                      ButtonSegment(value: 0.1, label: Text('Tenths (4.3)')),
+                    segments: [
+                      ButtonSegment(value: 1, label: Text(l10n.stepWhole)),
+                      ButtonSegment(value: 0.5, label: Text(l10n.stepHalves)),
+                      ButtonSegment(value: 0.1, label: Text(l10n.stepTenths)),
                     ],
                     selected: {_step},
                     onSelectionChanged: (v) => setState(() => _step = v.first),
                   ),
                 ]),
               ParamKind.number => Labeled(
-                  label: 'Unit (g, ml, °C, s…)',
+                  label: l10n.unitHint,
                   child: TextField(controller: _unit),
                 ),
               ParamKind.choice => Labeled(
-                  label: 'Options, separated by commas',
+                  label: l10n.optionsHint,
                   child: TextField(controller: _options),
                 ),
               ParamKind.text => const SizedBox.shrink(),
@@ -556,7 +554,7 @@ class _ParamEditorSheetState extends State<ParamEditorSheet> {
             ],
             gap,
             Text(
-              'This defines the setting only. The actual value is saved in each recipe.',
+              l10n.definesOnly,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],

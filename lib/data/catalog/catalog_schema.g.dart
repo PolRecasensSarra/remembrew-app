@@ -7,8 +7,10 @@ enum CoffeeForm {
   wholeBean('Whole bean'),
   ground('Ground');
 
-  const CoffeeForm(this.label);
-  final String label;
+  const CoffeeForm(this.english);
+
+  /// Its English name. The app shows `label`, in its own language.
+  final String english;
 }
 
 enum RoastLevel {
@@ -18,8 +20,10 @@ enum RoastLevel {
   mediumDark('Medium-dark'),
   dark('Dark');
 
-  const RoastLevel(this.label);
-  final String label;
+  const RoastLevel(this.english);
+
+  /// Its English name. The app shows `label`, in its own language.
+  final String english;
 }
 
 enum ProcessMethod {
@@ -32,8 +36,10 @@ enum ProcessMethod {
   experimental('Experimental'),
   other('Other');
 
-  const ProcessMethod(this.label);
-  final String label;
+  const ProcessMethod(this.english);
+
+  /// Its English name. The app shows `label`, in its own language.
+  final String english;
 }
 
 enum Species {
@@ -42,16 +48,20 @@ enum Species {
   arabicaRobusta('Arabica / Robusta'),
   other('Other');
 
-  const Species(this.label);
-  final String label;
+  const Species(this.english);
+
+  /// Its English name. The app shows `label`, in its own language.
+  final String english;
 }
 
 enum Composition {
   singleOrigin('Single origin'),
   blend('Blend');
 
-  const Composition(this.label);
-  final String label;
+  const Composition(this.english);
+
+  /// Its English name. The app shows `label`, in its own language.
+  final String english;
 }
 
 enum BrewTarget {
@@ -64,8 +74,10 @@ enum BrewTarget {
   coldBrew('Cold brew'),
   omni('Omni');
 
-  const BrewTarget(this.label);
-  final String label;
+  const BrewTarget(this.english);
+
+  /// Its English name. The app shows `label`, in its own language.
+  final String english;
 }
 
 enum Certification {
@@ -75,8 +87,10 @@ enum Certification {
   birdFriendly('Bird Friendly'),
   demeter('Demeter (biodynamic)');
 
-  const Certification(this.label);
-  final String label;
+  const Certification(this.english);
+
+  /// Its English name. The app shows `label`, in its own language.
+  final String english;
 }
 
 enum DecafMethod {
@@ -87,8 +101,10 @@ enum DecafMethod {
   methyleneChloride('Methylene chloride'),
   other('Other');
 
-  const DecafMethod(this.label);
-  final String label;
+  const DecafMethod(this.english);
+
+  /// Its English name. The app shows `label`, in its own language.
+  final String english;
 }
 
 enum Continent {
@@ -98,8 +114,10 @@ enum Continent {
   asia('Asia'),
   oceania('Oceania');
 
-  const Continent(this.label);
-  final String label;
+  const Continent(this.english);
+
+  /// Its English name. The app shows `label`, in its own language.
+  final String english;
 }
 
 class CatalogCountry {

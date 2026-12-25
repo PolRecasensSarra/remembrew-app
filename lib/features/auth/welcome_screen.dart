@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/auth/auth_service.dart';
+import '../../l10n/l10n.dart';
 import 'auth_widgets.dart';
 import 'google_logo.dart';
 import 'reset_password_screen.dart';
@@ -71,10 +72,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final email = _email.text.trim();
     final password = _password.text;
     final emailError = email.isEmpty
-        ? 'Type your email.'
+        ? l10n.typeEmail
         : (_looksLikeEmail(email) ? null : AuthProblem.invalidEmail.message);
     final passwordError = password.isEmpty
-        ? 'Type your password.'
+        ? l10n.typePassword
         : (_creating && password.length < minPasswordLength
               ? AuthProblem.weakPassword.message
               : null);
@@ -119,8 +120,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final longEnough = _password.text.length >= minPasswordLength;
     return AuthPage(
       footer: AuthFooterBox(
-        question: _creating ? 'Already have an account?' : 'New to Remembrew?',
-        action: _creating ? 'Sign in' : 'Create an account',
+        question: _creating ? l10n.haveAccount : l10n.newHere,
+        action: _creating ? l10n.signIn : l10n.createAnAccount,
         onPressed: enabled ? _switchMode : null,
       ),
       children: [
@@ -137,7 +138,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         ),
         const SizedBox(height: 20),
         Text(
-          _creating ? 'Create your account' : 'Sign in to Remembrew',
+          _creating ? l10n.createYourAccount : l10n.signInTo,
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 24,
@@ -158,8 +159,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AuthField(
-                label: 'Email',
-                fieldKey: const ValueKey('Email'),
+                label: l10n.email,
+                fieldKey: ValueKey(l10n.email),
                 controller: _email,
                 enabled: enabled,
                 errorText: _emailError,
@@ -172,8 +173,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               ),
               const SizedBox(height: 16),
               AuthField(
-                label: 'Password',
-                fieldKey: const ValueKey('Password'),
+                label: l10n.password,
+                fieldKey: ValueKey(l10n.password),
                 controller: _password,
                 enabled: enabled,
                 secret: true,
@@ -197,7 +198,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       textStyle: const TextStyle(fontSize: 14),
                     ),
-                    child: const Text('Forgot password?'),
+                    child: Text(l10n.forgotPassword),
                   ),
                 )
               else ...[
@@ -214,7 +215,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'At least $minPasswordLength characters',
+                        l10n.atLeastCharacters(minPasswordLength),
                         style: TextStyle(
                           fontSize: 13,
                           color: longEnough
@@ -238,12 +239,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           ),
           child: _busy == _Busy.submit
               ? const ButtonSpinner()
-              : Text(_creating ? 'Create account' : 'Sign in'),
+              : Text(_creating ? l10n.createAccount : l10n.signIn),
         ),
         if (_creating) ...[
           const SizedBox(height: 12),
           Text(
-            "We'll email you a link to confirm your address.",
+            l10n.confirmByEmail,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
           ),
@@ -265,7 +266,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           icon: _busy == _Busy.google
               ? const ButtonSpinner()
               : const GoogleLogo(size: 18),
-          label: const Text('Continue with Google'),
+          label: Text(l10n.continueWithGoogle),
         ),
       ],
     );

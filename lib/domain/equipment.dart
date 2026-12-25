@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../core/remembrew_icons.dart';
+import '../l10n/l10n.dart';
 import 'uuid_v7.dart';
 
 /// The uuid of a row, or null (a new one is made) when it has none.
@@ -14,31 +15,71 @@ String? _uuidOf(Map<String, Object?> r) {
 /// Kind of equipment. Each type comes with a template of typical
 /// parameters and drinks that the user can then change freely.
 enum EquipmentType {
-  superAutomatic('Super-automatic', RemembrewIcons.superAutomatic),
-  espressoMachine('Espresso machine', RemembrewIcons.espressoMachine),
-  pourOver('Pour-over / filter', RemembrewIcons.filter),
-  immersion('Immersion (French press, AeroPress…)', RemembrewIcons.frenchPress),
-  moka('Moka pot', RemembrewIcons.moka),
-  other('Other', Icons.handyman_outlined);
+  superAutomatic(RemembrewIcons.superAutomatic),
+  espressoMachine(RemembrewIcons.espressoMachine),
+  pourOver(RemembrewIcons.filter),
+  immersion(RemembrewIcons.frenchPress),
+  moka(RemembrewIcons.moka),
+  other(Icons.handyman_outlined);
 
-  const EquipmentType(this.label, this.icon);
-  final String label;
+  const EquipmentType(this.icon);
   final IconData icon;
+
+  String get label => switch (this) {
+        superAutomatic => l10n.typeSuperAutomatic,
+        espressoMachine => l10n.typeEspresso,
+        pourOver => l10n.typePourOver,
+        immersion => l10n.typeImmersion,
+        moka => l10n.typeMoka,
+        other => l10n.typeOther,
+      };
 
   /// Whether a separate grinder is usually involved.
   bool get usesExternalGrinder => this != EquipmentType.superAutomatic;
 }
 
 enum ParamKind {
-  level('Level (1 to N)'),
-  number('Number with unit'),
-  grind('Grind setting'),
-  text('Text'),
-  choice('List of options');
+  level,
+  number,
+  grind,
+  text,
+  choice;
 
-  const ParamKind(this.label);
-  final String label;
+  String get label => switch (this) {
+        level => l10n.kindLevel,
+        number => l10n.kindNumber,
+        grind => l10n.kindGrind,
+        text => l10n.kindText,
+        choice => l10n.kindChoice,
+      };
 }
+
+/// The names of the templates, which are saved in English, in the language of
+/// the app. What the user wrote stays as it is.
+String equipmentTerm(String name) => switch (name) {
+      'Temperature' => l10n.termTemperature,
+      'Coffee strength' => l10n.termStrength,
+      'Coffee amount' => l10n.termAmount,
+      'Grind' => l10n.termGrind,
+      'Volume' => l10n.termVolume,
+      'Dose' => l10n.termDose,
+      'Yield' => l10n.termYield,
+      'Time' => l10n.termTime,
+      'Water temperature' => l10n.termWaterTemperature,
+      'Water' => l10n.termWater,
+      'Bloom' => l10n.termBloom,
+      'Total time' => l10n.termTotalTime,
+      'Steep time' => l10n.termSteepTime,
+      'Heat' => l10n.termHeat,
+      'With milk' => l10n.drinkWithMilk,
+      'Filter' => l10n.drinkFilter,
+      'Regular' => l10n.drinkRegular,
+      'Concentrate' => l10n.drinkConcentrate,
+      'Coffee with milk' => l10n.drinkCoffeeWithMilk,
+      'Long' => l10n.drinkLong,
+      'Filter style' => l10n.drinkFilterStyle,
+      _ => name,
+    };
 
 /// One configurable setting of a piece of equipment (e.g. "Temperature",
 /// level 1–3, or "Dose", number in g).
@@ -85,8 +126,10 @@ class EquipmentParam {
     }
   }
 
-  static String _n(num v) =>
-      v == v.roundToDouble() ? v.round().toString() : v.toString();
+  static String _n(num v) => decimalText(v);
+
+  /// [label] in the language of the app.
+  String get title => equipmentTerm(label);
 
   Map<String, Object?> toJson() => {
         'key': key,
@@ -271,7 +314,10 @@ class Recipe {
   DateTime updatedAt;
 
   String get title =>
-      (name == null || name!.trim().isEmpty) ? drink : '$drink · ${name!.trim()}';
+      (name == null || name!.trim().isEmpty) ? drinkTitle : '$drinkTitle · ${name!.trim()}';
+
+  /// [drink] in the language of the app.
+  String get drinkTitle => equipmentTerm(drink);
 
   Map<String, Object?> toRow() => {
         if (id != null) 'id': id,

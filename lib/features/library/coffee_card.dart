@@ -7,6 +7,8 @@ import '../../core/theme.dart';
 import '../../domain/freshness.dart';
 
 import '../../domain/models.dart';
+import '../../domain/tasting_words.dart';
+import '../../l10n/l10n.dart';
 import '../common/equipment_glyph.dart';
 import '../common/widgets.dart';
 
@@ -114,7 +116,7 @@ class CoffeeCard extends ConsumerWidget {
                           Icon(Icons.favorite,
                               size: 18,
                               color: AppTheme.favoriteColor(context),
-                              semanticLabel: 'Favourite'),
+                              semanticLabel: l10n.favourite),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -137,7 +139,7 @@ class CoffeeCard extends ConsumerWidget {
                     if (!brief && notes.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        notes.take(3).join(' · '),
+                        noteLabels(notes).take(3).join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic),
@@ -160,7 +162,7 @@ class CoffeeCard extends ConsumerWidget {
                             size: 14, color: scheme.primary),
                         const SizedBox(width: 4),
                         Expanded(
-                          child: Text(item.favoriteRecipe!,
+                          child: Text(item.favoriteRecipeTitle!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: t.labelMedium?.copyWith(color: scheme.primary)),
@@ -174,7 +176,7 @@ class CoffeeCard extends ConsumerWidget {
                           ScaBadge(score: c.scaScore!),
                           const SizedBox(width: 8),
                         ] else if (c.isSpecialty) ...[
-                          Text('Specialty',
+                          Text(l10n.specialty,
                               style: t.labelSmall?.copyWith(color: scheme.tertiary)),
                           const SizedBox(width: 8),
                         ],
@@ -232,7 +234,7 @@ class _BagLine extends StatelessWidget {
     if (!showState) return f == null ? const SizedBox.shrink() : FreshnessBadge(freshness: f);
     final state = switch (item.state) {
       BagState.finished when item.finishedDate != null =>
-        'Finished ${DateFormat.MMMd().format(item.finishedDate!)}',
+        withDay(l10n.bagFinishedOn(DateFormat.MMMd().format(item.finishedDate!))),
       final s => s.label,
     };
     if (f == null) return Text(state, style: style);

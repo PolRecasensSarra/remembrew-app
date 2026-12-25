@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 
+import '../l10n/l10n.dart';
 import 'enums.dart';
 import 'models.dart';
 
@@ -13,14 +15,20 @@ Freshness? freshnessOfCurrent(CoffeeDetail d) {
 
 /// Where a bag is in its life, from the roast date (and opening date).
 enum FreshnessStage {
-  resting('Resting', Color(0xFF7A8A99)),
-  peak('At its best', Color(0xFF4E9A51)),
-  useSoon('Use soon', Color(0xFFE0A030)),
-  past('Past its best', Color(0xFFC0503A));
+  resting(Color(0xFF7A8A99)),
+  peak(Color(0xFF4E9A51)),
+  useSoon(Color(0xFFE0A030)),
+  past(Color(0xFFC0503A));
 
-  const FreshnessStage(this.label, this.color);
-  final String label;
+  const FreshnessStage(this.color);
   final Color color;
+
+  String get label => switch (this) {
+    resting => l10n.stageResting,
+    peak => l10n.stagePeak,
+    useSoon => l10n.stageUseSoon,
+    past => l10n.stagePast,
+  };
 }
 
 /// Freshness of one bag. Windows follow common specialty-roaster advice:
@@ -115,23 +123,26 @@ class Freshness {
     );
   }
 
+  /// For where [summary] does not fit: the days to act on ("Ready in 3 days"),
+  /// or the stage when its day matters less. The colour says the rest.
+  String get shortSummary => switch (stage) {
+    FreshnessStage.resting when _days(now, readyOn) > 0 => l10n.restingShort(_days(now, readyOn)),
+    FreshnessStage.resting || FreshnessStage.useSoon => toBeginningOfSentenceCase(
+      summary.split(' · ').last,
+    ),
+    FreshnessStage.peak || FreshnessStage.past => stage.label,
+  };
+
   /// Short line such as "Resting · ready in 3 days" or "At its best · day 12".
   String get summary {
-    String inDays(DateTime d) {
-      final n = _days(now, d);
-      return n <= 0 ? 'today' : n == 1 ? 'tomorrow' : 'in $n days';
-    }
-
-    String left(DateTime d) {
-      final n = _days(now, d);
-      return n <= 1 ? 'last day' : '$n days left';
-    }
-
+    final ready = _days(now, readyOn), left = _days(now, bestUntil);
     return switch (stage) {
-      FreshnessStage.resting => 'Resting · ready ${inDays(readyOn)}',
-      FreshnessStage.peak => 'At its best · day $daysSinceRoast',
-      FreshnessStage.useSoon => 'Use soon · ${left(bestUntil)}',
-      FreshnessStage.past => 'Past its best · day $daysSinceRoast',
+      FreshnessStage.resting when ready <= 0 => l10n.restingReadyToday,
+      FreshnessStage.resting => l10n.restingReadyIn(ready),
+      FreshnessStage.peak => l10n.peakDay(daysSinceRoast),
+      FreshnessStage.useSoon when left <= 1 => l10n.useSoonLastDay,
+      FreshnessStage.useSoon => l10n.useSoonLeft(left),
+      FreshnessStage.past => l10n.pastDay(daysSinceRoast),
     };
   }
 }

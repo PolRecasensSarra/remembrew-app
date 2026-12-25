@@ -22,6 +22,7 @@ import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/common/catalog_photo.dart';
 import 'package:remembrew/features/common/widgets.dart';
 import 'package:remembrew/features/detail/purchase_sheet.dart';
+import 'package:remembrew/l10n/l10n.dart';
 import 'package:remembrew/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -348,7 +349,7 @@ void main() {
       expect(find.text('I bought it'), findsOneWidget);
       expect(find.text('Add to library'), findsNothing);
       expect(find.byType(VerifiedIcon), findsOneWidget);
-      expect(find.text(goneFromCatalog), findsNothing);
+      expect(find.text(l10n.goneFromCatalog), findsNothing);
 
       await tester.tap(find.text('I bought it'));
       await _settle(tester);
@@ -367,10 +368,10 @@ void main() {
 
     testWidgets('a deleted coffee stays, said so on its card and its sheet', (tester) async {
       await _pumpApp(tester, location: '/wishlist', coffees: [_withPhoto('b')], seed: seed);
-      expect(find.text(goneFromCatalog), findsOneWidget);
+      expect(find.text(l10n.goneFromCatalog), findsOneWidget);
       await tester.tap(find.text('Kiamabara'));
       await _settle(tester);
-      expect(find.text(goneFromCatalog), findsOneWidget);
+      expect(find.text(l10n.goneFromCatalog), findsOneWidget);
       expect(find.text('NOMAD'), findsOneWidget);
       expect(find.byType(VerifiedIcon), findsNothing);
       expect(find.text('Unverified'), findsNothing);
@@ -400,7 +401,7 @@ void main() {
     testWidgets('an empty copy does not say that it was deleted', (tester) async {
       await open(tester, const []);
       expect(find.text('I bought it'), findsOneWidget);
-      expect(find.text(goneFromCatalog), findsNothing);
+      expect(find.text(l10n.goneFromCatalog), findsNothing);
     });
 
     testWidgets('a coffee nobody kept is not found', (tester) async {

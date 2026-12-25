@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import 'grouped_card.dart';
 
@@ -14,7 +15,7 @@ class AllRoastersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final roasters = ref.watch(allRoastersProvider).value;
     return Scaffold(
-      appBar: AppBar(title: const Text('Roasters')),
+      appBar: AppBar(title: Text(l10n.roasters)),
       body: roasters == null
           ? const SizedBox.shrink()
           : ListView(

@@ -1,14 +1,16 @@
 import 'coffee_filter.dart';
 import 'enums.dart';
+import 'flavor_wheel.dart';
 import 'models.dart';
+import 'tasting_words.dart';
+
+Set<FlavorCategory> flavoursOf(Coffee c) =>
+    familiesOf([...c.flavorTags, ...c.aromaTags, ...c.roasterNotes]);
 
 /// What the filters look at in one coffee of the library.
 class LibraryFacet {
   LibraryFacet(this.coffee, {this.bags = const [], this.equipmentIds = const {}})
-    : notes = {
-        for (final n in [...coffee.flavorTags, ...coffee.aromaTags, ...coffee.roasterNotes])
-          n.toLowerCase(),
-      };
+    : flavours = flavoursOf(coffee);
 
   final Coffee coffee;
 
@@ -19,8 +21,8 @@ class LibraryFacet {
   /// The equipment of its recipes.
   final Set<int> equipmentIds;
 
-  /// Lower case.
-  final Set<String> notes;
+  /// The families of its notes, the user's and the roaster's.
+  final Set<FlavorCategory> flavours;
 
   /// Everything but the form, which depends on the shelf. The same rules as
   /// `buildFilterClause`.
@@ -37,10 +39,7 @@ class LibraryFacet {
       return false;
     }
     if (f.roasters.isNotEmpty && !f.roasters.contains(c.roaster)) return false;
-    if (f.flavorCategories.isNotEmpty &&
-        !f.flavorCategories.any((x) => x.descriptors.any((d) => notes.contains(d.toLowerCase())))) {
-      return false;
-    }
+    if (f.flavorCategories.isNotEmpty && !f.flavorCategories.any(flavours.contains)) return false;
     if (f.processes.isNotEmpty && !c.origins.any((o) => f.processes.contains(o.process))) {
       return false;
     }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// Says that the coffee just scanned is already in the library. `'open'`,
@@ -34,8 +35,8 @@ class _OwnedCard extends StatelessWidget {
     final main = wishlisted ? 'buy' : 'open';
     final other = wishlisted ? 'open' : 'buy';
     String label(String action) => switch (action) {
-      'buy' => wishlisted ? 'I bought it' : 'Log purchase',
-      _ => 'Open',
+      'buy' => wishlisted ? l10n.iBoughtIt : l10n.logPurchase,
+      _ => l10n.openCoffee,
     };
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
@@ -61,7 +62,7 @@ class _OwnedCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          wishlisted ? 'On your Wishlist' : 'In your library',
+                          wishlisted ? l10n.onYourWishlist : l10n.inYourLibrary,
                           style: theme.textTheme.labelMedium
                               ?.copyWith(fontWeight: FontWeight.w600, color: colors.primary),
                         ),
@@ -103,7 +104,7 @@ class _OwnedCard extends StatelessWidget {
               top: 8,
               right: 8,
               child: IconButton(
-                tooltip: 'Close',
+                tooltip: l10n.close,
                 icon: const Icon(Icons.close),
                 color: colors.onSurfaceVariant,
                 onPressed: () => close('scan'),

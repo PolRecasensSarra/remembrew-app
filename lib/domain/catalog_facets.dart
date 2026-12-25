@@ -10,7 +10,7 @@ class CatalogFacet {
     this.processes = const {},
     this.varieties = const {},
     this.bestFor = const {},
-    this.notes = const {},
+    this.flavours = const {},
     this.specialty = false,
     this.decaf = false,
     this.composition,
@@ -19,11 +19,10 @@ class CatalogFacet {
     this.altitudeMax,
   });
 
-  /// Reads a row of `catalog_coffees`. Lists are written as ",a,b," (notes as
-  /// "|a|b|").
+  /// Reads a row of `catalog_coffees`. Lists are written as ",a,b,".
   factory CatalogFacet.fromRow(Map<String, Object?> row) {
-    Set<String> list(String column, [String mark = ',']) => {
-      for (final v in (row[column] as String? ?? '').split(mark))
+    Set<String> list(String column) => {
+      for (final v in (row[column] as String? ?? '').split(','))
         if (v.isNotEmpty) v,
     };
     return CatalogFacet(
@@ -33,7 +32,7 @@ class CatalogFacet {
       processes: list('processes'),
       varieties: list('varieties'),
       bestFor: list('best_for'),
-      notes: list('notes', '|'),
+      flavours: list('flavours'),
       specialty: row['is_specialty'] == 1,
       decaf: row['is_decaf'] == 1,
       composition: row['composition'] as String?,
@@ -52,8 +51,8 @@ class CatalogFacet {
   final Set<String> varieties;
   final Set<String> bestFor;
 
-  /// Lower case.
-  final Set<String> notes;
+  /// The families of its notes.
+  final Set<String> flavours;
   final bool specialty;
   final bool decaf;
   final String? composition;
@@ -83,7 +82,7 @@ class CatalogFacet {
       return false;
     }
     if (f.flavorCategories.isNotEmpty &&
-        !f.flavorCategories.any((c) => c.descriptors.any((d) => notes.contains(d.toLowerCase())))) {
+        !f.flavorCategories.any((c) => flavours.contains(c.name))) {
       return false;
     }
     if (f.specialty != null && specialty != f.specialty) return false;

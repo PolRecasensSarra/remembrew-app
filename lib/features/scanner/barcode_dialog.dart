@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import 'barcode_lookup.dart';
 
 /// Says that the coffee was added to the catalog a few minutes ago. True for
@@ -11,19 +12,18 @@ Future<bool> showBarcodeDialog(
   final go = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
-      title: const Text('Just added'),
-      content: const Text(
-        'This coffee was added to the catalog a few minutes ago. Scan it again later, '
-        'or enter it manually now and its details will fill in on their own.',
+      title: Text(l10n.justAdded),
+      content: Text(
+        l10n.justAddedInfo,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(d, false),
-          child: const Text('Scan again'),
+          child: Text(l10n.scanAgain),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(d, true),
-          child: const Text('Enter manually'),
+          child: Text(l10n.enterManually),
         ),
       ],
     ),

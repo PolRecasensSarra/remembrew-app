@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/wrapped.dart';
+import '../../l10n/l10n.dart';
 import 'wrapped_globe.dart';
 import 'wrapped_paint.dart';
 import 'wrapped_photos.dart';
@@ -381,7 +382,7 @@ class WrappedPlayerState extends State<WrappedPlayer>
               top: 20 + frame.top,
               width: 44,
               height: 44,
-              child: _TapBox(label: 'Close', onTap: widget.onClose, child: const SizedBox.expand()),
+              child: _TapBox(label: l10n.close, onTap: widget.onClose, child: const SizedBox.expand()),
             ),
             if (_slides[page.index] == WrappedSlide.bag) _actions(page, frame),
           ],
@@ -483,7 +484,7 @@ class WrappedPlayerState extends State<WrappedPlayer>
         children: [
           Expanded(
             child: _TapBox(
-              label: 'Share',
+              label: l10n.wrappedShare,
               tooltip: false,
               onTap: () => widget.onShare(_image),
               child: DecoratedBox(
@@ -492,7 +493,7 @@ class WrappedPlayerState extends State<WrappedPlayer>
                   borderRadius: BorderRadius.circular(27),
                 ),
                 child: Center(
-                  child: Line('Share', mona(17, 750, height: 1.45, color: wrappedDark)),
+                  child: Line(l10n.wrappedShare, mona(17, 750, height: 1.45, color: wrappedDark)),
                 ),
               ),
             ),
@@ -501,7 +502,7 @@ class WrappedPlayerState extends State<WrappedPlayer>
           SizedBox(
             width: 54,
             child: _TapBox(
-              label: 'Replay',
+              label: l10n.wrappedReplay,
               onTap: () => _go(0),
               child: const DecoratedBox(
                 decoration: BoxDecoration(color: Color(0x21FFF1DC), shape: BoxShape.circle),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// Turns the freshness reminders on, asking Android for its permission first.
@@ -12,7 +13,7 @@ Future<void> turnOnReminders(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   if (!await container.read(reminderPermissionProvider).request()) {
     if (context.mounted) {
-      showAppMessage(context, 'Notifications are blocked. Allow them in Android settings.',
+      showAppMessage(context, l10n.notificationsBlocked,
           icon: Icons.notifications_off_outlined);
     }
     return;
@@ -66,13 +67,13 @@ Future<bool?> _showReminderSheet(BuildContext context, Coffee coffee) =>
                 Center(child: CoffeeThumb(coffee: coffee, size: 96, radius: 16)),
                 const SizedBox(height: 16),
                 Text(
-                  'Remind you when it’s at its best?',
+                  l10n.remindAsk,
                   textAlign: TextAlign.center,
                   style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'One reminder when a bag is ready to brew, and one a week before it fades.',
+                  l10n.remindInfo,
                   textAlign: TextAlign.center,
                   style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                 ),
@@ -80,13 +81,13 @@ Future<bool?> _showReminderSheet(BuildContext context, Coffee coffee) =>
                 FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Remind me'),
+                  child: Text(l10n.remindMe),
                 ),
                 const SizedBox(height: 6),
                 TextButton(
                   style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Not now'),
+                  child: Text(l10n.notNow),
                 ),
               ],
             ),

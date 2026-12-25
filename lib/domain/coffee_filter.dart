@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'enums.dart';
 import 'flavor_wheel.dart';
 
@@ -19,11 +20,13 @@ class NumRange<T extends num> {
 /// unopened) or every coffee you have ever logged. The Wishlist is a tab of
 /// its own.
 enum ShelfView {
-  atHome('At home'),
-  library('Library');
+  atHome,
+  library;
 
-  const ShelfView(this.label);
-  final String label;
+  String get label => switch (this) {
+    atHome => l10n.atHome,
+    library => l10n.library,
+  };
 }
 
 /// Every search / filter criterion of the library. Immutable.

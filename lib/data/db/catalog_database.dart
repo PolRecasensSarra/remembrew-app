@@ -11,6 +11,7 @@ import '../../domain/countries.dart';
 import '../../domain/duplicate_keys.dart';
 import '../../domain/enums.dart';
 import '../../domain/gtin.dart';
+import '../../domain/tasting_words.dart';
 import '../../domain/varieties.dart';
 
 /// Version of the copy and when it was last checked against the server. A
@@ -40,7 +41,7 @@ class CatalogDatabase {
   CatalogDatabase._(this._factory, this.path, this._db);
 
   static const fileName = 'catalog.db';
-  static const schemaVersion = 3;
+  static const schemaVersion = 4;
 
   final DatabaseFactory _factory;
   final String path;
@@ -63,9 +64,9 @@ class CatalogDatabase {
         'id TEXT PRIMARY KEY, roaster_id TEXT, name TEXT, verified INTEGER, '
         'name_key TEXT, roaster_key TEXT, search_text TEXT, data TEXT, '
         // What the filters look at, so that searching does not decode `data`.
-        // Lists are written as ",a,b," (notes as "|a|b|").
+        // Lists are written as ",a,b,".
         'countries TEXT, processes TEXT, varieties TEXT, variety_names TEXT, '
-        'best_for TEXT, notes TEXT, is_specialty INTEGER, is_decaf INTEGER, '
+        'best_for TEXT, flavours TEXT, is_specialty INTEGER, is_decaf INTEGER, '
         'composition TEXT, sca_score REAL, altitude INTEGER, altitude_min INTEGER',
     'catalog_barcodes': 'barcode TEXT, coffee_id TEXT, PRIMARY KEY (barcode, coffee_id)',
     'catalog_roasters': 'id TEXT PRIMARY KEY, name TEXT, data TEXT',
@@ -275,7 +276,7 @@ class CatalogDatabase {
   }
 
   static Map<String, Object?> _filterColumns(CatalogCoffee c) {
-    String list(Iterable<String> values, [String mark = ',']) => '$mark${values.join(mark)}$mark';
+    String list(Iterable<String> values) => ',${values.join(',')},';
     final varieties = <String, String>{};
     for (final o in c.origins) {
       for (final v in o.varieties) {
@@ -291,7 +292,7 @@ class CatalogDatabase {
       'varieties': list(varieties.keys),
       'variety_names': jsonEncode([...varieties.values]),
       'best_for': list(c.bestFor.map((b) => b.name)),
-      'notes': list(c.roasterNotes.map((n) => n.toLowerCase()), '|'),
+      'flavours': list(familiesOf(c.roasterNotes).map((f) => f.name)),
       'is_specialty': c.isSpecialty ? 1 : 0,
       'is_decaf': c.isDecaf ? 1 : 0,
       'composition': c.composition.name,
@@ -314,13 +315,14 @@ class CatalogDatabase {
       ?roaster,
       ?c.edition,
       for (final o in c.origins) ...[
-        ?countryByCode(o.countryCode)?.name,
+        ...?countryByCode(o.countryCode)?.names,
         ?o.region,
         ?o.producer,
         ...o.varieties,
+        ?o.process?.english,
         ?o.process?.label,
       ],
-      ...c.roasterNotes,
+      for (final n in c.roasterNotes) ...noteSpellings(n),
     ].join(' '),
   );
 
@@ -495,10 +497,7 @@ class CatalogDatabase {
     if (f.bestFor.isNotEmpty) {
       anyOf('best_for', {...f.bestFor.map((b) => b.name), BrewTarget.omni.name});
     }
-    anyOf('notes', [
-      for (final c in f.flavorCategories)
-        for (final d in c.descriptors) d.toLowerCase(),
-    ], '|');
+    anyOf('flavours', f.flavorCategories.map((c) => c.name));
     equals('is_specialty = ?', f.specialty == null ? null : (f.specialty! ? 1 : 0));
     equals('is_decaf = ?', f.decaf == null ? null : (f.decaf! ? 1 : 0));
     equals('composition = ?', f.composition?.name);
@@ -527,7 +526,7 @@ class CatalogDatabase {
           'processes',
           'varieties',
           'best_for',
-          'notes',
+          'flavours',
           'is_specialty',
           'is_decaf',
           'composition',

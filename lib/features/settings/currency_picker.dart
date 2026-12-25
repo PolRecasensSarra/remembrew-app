@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/currencies.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// Opens a searchable currency sheet. Resolves to the chosen ISO code, or null
@@ -76,15 +77,15 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text('Currency', style: t.titleLarge),
+              child: Text(l10n.currency, style: t.titleLarge),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: TextField(
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Search currency or code',
+                hintText: l10n.searchCurrency,
               ),
               onChanged: (v) => setState(() => q = v),
             ),
@@ -98,16 +99,16 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
                   if (filtered.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(32),
-                      child: Text('No currency matches',
+                      child: Text(l10n.noCurrency,
                           textAlign: TextAlign.center,
                           style: t.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
                     )
                   else
                     for (final c in filtered) _tile(context, c),
                 ] else ...[
-                  const _Heading('Common'),
+                  _Heading(l10n.commonCurrencies),
                   for (final c in common) _tile(context, c),
-                  const _Heading('All currencies'),
+                  _Heading(l10n.allCurrencies),
                   for (final c in all) _tile(context, c),
                 ],
               ],

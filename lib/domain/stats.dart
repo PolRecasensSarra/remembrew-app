@@ -1,14 +1,17 @@
+import '../l10n/l10n.dart';
 import 'countries.dart';
 import 'enums.dart';
 import 'models.dart';
 
 /// The period the Stats screen looks at.
 enum StatsPeriod {
-  year('12 months'),
-  all('All time');
+  year,
+  all;
 
-  const StatsPeriod(this.label);
-  final String label;
+  String get label => switch (this) {
+    year => l10n.period12Months,
+    all => l10n.periodAll,
+  };
 }
 
 /// Everything the Stats screen needs, read in one go.
@@ -269,8 +272,8 @@ StatsSummary computeStats(
   for (final p in bags) {
     final c = byId[p.coffeeId];
     if (c == null) continue;
+    if (!c.hasRoaster) continue;
     final name = c.displayRoaster;
-    if (name == 'Unknown roaster') continue;
     (roasterBags[name] ??= []).add(p);
   }
   final roasters =

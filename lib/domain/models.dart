@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../l10n/l10n.dart';
 import 'enums.dart';
 import 'equipment.dart';
 import 'uuid_v7.dart';
@@ -168,15 +169,14 @@ class CoffeePackage {
 /// "250 g", "1 kg", "1.5 kg" (from 1000 g on, in kg without spare zeros).
 String formatWeight(int grams) {
   if (grams < 1000) return '$grams g';
-  final kg = (grams / 1000).toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
-  return '$kg kg';
+  return '${decimalText(grams / 1000)} kg';
 }
 
 /// "1700–1900 masl", "1500 masl" or null.
 String? formatAltitude(int? min, int? max) {
   if (min == null && max == null) return null;
-  if (min != null && max != null && min != max) return '$min–$max masl';
-  return '${min ?? max} masl';
+  if (min != null && max != null && min != max) return l10n.masl('$min–$max');
+  return l10n.masl('${min ?? max}');
 }
 
 /// A coffee (one product / bag reference) in the personal library.
@@ -342,9 +342,9 @@ class Coffee {
       (flavorNotes ?? '').isNotEmpty ||
       (personalNotes ?? '').isNotEmpty;
 
-  String get displayRoaster => (roaster == null || roaster!.isEmpty)
-      ? 'Unknown roaster'
-      : roaster!;
+  bool get hasRoaster => roaster != null && roaster!.isNotEmpty;
+
+  String get displayRoaster => hasRoaster ? roaster! : l10n.unknownRoaster;
 
   /// "100% Arabica", "70% Arabica" for a blend with robusta, or the species
   /// alone when no share is known. Null when nothing is known.
@@ -353,7 +353,7 @@ class Coffee {
     if (p != null && species != Species.robusta && species != Species.other) {
       if (p >= 100) return Species.arabica.label;
       if (p <= 0) return Species.robusta.label;
-      return '$p% Arabica';
+      return l10n.percentArabica(p);
     }
     return species?.label;
   }
@@ -658,13 +658,17 @@ class RecipeListItem {
 /// Where a coffee's bag is: open (the fridge), unopened (the pantry),
 /// finished, or no bag logged at all.
 enum BagState {
-  open('Open'),
-  unopened('Unopened'),
-  finished('Finished'),
-  none('No bag logged');
+  open,
+  unopened,
+  finished,
+  none;
 
-  const BagState(this.label);
-  final String label;
+  String get label => switch (this) {
+        open => l10n.bagOpen,
+        unopened => l10n.bagUnopened,
+        finished => l10n.bagFinished,
+        none => l10n.bagNone,
+      };
 
   bool get atHome => this == open || this == unopened;
 }
@@ -722,6 +726,14 @@ class CoffeeListItem {
   /// "Equipment · Drink" of the recipe marked as favourite, if any.
   final String? favoriteRecipe;
 
+  /// [favoriteRecipe] with the drink in the language of the app.
+  String? get favoriteRecipeTitle {
+    final recipe = favoriteRecipe;
+    if (recipe == null) return null;
+    final at = recipe.lastIndexOf(' · ') + 3;
+    return recipe.substring(0, at) + equipmentTerm(recipe.substring(at));
+  }
+
   /// Equipment of that recipe, for its glyph on the card.
   final EquipmentType? favoriteRecipeType;
 
@@ -741,8 +753,8 @@ class CoffeeListItem {
   /// The discreet tag of a Wishlist card: "At home" when a bag of it is at
   /// home now, "Bought before" when it was bought and finished, else null.
   String? get wishlistBadge => switch (state) {
-        BagState.open || BagState.unopened => 'At home',
-        BagState.finished => 'Bought before',
+        BagState.open || BagState.unopened => l10n.atHome,
+        BagState.finished => l10n.boughtBefore,
         BagState.none => null,
       };
 }

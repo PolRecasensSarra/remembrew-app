@@ -37,10 +37,4 @@ void main() {
     expect(value, isNull);
     expect(find.text('Clear'), findsNothing);
   });
-
-  test('plural helper', () {
-    expect(plural(1, 'filter'), '1 filter');
-    expect(plural(3, 'filter'), '3 filters');
-    expect(plural(0, 'coffee'), '0 coffees');
-  });
 }

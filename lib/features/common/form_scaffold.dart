@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Full-screen form layout used by every editor in the app:
 ///
 ///   ✕   Title                       [Save]
@@ -14,7 +16,7 @@ class FormScaffold extends StatelessWidget {
     required this.onSave,
     required this.isDirty,
     this.saving = false,
-    this.saveLabel = 'Save',
+    this.saveLabel,
     this.actions = const [],
     this.bottomSave = false,
   });
@@ -25,8 +27,8 @@ class FormScaffold extends StatelessWidget {
   final bool Function() isDirty;
   final bool saving;
 
-  /// 'Save' persists; 'Done' for sub-forms whose parent saves later.
-  final String saveLabel;
+  /// "Save" without it; "Done" for sub-forms whose parent saves later.
+  final String? saveLabel;
 
   /// Extra app-bar buttons shown before Save.
   final List<Widget> actions;
@@ -39,7 +41,7 @@ class FormScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final saveChild = saving
         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-        : Text(saveLabel);
+        : Text(saveLabel ?? l10n.save);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
@@ -50,7 +52,7 @@ class FormScaffold extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            tooltip: 'Cancel',
+            tooltip: l10n.cancel,
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
@@ -93,11 +95,11 @@ Future<bool> confirmDiscard(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
-      title: const Text('Discard changes?'),
-      content: const Text('Your changes have not been saved.'),
+      title: Text(l10n.discardAsk),
+      content: Text(l10n.discardInfo),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Keep editing')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Discard')),
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(l10n.keepEditing)),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(l10n.discard)),
       ],
     ),
   );

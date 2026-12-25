@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 /// Top-level categories of the SCA / WCR Coffee Taster's Flavor Wheel,
 /// with common descriptors used by specialty roasters.
 enum FlavorCategory {
-  fruity('Fruity', Color(0xFFD9534F), [
+  fruity(Color(0xFFD9534F), [
     'Berry',
     'Blackberry',
     'Raspberry',
@@ -35,7 +37,7 @@ enum FlavorCategory {
     'Dried fig',
     'Date',
   ]),
-  floral('Floral', Color(0xFFC77DBA), [
+  floral(Color(0xFFC77DBA), [
     'Jasmine',
     'Rose',
     'Chamomile',
@@ -45,7 +47,7 @@ enum FlavorCategory {
     'Black tea',
     'Earl grey',
   ]),
-  sweet('Sweet', Color(0xFFE0A030), [
+  sweet(Color(0xFFE0A030), [
     'Caramel',
     'Brown sugar',
     'Cane sugar',
@@ -59,7 +61,7 @@ enum FlavorCategory {
     'Butterscotch',
     'Candy',
   ]),
-  nuttyCocoa('Nutty / Cocoa', Color(0xFF8D5B3E), [
+  nuttyCocoa(Color(0xFF8D5B3E), [
     'Chocolate',
     'Dark chocolate',
     'Milk chocolate',
@@ -71,7 +73,7 @@ enum FlavorCategory {
     'Praline',
     'Nougat',
   ]),
-  spices('Spices', Color(0xFFB5652A), [
+  spices(Color(0xFFB5652A), [
     'Cinnamon',
     'Clove',
     'Nutmeg',
@@ -81,7 +83,7 @@ enum FlavorCategory {
     'Ginger',
     'Pungent',
   ]),
-  roasted('Roasted', Color(0xFF5A4636), [
+  roasted(Color(0xFF5A4636), [
     'Toasted',
     'Malt',
     'Cereal',
@@ -94,7 +96,7 @@ enum FlavorCategory {
     'Biscuit',
     'Bread',
   ]),
-  sourFermented('Sour / Fermented', Color(0xFF9C6FB5), [
+  sourFermented(Color(0xFF9C6FB5), [
     'Winey',
     'Whiskey',
     'Rum',
@@ -108,7 +110,7 @@ enum FlavorCategory {
     'Malic acid',
     'Alcohol',
   ]),
-  greenVegetative('Green / Vegetative', Color(0xFF5E9B5A), [
+  greenVegetative(Color(0xFF5E9B5A), [
     'Herbal',
     'Grassy',
     'Green tea',
@@ -121,7 +123,7 @@ enum FlavorCategory {
     'Fresh',
     'Mint',
   ]),
-  other('Other', Color(0xFF7A8A99), [
+  other(Color(0xFF7A8A99), [
     'Earthy',
     'Woody',
     'Cedar',
@@ -132,17 +134,22 @@ enum FlavorCategory {
     'Musty',
   ]);
 
-  const FlavorCategory(this.label, this.color, this.descriptors);
-  final String label;
+  const FlavorCategory(this.color, this.descriptors);
   final Color color;
+
+  /// The words offered to pick from, in English: what gets saved. They are
+  /// shown with `noteLabel`.
   final List<String> descriptors;
+
+  String get label => switch (this) {
+    fruity => l10n.familyFruity,
+    floral => l10n.familyFloral,
+    sweet => l10n.familySweet,
+    nuttyCocoa => l10n.familyNuttyCocoa,
+    spices => l10n.familySpices,
+    roasted => l10n.familyRoasted,
+    sourFermented => l10n.familySour,
+    greenVegetative => l10n.familyGreen,
+    other => l10n.familyOther,
+  };
 }
-
-final Map<String, FlavorCategory> _categoryByTag = {
-  for (final c in FlavorCategory.values)
-    for (final d in c.descriptors) d.toLowerCase(): c,
-};
-
-/// Category for a tag, or null for custom tags.
-FlavorCategory? categoryOfTag(String tag) =>
-    _categoryByTag[tag.trim().toLowerCase()];

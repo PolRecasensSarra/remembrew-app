@@ -1,5 +1,6 @@
 import 'catalog_coffee.dart';
 import 'models.dart';
+import 'tasting_words.dart';
 
 /// Catalog coffees like the ones in [library], best first; at most [max].
 List<CatalogEntry> forYou({
@@ -43,7 +44,7 @@ int _weight(Coffee c) {
 int _likeness(Coffee c, Coffee b) {
   Set<String> countries(Coffee x) => {for (final o in x.origins) ?o.countryCode};
   Set<String> processes(Coffee x) => {for (final o in x.origins) ?o.process?.name};
-  Set<String> notes(Coffee x) => {for (final n in x.roasterNotes) n.trim().toLowerCase()};
+  Set<String> notes(Coffee x) => {for (final n in x.roasterNotes) noteKey(n)};
   var likeness = 0;
   if (countries(c).intersection(countries(b)).isNotEmpty) likeness += 3;
   if (processes(c).intersection(processes(b)).isNotEmpty) likeness += 2;

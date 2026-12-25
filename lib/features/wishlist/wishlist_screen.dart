@@ -8,6 +8,7 @@ import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../library/coffee_card.dart';
 
@@ -53,8 +54,8 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
       restore = () => repo.addCatalogToWishlist(entry, addedAt: addedAt);
     }
     if (!mounted) return;
-    showAppMessage(context, 'Removed from Wishlist',
-        icon: Icons.bookmark_remove_outlined, actionLabel: 'Undo', onAction: () {
+    showAppMessage(context, l10n.removedFromWishlist,
+        icon: Icons.bookmark_remove_outlined, actionLabel: l10n.undo, onAction: () {
       if (mounted) setState(() => _swiped.remove(key));
       restore();
     });
@@ -66,12 +67,12 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     final list = ref.watch(wishlistProvider);
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Wishlist')),
+      appBar: AppBar(title: Text(l10n.wishlist)),
       body: list.when(
         skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => EmptyState(
-            icon: Icons.error_outline, title: 'Something went wrong', message: '$e'),
+            icon: Icons.error_outline, title: l10n.somethingWentWrong, message: '$e'),
         data: (shown) {
           final data = shown.items;
           _swiped.removeWhere((key) => !data.any((i) => _keyOf(i) == key));
@@ -79,15 +80,15 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           if (items.isEmpty) {
             return EmptyState(
               icon: Icons.bookmark_border,
-              title: 'Nothing on your Wishlist yet',
-              message: 'Tap the bookmark on any coffee to save it for later.',
+              title: l10n.nothingOnWishlist,
+              message: l10n.nothingOnWishlistInfo,
               action: OutlinedButton(
                 onPressed: () {
                   final filter = ref.read(filterProvider.notifier);
                   filter.update(ref.read(filterProvider).copyWith(shelf: ShelfView.library));
                   context.go('/');
                 },
-                child: const Text('Open library'),
+                child: Text(l10n.openLibrary),
               ),
             );
           }
@@ -99,10 +100,15 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
             itemBuilder: (_, i) {
               if (i == 0) {
                 return Row(children: [
-                  Text(plural(items.length, 'coffee'),
+                  Text(l10n.coffees(items.length),
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.outline)),
-                  const Spacer(),
-                  _SortButton(sort: shown.sort),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: _SortButton(sort: shown.sort),
+                    ),
+                  ),
                 ]);
               }
               final item = items[i - 1];
@@ -130,7 +136,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                       showState: false,
                       hero: false,
                       personal: false,
-                      note: gone ? goneFromCatalog : null,
+                      note: gone ? l10n.goneFromCatalog : null,
                       // Wishlist coffees open their read-only sheet.
                       onTap: () => context.push(id != null
                           ? '/wishlist/coffee/$id'
@@ -156,7 +162,7 @@ class _SortButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     return PopupMenuButton<WishlistSort>(
-      tooltip: 'Sort Wishlist',
+      tooltip: l10n.sortWishlist,
       initialValue: sort,
       onSelected: ref.read(wishlistSortProvider.notifier).set,
       itemBuilder: (_) => [
@@ -168,8 +174,12 @@ class _SortButton extends ConsumerWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.swap_vert, size: 20, color: scheme.primary),
           const SizedBox(width: 8),
-          Text(sort.label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.primary)),
+          Flexible(
+            child: Text(sort.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.primary)),
+          ),
         ]),
       ),
     );

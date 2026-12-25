@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/catalog_coffee.dart';
 import '../../domain/countries.dart';
+import '../../l10n/l10n.dart';
 import '../common/catalog_tile.dart';
 import '../common/widgets.dart';
 
@@ -58,7 +59,7 @@ class _LabelSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
             child: Text(
-              found.length == 1 ? 'Is this it?' : 'Which one is it?',
+              found.length == 1 ? l10n.isThisIt : l10n.whichOne,
               style: theme.textTheme.titleLarge,
             ),
           ),
@@ -78,7 +79,7 @@ class _LabelSheet extends StatelessWidget {
               ),
               onPressed: () => Navigator.pop(context, labelSearchByName),
               icon: const Icon(Icons.search, size: 20),
-              label: const Text('Search by name'),
+              label: Text(l10n.searchByName),
             ),
           ),
         ],

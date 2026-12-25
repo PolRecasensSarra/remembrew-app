@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
+import '../../l10n/l10n.dart';
+
 /// The camera of the scanner. An interface so that tests have one without a
 /// phone.
 abstract interface class BagCamera {
@@ -64,7 +66,7 @@ class _DeviceCamera implements BagCamera {
     final turn = _turn;
     final cameras = await availableCameras();
     if (cameras.isEmpty) {
-      throw CameraException('noCamera', 'This device has no camera');
+      throw CameraException('noCamera', l10n.noCamera);
     }
     final description = cameras.firstWhere(
       (c) => c.lensDirection == CameraLensDirection.back,
@@ -184,7 +186,7 @@ class _DeviceCamera implements BagCamera {
   Future<String> takePhoto() async {
     final controller = _controller;
     if (controller == null) {
-      throw CameraException('stopped', 'The camera is not on');
+      throw CameraException('stopped', l10n.cameraOff);
     }
     return (await controller.takePicture()).path;
   }

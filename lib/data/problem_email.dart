@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../l10n/l10n.dart';
+
 /// Where problems with the app are written to.
 const supportEmail = 'remembrew.coffeedb@gmail.com';
 
@@ -30,7 +32,7 @@ Uri problemEmail(PackageInfo app, String? phone) {
   // Not `queryParameters`: it writes spaces as "+", which email apps show.
   return Uri.parse(
     'mailto:$supportEmail'
-    '?subject=${Uri.encodeComponent('Problem with Remembrew')}'
+    '?subject=${Uri.encodeComponent(l10n.problemSubject)}'
     '&body=${Uri.encodeComponent(body)}',
   );
 }

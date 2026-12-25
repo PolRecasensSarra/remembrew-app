@@ -9,6 +9,8 @@ import '../../core/theme.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
+import '../../domain/tasting_words.dart';
+import '../../l10n/l10n.dart';
 import '../common/catalog_photo.dart';
 import '../common/equipment_glyph.dart';
 import '../common/widgets.dart';
@@ -98,7 +100,7 @@ class OpenCoffeeCard extends StatelessWidget {
                           Icons.favorite,
                           size: 19,
                           color: AppTheme.favoriteColor(context),
-                          semanticLabel: 'Favourite',
+                          semanticLabel: l10n.favourite,
                         ),
                       ),
                     ),
@@ -150,7 +152,7 @@ class OpenCoffeeCard extends StatelessWidget {
                     if (notes.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        notes.take(3).join(' · '),
+                        noteLabels(notes).take(3).join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic),
@@ -164,7 +166,7 @@ class OpenCoffeeCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              item.favoriteRecipe!,
+                              item.favoriteRecipeTitle!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: t.labelMedium?.copyWith(color: scheme.primary),
@@ -180,7 +182,7 @@ class OpenCoffeeCard extends StatelessWidget {
                         child: c.scaScore != null
                             ? ScaBadge(score: c.scaScore!)
                             : Text(
-                                'Specialty',
+                                l10n.specialty,
                                 style: t.labelSmall?.copyWith(color: scheme.tertiary),
                               ),
                       ),
@@ -324,7 +326,7 @@ class _OpenPhoto extends StatelessWidget {
     Widget wide(File file) => WidePhoto(file, fallback: drawing);
     final Widget photo;
     if (path != null && File(path).existsSync()) {
-      photo = wide(File(path));
+      photo = WidePhoto(File(path), framed: true, fallback: drawing);
     } else {
       final published = CatalogPhoto.ofSnapshot(coffee.catalogSnapshot);
       photo = published == null
@@ -333,11 +335,7 @@ class _OpenPhoto extends StatelessWidget {
               path: published.front,
               builder: wide,
               // The small one is often here already.
-              fallback: CatalogPhotoImage(
-                path: published.thumb,
-                builder: wide,
-                fallback: drawing,
-              ),
+              fallback: CatalogPhotoImage(path: published.thumb, builder: wide, fallback: drawing),
             );
     }
     // Also while it flies to the page of the coffee.
@@ -348,11 +346,16 @@ class _OpenPhoto extends StatelessWidget {
   }
 }
 
-/// A square photo in the middle of a wide space, whose own edges go on to both
-/// sides so that it looks as wide as the space.
+/// A photo across a wide space. With a plain background, as in a shop, its
+/// square goes in the middle and the background goes on to both sides. Any other
+/// photo is framed whole: going on with its sides would look broken.
 class WidePhoto extends StatefulWidget {
-  const WidePhoto(this.file, {super.key, required this.fallback});
+  const WidePhoto(this.file, {super.key, this.framed = false, required this.fallback});
   final File file;
+
+  /// Whether to frame it without looking at its background, as with the photos
+  /// people take: a wall or a table is never as plain as the background of a shop.
+  final bool framed;
 
   /// Shown when the file cannot be read as a photo.
   final Widget fallback;
@@ -363,21 +366,18 @@ class WidePhoto extends StatefulWidget {
 
 class _WidePhotoState extends State<WidePhoto> {
   late final _listener = ImageStreamListener(
-    (info, _) {
-      if (!mounted) return info.dispose();
-      setState(() {
-        _info?.dispose();
-        _info = info;
-        _failed = false;
-      });
-    },
+    (info, _) => _show(info),
     onError: (_, _) {
       if (mounted) setState(() => _failed = true);
     },
   );
   ImageStream? _stream;
   ImageInfo? _info;
+  bool _plain = true;
   bool _failed = false;
+
+  /// Whether each photo in memory has plain sides, so as to look only once.
+  static final _plainOf = Expando<bool>();
 
   @override
   void didChangeDependencies() {
@@ -398,7 +398,27 @@ class _WidePhotoState extends State<WidePhoto> {
     ).resolve(createLocalImageConfiguration(context));
     if (stream.key == _stream?.key) return;
     _stream?.removeListener(_listener);
-    _stream = stream..addListener(_listener);
+    // Kept first: a photo already in memory comes while the listener is added.
+    _stream = stream;
+    stream.addListener(_listener);
+  }
+
+  Future<void> _show(ImageInfo info) async {
+    final completer = _stream?.completer;
+    var plain = completer == null ? null : _plainOf[completer];
+    if (plain == null && !widget.framed) {
+      plain = await _hasPlainSides(info.image);
+      if (completer != null) _plainOf[completer] = plain;
+      // Another photo may have come in the meantime.
+      if (!mounted || _stream?.completer != completer) return info.dispose();
+    }
+    if (!mounted) return info.dispose();
+    setState(() {
+      _info?.dispose();
+      _info = info;
+      _plain = plain ?? false;
+      _failed = false;
+    });
   }
 
   @override
@@ -413,6 +433,7 @@ class _WidePhotoState extends State<WidePhoto> {
     if (_failed) return widget.fallback;
     final image = _info?.image;
     if (image == null) return const SizedBox.expand();
+    if (widget.framed || !_plain) return _FramedPhoto(image);
     return ColorFiltered(
       colorFilter: const ColorFilter.mode(photoTone, BlendMode.modulate),
       child: Stack(
@@ -442,6 +463,70 @@ class _WidePhotoState extends State<WidePhoto> {
       ),
     );
   }
+}
+
+/// Whether both sides of the square in the middle of [image] are about the same
+/// one colour from top to bottom, and so can go on past it. Never when the photo
+/// is wide itself.
+Future<bool> _hasPlainSides(ui.Image image) async {
+  if (image.width > image.height * 1.2) return false;
+  // The shadows of the photos of shops reach 23, and those taken at home start at 48.
+  const most = 34;
+  const n = 40;
+  final square = min(image.width, image.height).toDouble();
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawImageRect(
+    image,
+    Rect.fromLTWH((image.width - square) / 2, (image.height - square) / 2, square, square),
+    Rect.fromLTWH(0, 0, n.toDouble(), n.toDouble()),
+    Paint()..filterQuality = FilterQuality.medium,
+  );
+  final picture = recorder.endRecording();
+  final small = picture.toImageSync(n, n);
+  picture.dispose();
+  final data = await small.toByteData();
+  small.dispose();
+  if (data == null) return true;
+  for (var channel = 0; channel < 3; channel++) {
+    // Not the very edge, which may be a border of the file.
+    final [left, right] = [
+      for (final x in const [1, n - 3])
+        [
+          for (var y = 0; y < n; y++)
+            (data.getUint8((y * n + x) * 4 + channel) +
+                    data.getUint8((y * n + x + 1) * 4 + channel)) /
+                2,
+        ]..sort(),
+    ];
+    // Without the ends, as a sticker may reach a side.
+    double spread(List<double> side) => side[n - 5] - side[4];
+    if (spread(left) > most || spread(right) > most) return false;
+    if ((left[n ~/ 2] - right[n ~/ 2]).abs() > most) return false;
+  }
+  return true;
+}
+
+/// The whole photo, of any shape, on a plain tone of the app.
+class _FramedPhoto extends StatelessWidget {
+  const _FramedPhoto(this.image);
+  final ui.Image image;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    padding: const EdgeInsets.all(10),
+    alignment: Alignment.center,
+    child: AspectRatio(
+      aspectRatio: image.width / image.height,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: ColorFiltered(
+          colorFilter: const ColorFilter.mode(photoTone, BlendMode.modulate),
+          child: RawImage(image: image, fit: BoxFit.cover),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A thin strip of each side of the photo's square, stretched to the edge of

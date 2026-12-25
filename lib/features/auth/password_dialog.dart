@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/auth/auth_service.dart';
+import '../../l10n/l10n.dart';
 
 typedef Passwords = ({String current, String next});
 
@@ -33,11 +34,11 @@ class _PasswordDialogState extends State<PasswordDialog> {
   void _done() {
     String? error;
     if (_current.text.isEmpty) {
-      error = 'Type your password.';
+      error = l10n.typePassword;
     } else if (widget.askNew && _next.text.length < minPasswordLength) {
       error = AuthProblem.weakPassword.message;
     } else if (widget.askNew && _next.text != _repeat.text) {
-      error = "The new passwords don't match.";
+      error = l10n.passwordsDontMatch;
     }
     if (error != null) {
       setState(() => _error = error);
@@ -61,10 +62,10 @@ class _PasswordDialogState extends State<PasswordDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _field(_current, widget.askNew ? 'Current password' : 'Password'),
+          _field(_current, widget.askNew ? l10n.currentPassword : l10n.password),
           if (widget.askNew) ...[
-            _field(_next, 'New password'),
-            _field(_repeat, 'Repeat new password'),
+            _field(_next, l10n.newPassword),
+            _field(_repeat, l10n.repeatPassword),
           ],
           if (_error != null)
             Padding(
@@ -74,8 +75,8 @@ class _PasswordDialogState extends State<PasswordDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: _done, child: const Text('Continue')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        FilledButton(onPressed: _done, child: Text(l10n.continueAction)),
       ],
     );
   }

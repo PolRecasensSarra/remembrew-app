@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/countries.dart';
+import '../../domain/duplicate_keys.dart' show normalizeText;
+import '../../domain/enum_labels.dart';
 import '../../domain/flavor_wheel.dart';
+import '../../domain/tasting_words.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// Editable list of flavour tags with a flavour-wheel picker.
@@ -11,15 +15,15 @@ class TagEditor extends StatelessWidget {
     super.key,
     required this.tags,
     required this.onChanged,
-    this.addLabel = 'Add notes',
-    this.title = 'Tasting notes',
+    this.addLabel,
+    this.title,
   });
   final List<String> tags;
   final ValueChanged<List<String>> onChanged;
-  final String addLabel;
+  final String? addLabel;
 
   /// Heading of the picker sheet, e.g. "Aromas" or "Flavours".
-  final String title;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +36,13 @@ class TagEditor extends StatelessWidget {
           FlavorTagChip(tag: t, onDeleted: () => onChanged([...tags]..remove(t))),
         ActionChip(
           avatar: const Icon(Icons.add, size: 18),
-          label: Text(addLabel),
+          label: Text(addLabel ?? l10n.addNotes),
           onPressed: () async {
-            final result = await pickTags(context, initial: tags, title: title);
+            final result = await pickTags(
+              context,
+              initial: tags,
+              title: title ?? l10n.tastingNotes,
+            );
             if (result != null) onChanged(result);
           },
         ),
@@ -70,23 +78,24 @@ class _TagPickerSheetState extends State<_TagPickerSheet> {
   late final List<String> selected = [...widget.initial];
   final _search = TextEditingController();
 
-  bool _has(String t) => selected.any((s) => s.toLowerCase() == t.toLowerCase());
+  bool _has(String t) => selected.any((s) => noteKey(s) == noteKey(t));
 
   void _toggle(String t) => setState(() {
         if (_has(t)) {
-          selected.removeWhere((s) => s.toLowerCase() == t.toLowerCase());
+          selected.removeWhere((s) => noteKey(s) == noteKey(t));
         } else {
-          selected.add(t);
+          selected.add(savedNote(t));
         }
       });
 
   @override
   Widget build(BuildContext context) {
-    final q = _search.text.trim().toLowerCase();
+    final q = normalizeText(_search.text);
+    bool found(String d) => q.isEmpty || normalizeText('$d ${noteLabel(d)}').contains(q);
     final custom = _search.text.trim();
     final exists = FlavorCategory.values
         .expand((c) => c.descriptors)
-        .any((d) => d.toLowerCase() == q);
+        .any((d) => noteKey(d) == noteKey(custom));
 
     return DraggableScrollableSheet(
       expand: false,
@@ -106,7 +115,7 @@ class _TagPickerSheetState extends State<_TagPickerSheet> {
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(context, selected),
-                  child: Text(selected.isEmpty ? 'Done' : 'Done (${selected.length})'),
+                  child: Text(selected.isEmpty ? l10n.done : l10n.doneCount(selected.length)),
                 ),
               ]),
             ),
@@ -116,9 +125,9 @@ class _TagPickerSheetState extends State<_TagPickerSheet> {
                 controller: _search,
                 autofocus: false,
                 textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: 'Search or type a custom note',
+                  hintText: l10n.searchNote,
                 ),
                 onChanged: (_) => setState(() {}),
                 // Keep the keyboard open after Enter, so the next note can be
@@ -134,7 +143,7 @@ class _TagPickerSheetState extends State<_TagPickerSheet> {
             if (custom.isNotEmpty && !exists && !_has(custom))
               ListTile(
                 leading: const Icon(Icons.add),
-                title: Text('Add "$custom"'),
+                title: Text(l10n.addQuoted(custom)),
                 onTap: () {
                   _toggle(custom);
                   _search.clear();
@@ -146,20 +155,20 @@ class _TagPickerSheetState extends State<_TagPickerSheet> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 children: [
                   if (selected.isNotEmpty) ...[
-                    const SectionLabel('Selected'),
+                    SectionLabel(l10n.selected),
                     Wrap(spacing: 6, runSpacing: 6, children: [
                       for (final t in selected)
                         FlavorTagChip(tag: t, onDeleted: () => _toggle(t)),
                     ]),
                   ],
                   for (final cat in FlavorCategory.values)
-                    if (cat.descriptors.any((d) => q.isEmpty || d.toLowerCase().contains(q))) ...[
+                    if (cat.descriptors.any(found)) ...[
                       SectionLabel(cat.label),
                       Wrap(spacing: 6, runSpacing: 6, children: [
                         for (final d in cat.descriptors)
-                          if (q.isEmpty || d.toLowerCase().contains(q))
+                          if (found(d))
                             FilterChip(
-                              label: Text(d),
+                              label: Text(noteLabel(d)),
                               selected: _has(d),
                               selectedColor: cat.color.withValues(alpha: 0.3),
                               onSelected: (_) => _toggle(d),
@@ -179,14 +188,16 @@ class _TagPickerSheetState extends State<_TagPickerSheet> {
 
 /// Searchable country picker dialog.
 Future<String?> pickCountry(BuildContext context) async {
-  final countries = [...coffeeCountries]..sort((a, b) => a.name.compareTo(b.name));
+  final countries = [...coffeeCountries]
+    ..sort((a, b) => normalizeText(a.name).compareTo(normalizeText(b.name)));
   final picked = await pickFromList(
     context,
-    hint: 'Search country',
+    hint: l10n.searchCountry,
     items: countries,
     label: (c) => c.name,
     leading: (c) => Text(c.flag, style: const TextStyle(fontSize: 24)),
-    subtitle: (c) => c.continent,
+    subtitle: (c) => c.continent.label,
+    search: (c) => c.names.join(' '),
   );
   return picked?.code;
 }
@@ -199,6 +210,7 @@ Future<T?> pickFromList<T>(
   required String Function(T) label,
   Widget Function(T)? leading,
   String Function(T)? subtitle,
+  String Function(T)? search,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -211,6 +223,7 @@ Future<T?> pickFromList<T>(
       label: label,
       leading: leading,
       subtitle: subtitle,
+      search: search ?? label,
     ),
   );
 }
@@ -222,12 +235,16 @@ class _ListPicker<T> extends StatefulWidget {
     required this.label,
     this.leading,
     this.subtitle,
+    required this.search,
   });
   final String hint;
   final List<T> items;
   final String Function(T) label;
   final Widget Function(T)? leading;
   final String Function(T)? subtitle;
+
+  /// What the search looks at.
+  final String Function(T) search;
 
   @override
   State<_ListPicker<T>> createState() => _ListPickerState<T>();
@@ -239,7 +256,7 @@ class _ListPickerState<T> extends State<_ListPicker<T>> {
   @override
   Widget build(BuildContext context) {
     final list = widget.items
-        .where((item) => widget.label(item).toLowerCase().contains(q.toLowerCase()))
+        .where((item) => normalizeText(widget.search(item)).contains(normalizeText(q)))
         .toList();
     return DraggableScrollableSheet(
       expand: false,
@@ -372,7 +389,7 @@ class PickerField extends StatelessWidget {
           ),
         ),
         child: Text(
-          hasValue ? value! : (placeholder ?? 'Choose'),
+          hasValue ? value! : (placeholder ?? l10n.choose),
           style: hasValue
               ? t.bodyLarge
               : t.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
@@ -523,7 +540,7 @@ class SelectField<T> extends StatelessWidget {
                   onTap: () => Navigator.pop(sheet, _Picked(v)),
                 ),
               ListTile(
-                title: const Text('Not set'),
+                title: Text(l10n.notSet),
                 trailing: selected == null
                     ? Icon(Icons.check, color: Theme.of(sheet).colorScheme.primary)
                     : null,
@@ -540,7 +557,7 @@ class SelectField<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PickerField(
         value: selected == null ? null : labelOf(selected as T),
-        placeholder: 'Not set',
+        placeholder: l10n.notSet,
         onTap: () => _open(context),
       );
 }
@@ -602,7 +619,7 @@ class MultiSelectField<T> extends StatelessWidget {
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () => Navigator.pop(sheet, picked),
-                      child: const Text('Done'),
+                      child: Text(l10n.done),
                     ),
                   ),
                 ),
@@ -620,7 +637,7 @@ class MultiSelectField<T> extends StatelessWidget {
         value: selected.isEmpty
             ? null
             : [for (final v in values) if (selected.contains(v)) labelOf(v)].join(', '),
-        placeholder: 'Not set',
+        placeholder: l10n.notSet,
         onTap: () => _open(context),
       );
 }
@@ -692,11 +709,10 @@ class DateChips extends StatelessWidget {
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
   static String labelFor(int days) => switch (days) {
-        0 => 'Today',
-        1 => 'Yesterday',
-        7 => '1 week ago',
-        14 => '2 weeks ago',
-        _ => '$days days ago',
+        0 => l10n.today,
+        1 => l10n.yesterday,
+        7 || 14 => l10n.weeksAgo(days ~/ 7),
+        _ => l10n.daysAgo(days),
       };
 
   @override
@@ -727,8 +743,8 @@ class DateChips extends StatelessWidget {
               size: 16,
               color: isOther ? Theme.of(context).colorScheme.onSecondaryContainer : null),
           label: Text(isOther
-              ? DateFormat(picked.year == today.year ? 'MMM d' : 'MMM d, y').format(picked)
-              : 'Pick date'),
+              ? (picked.year == today.year ? DateFormat.MMMd() : DateFormat.yMMMd()).format(picked)
+              : l10n.pickDate),
           selected: isOther,
           showCheckmark: false,
           visualDensity: VisualDensity.compact,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../data/sync/library_sync.dart';
+import '../../l10n/l10n.dart';
 
 /// "Sign out", after a confirmation. Nothing on the phone is removed. What is
 /// not in the cloud yet is sent first; if it cannot be, it asks again.
@@ -25,11 +26,11 @@ class _SignOutButtonState extends ConsumerState<SignOutButton> {
       await showDialog<bool>(
         context: context,
         builder: (d) => AlertDialog(
-          title: const Text('Sign out?'),
+          title: Text(l10n.signOutAsk),
           content: Text(text),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Sign out')),
+            TextButton(onPressed: () => Navigator.pop(d), child: Text(l10n.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(l10n.signOut)),
           ],
         ),
       ) ??
@@ -38,8 +39,7 @@ class _SignOutButtonState extends ConsumerState<SignOutButton> {
   Future<void> _signOut() async {
     final session = ref.read(sessionProvider);
     final sync = ref.read(librarySyncProvider);
-    if (!await _confirm('Your library stays on this phone. It is there again '
-        'when you sign back in with this account.')) {
+    if (!await _confirm(l10n.signOutInfo)) {
       return;
     }
     if (sync != null) {
@@ -50,8 +50,7 @@ class _SignOutButtonState extends ConsumerState<SignOutButton> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (unsent &&
-          !await _confirm("Some changes aren't saved to your account yet. They stay on "
-              'this phone and are saved when you sign back in here.')) {
+          !await _confirm(l10n.signOutUnsaved)) {
         return;
       }
     }
@@ -81,7 +80,7 @@ class _SignOutButtonState extends ConsumerState<SignOutButton> {
           ? const SizedBox.square(
               dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(Icons.logout),
-      label: const Text('Sign out'),
+      label: Text(l10n.signOut),
     );
   }
 }

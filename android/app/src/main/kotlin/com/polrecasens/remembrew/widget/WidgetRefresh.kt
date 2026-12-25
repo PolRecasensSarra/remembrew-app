@@ -52,7 +52,7 @@ object WidgetRefresh {
       )
 }
 
-/** Midnight, or the clock or the time zone changed. */
+/** Midnight, or the clock, the time zone or the language of the phone changed. */
 class WidgetRefreshReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) = WidgetRefresh.drawAll(context)
 }

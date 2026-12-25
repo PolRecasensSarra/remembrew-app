@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../domain/equipment.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../common/equipment_glyph.dart';
 
@@ -15,11 +16,11 @@ class EquipmentListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(equipmentListProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('My equipment')),
+      appBar: AppBar(title: Text(l10n.myEquipment)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showNewEquipmentSheet(context),
         icon: const Icon(Icons.add),
-        label: const Text('Add equipment'),
+        label: Text(l10n.addEquipment),
       ),
       body: list.when(
       skipLoadingOnReload: true,
@@ -28,14 +29,13 @@ class EquipmentListScreen extends ConsumerWidget {
         data: (items) => items.isEmpty
             ? EmptyState(
                 icon: Icons.coffee_maker_outlined,
-                title: 'No equipment yet',
+                title: l10n.noEquipment,
                 message:
-                    'Add the machines and brewers you use (super-automatic, espresso machine, V60, '
-                    'French press…). Each one has its own settings, so your recipes match your gear.',
+                    l10n.noEquipmentInfo,
                 action: FilledButton.icon(
                   onPressed: () => showNewEquipmentSheet(context),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add equipment'),
+                  label: Text(l10n.addEquipment),
                 ),
               )
             : ListView(
@@ -50,9 +50,9 @@ class EquipmentListScreen extends ConsumerWidget {
                           title: Text(e.name),
                           subtitle: Text([
                             e.type.label,
-                            plural(e.params.length, 'setting'),
-                            plural(e.drinks.length, 'drink'),
-                            if ((e.grinder ?? '').isNotEmpty) 'Grinder: ${e.grinder}',
+                            l10n.settingsCount(e.params.length),
+                            l10n.drinksCount(e.drinks.length),
+                            if ((e.grinder ?? '').isNotEmpty) l10n.grinderNamed(e.grinder!),
                           ].join(' · ')),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => context.push('/equipment/${e.id}'),
@@ -82,12 +82,12 @@ Future<int?> showNewEquipmentSheet(BuildContext context) async {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Text('What kind of equipment?',
+              child: Text(l10n.whatKindOfEquipment,
                   style: Theme.of(sheet).textTheme.titleLarge),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('It starts with typical settings. You can change everything.',
+              child: Text(l10n.startsTypical,
                   style: Theme.of(sheet).textTheme.bodySmall),
             ),
             for (final t in EquipmentType.values)
@@ -108,6 +108,6 @@ Future<int?> showNewEquipmentSheet(BuildContext context) async {
 
 String _templateSummary(EquipmentType t) {
   final tpl = templateFor(t);
-  if (tpl.params.isEmpty) return 'Start empty and add your own settings';
-  return tpl.params.map((p) => p.label).join(', ');
+  if (tpl.params.isEmpty) return l10n.startsEmpty;
+  return tpl.params.map((p) => p.title).join(', ');
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits, catalogVarieties;
 import '../../domain/duplicate_keys.dart' show normalizeText;
 import '../../domain/varieties.dart';
+import '../../l10n/l10n.dart';
 
 /// Known varieties to offer for what is being typed, best first: those that
 /// start with it, then those that contain it. Case and accents don't matter,
@@ -84,7 +85,7 @@ class _VarietyFieldState extends State<VarietyField> {
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   deleteIcon: const Icon(Icons.close, size: 18),
-                  deleteButtonTooltipMessage: 'Remove $v',
+                  deleteButtonTooltipMessage: l10n.removeThing(v),
                   onDeleted: () =>
                       widget.chosen.value = [for (final o in chosen) if (o != v) o],
                 ),
@@ -92,7 +93,7 @@ class _VarietyFieldState extends State<VarietyField> {
             const SizedBox(height: 8),
           ],
           if (full)
-            Text('At most ${CatalogLimits.varieties} varieties', style: t.bodySmall)
+            Text(l10n.maxVarieties(CatalogLimits.varieties), style: t.bodySmall)
           else
             // Tapping a suggestion counts as inside the field: it keeps the
             // focus, so what was typed is not turned into a chip first.
@@ -107,7 +108,7 @@ class _VarietyFieldState extends State<VarietyField> {
                   // Scrolls far enough to keep the suggestions above the keyboard.
                   scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 280),
                   decoration: InputDecoration(
-                      hintText: chosen.isEmpty ? 'Bourbon, Caturra' : 'Add a variety'),
+                      hintText: chosen.isEmpty ? 'Bourbon, Caturra' : l10n.addVariety),
                   onChanged: (text) {
                     if (_ends.hasMatch(text)) _commit(text);
                   },
@@ -137,7 +138,7 @@ class _VarietyFieldState extends State<VarietyField> {
     final exact = [...known, ...chosen].any((v) => normalizeText(v) == q);
     final rows = [
       for (final v in known) (v, v),
-      if (!exact) ('Add "$typed"', typed),
+      if (!exact) (l10n.addQuoted(typed), typed),
     ];
     if (rows.isEmpty) return const [];
     final scheme = Theme.of(context).colorScheme;

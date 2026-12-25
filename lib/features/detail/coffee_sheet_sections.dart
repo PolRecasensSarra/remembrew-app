@@ -11,6 +11,8 @@ import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
 import '../../domain/product_link.dart';
+import '../../domain/tasting_words.dart';
+import '../../l10n/l10n.dart';
 import '../common/catalog_photo.dart';
 import '../common/two_column_masonry.dart';
 import '../common/widgets.dart';
@@ -88,7 +90,7 @@ class CoffeeSheetHeader extends StatelessWidget {
       if (c.scaScore != null)
         ScaBadge(score: c.scaScore!, large: true)
       else if (c.isSpecialty)
-        const CoffeeTag('Specialty'),
+        CoffeeTag(l10n.specialty),
       // "Other" tells nothing about the coffee, here or below.
       for (final p in c.processes)
         if (p != ProcessMethod.other) CoffeeTag(p.label),
@@ -96,16 +98,16 @@ class CoffeeSheetHeader extends StatelessWidget {
         if (c.speciesLabel case final species?) CoffeeTag(species),
       if (c.isDecaf)
         CoffeeTag(switch (c.decafMethod) {
-          null || DecafMethod.other => 'Decaf',
-          final m => 'Decaf · ${m.label}',
+          null || DecafMethod.other => l10n.decaf,
+          final m => l10n.decafWith(m.label),
         }),
-      if (c.composition == Composition.blend) const CoffeeTag('Blend'),
+      if (c.composition == Composition.blend) CoffeeTag(l10n.blend),
       if (c.packages.isNotEmpty && c.packages.every((p) => p.form == CoffeeForm.ground))
-        const CoffeeTag('Ground'),
-      if (c.limitedEdition) const CoffeeTag('Limited edition'),
-      if (c.discontinued) const CoffeeTag('Discontinued', muted: true),
+        CoffeeTag(l10n.ground),
+      if (c.limitedEdition) CoffeeTag(l10n.limitedEdition),
+      if (c.discontinued) CoffeeTag(l10n.discontinued, muted: true),
       if (personal && c.wouldBuyAgain == true)
-        const CoffeeTag('Would buy again', highlight: true),
+        CoffeeTag(l10n.wouldBuyAgain, highlight: true),
     ];
   }
 
@@ -145,7 +147,7 @@ class CoffeeSheetHeader extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             const UnverifiedTag(),
-            Text('Waiting for review', style: t.bodySmall?.copyWith(color: scheme.outline)),
+            Text(l10n.waitingForReview, style: t.bodySmall?.copyWith(color: scheme.outline)),
           ],
         ),
       ],
@@ -154,7 +156,7 @@ class CoffeeSheetHeader extends StatelessWidget {
       if (c.roasterNotes.isNotEmpty) ...[
         const SizedBox(height: 16),
         Text(
-          c.roasterNotes.join(' · '),
+          noteLabels(c.roasterNotes).join(' · '),
           style: t.titleLarge?.copyWith(
             fontStyle: FontStyle.italic,
             fontWeight: FontWeight.w400,
@@ -189,7 +191,7 @@ class CoffeeSheetBody extends StatelessWidget {
     final c = coffee;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // Origin first: every roaster leads with where it comes from.
-      const SectionLabel('Origin & process'),
+      SectionLabel(l10n.originAndProcess),
       emptyOriginMessage == null
           ? SpecGrid(coffee: c)
           : SpecGrid(coffee: c, emptyMessage: emptyOriginMessage!),
@@ -197,7 +199,7 @@ class CoffeeSheetBody extends StatelessWidget {
       // recomendado"); only a few give a light-to-dark level, so the use
       // comes first and the roast level after it.
       if (c.bestFor.isNotEmpty) ...[
-        const SectionLabel('Recommended for'),
+        SectionLabel(l10n.recommendedFor),
         Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -208,13 +210,13 @@ class CoffeeSheetBody extends StatelessWidget {
         ),
       ],
       if (c.roastLevel != null) ...[
-        const SectionLabel('Roast'),
+        SectionLabel(l10n.roast),
         RoastBar(level: c.roastLevel, height: 10, showLabels: true),
       ],
       // The roaster's own text, only when there is one; cut short so it
       // never pushes the tasting far down.
       if ((c.description ?? '').trim().isNotEmpty) ...[
-        const SectionLabel('From the roaster'),
+        SectionLabel(l10n.fromTheRoaster),
         RoasterDescription(text: c.description!.trim()),
       ],
     ]);
@@ -257,7 +259,7 @@ class _RoasterDescriptionState extends State<RoasterDescription> {
             key: const ValueKey('roaster-description-more'),
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
             onPressed: () => setState(() => _expanded = !_expanded),
-            child: Text(_expanded ? 'Show less' : 'Show more'),
+            child: Text(_expanded ? l10n.showLess : l10n.showMore),
           ),
       ]);
     });
@@ -297,7 +299,7 @@ class CoffeeDetailsSection extends StatelessWidget {
     if (c.packages.isEmpty && link == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionLabel('Information'),
+      SectionLabel(l10n.information),
       Card(
         key: const ValueKey('details-card'),
         clipBehavior: Clip.antiAlias,
@@ -342,11 +344,11 @@ class _FormatsRow extends StatelessWidget {
 
       // What the row takes besides the value: padding, icon, label and gaps.
       final room = box.maxWidth -
-          (16 + 32 + 14 + widthOf('Formats', theme.textTheme.bodyLarge) + 16 + 16);
+          (16 + 32 + 14 + widthOf(l10n.formats, theme.textTheme.bodyLarge) + 16 + 16);
       if (widthOf(value, style) > room) return _below(context, groups, style);
       return _InfoRow(
         icon: Icons.scale_outlined,
-        label: 'Formats',
+        label: l10n.formats,
         value: Text(value, textAlign: TextAlign.end, style: style),
       );
     });
@@ -361,7 +363,7 @@ class _FormatsRow extends StatelessWidget {
         Row(children: [
           const _InfoIcon(Icons.scale_outlined),
           const SizedBox(width: 14),
-          Text('Formats',
+          Text(l10n.formats,
               style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface)),
         ]),
         // Under the label, past the icon.
@@ -451,11 +453,11 @@ class _WebsiteRow extends ConsumerWidget {
         } on Exception {
           // No browser: said below.
         }
-        if (!opened && context.mounted) showAppMessage(context, 'Could not open the page');
+        if (!opened && context.mounted) showAppMessage(context, l10n.couldNotOpenPage);
       },
       child: _InfoRow(
         icon: Icons.language,
-        label: 'Website',
+        label: l10n.website,
         value: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
           Flexible(
             child: Text(
@@ -511,10 +513,12 @@ class SpecGrid extends StatelessWidget {
   const SpecGrid({
     super.key,
     required this.coffee,
-    this.emptyMessage = 'No origin details yet. Tap edit to complete the sheet.',
+    this.emptyMessage,
   });
   final Coffee coffee;
-  final String emptyMessage;
+
+  /// Said when nothing is known, instead of asking to complete the sheet.
+  final String? emptyMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -529,7 +533,7 @@ class SpecGrid extends StatelessWidget {
     final specs = <(IconData, String, String?)>[
       if (!perComponent) (
         Icons.public,
-        'Origin',
+        l10n.origin,
         c.origins.every((o) => o.countryCode == null)
             ? null
             : c.origins
@@ -537,14 +541,14 @@ class SpecGrid extends StatelessWidget {
                 .map((o) => '${countryByCode(o.countryCode)?.flag ?? ''} ${countryName(o.countryCode)}')
                 .join(', ')
       ),
-      if (!perComponent) (Icons.place_outlined, 'Region', regions.isEmpty ? null : regions),
-      if (!perComponent) (Icons.landscape_outlined, 'Altitude', c.altitudeLabel),
-      if (!perComponent) (Icons.water_drop_outlined, 'Process', c.processLabel),
-      if (!perComponent) (RemembrewIcons.variety, 'Variety', c.varietiesLabel),
-      if (!perComponent) (Icons.agriculture_outlined, 'Producer', c.producerLabel),
+      if (!perComponent) (Icons.place_outlined, l10n.region, regions.isEmpty ? null : regions),
+      if (!perComponent) (Icons.landscape_outlined, l10n.altitude, c.altitudeLabel),
+      if (!perComponent) (Icons.water_drop_outlined, l10n.process, c.processLabel),
+      if (!perComponent) (RemembrewIcons.variety, l10n.variety, c.varietiesLabel),
+      if (!perComponent) (Icons.agriculture_outlined, l10n.producer, c.producerLabel),
       if (!perComponent)
-        (Icons.warehouse_outlined, 'Washing station', c.washingStationLabel),
-      if (!perComponent) (Icons.event_outlined, 'Harvest', c.harvestLabel),
+        (Icons.warehouse_outlined, l10n.washedAt, c.washingStationLabel),
+      if (!perComponent) (Icons.event_outlined, l10n.harvest, c.harvestLabel),
     ].where((s) => s.$3 != null && s.$3!.isNotEmpty).toList();
 
     if (perComponent) {
@@ -561,7 +565,7 @@ class SpecGrid extends StatelessWidget {
       ]);
     }
     if (specs.isEmpty) {
-      return Text(emptyMessage,
+      return Text(emptyMessage ?? l10n.emptyOrigin,
           style: Theme.of(context).textTheme.bodyMedium);
     }
     return _grid(context, specs);

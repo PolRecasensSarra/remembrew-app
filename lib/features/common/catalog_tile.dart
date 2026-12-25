@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/catalog_coffee.dart';
 import '../../domain/countries.dart';
+import '../../l10n/l10n.dart';
 import 'widgets.dart';
 
 /// A coffee of the catalog in a list: thumbnail, name with its check, and
@@ -65,7 +66,7 @@ class InLibraryTag extends StatelessWidget {
         Icon(Icons.check_circle, size: 15, color: scheme.primary),
         const SizedBox(width: 4),
         Text(
-          'In your library',
+          l10n.inYourLibrary,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: scheme.primary,
             fontWeight: FontWeight.w600,

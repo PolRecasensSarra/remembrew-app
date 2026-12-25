@@ -7,6 +7,7 @@ import '../../data/api/api_client.dart';
 import '../../data/catalog/catalog_schema.g.dart' show CatalogLimits;
 import '../../domain/account.dart';
 import '../../domain/report_reason.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// The discreet link at the end of a Coffee DB sheet that reports the coffee
@@ -25,7 +26,7 @@ class ReportProblemLink extends StatelessWidget {
       builder: (_) => _ReportSheet(coffeeId: coffeeId),
     );
     if (sent == true && context.mounted) {
-      showAppMessage(context, "Thanks. We'll take a look.");
+      showAppMessage(context, l10n.reportThanks);
     }
   }
 
@@ -38,7 +39,7 @@ class ReportProblemLink extends StatelessWidget {
           textStyle: Theme.of(context).textTheme.bodySmall,
         ),
         onPressed: () => _open(context),
-        child: const Text('Report a problem'),
+        child: Text(l10n.reportProblem),
       ),
     );
   }
@@ -111,13 +112,13 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
   String _messageFor(ApiException error) {
     final account = ref.read(accountProvider);
     return switch (error) {
-      ApiDuplicate() => 'You already reported this coffee.',
-      ApiNotFound() => 'This coffee is no longer in the catalog.',
+      ApiDuplicate() => l10n.reportDuplicate,
+      ApiNotFound() => l10n.reportGone,
       // The other 403 is a banned account.
       ApiForbidden()
           when account is SignedInAccount && !account.emailVerified =>
-        'Verify your email first (Settings › Account).',
-      _ => "Couldn't send it. Try again later.",
+        l10n.reportVerify,
+      _ => l10n.reportFailed,
     };
   }
 
@@ -135,7 +136,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Report a problem', style: theme.textTheme.titleLarge),
+          Text(l10n.reportProblem, style: theme.textTheme.titleLarge),
           const SizedBox(height: 14),
           Wrap(
             spacing: 8,
@@ -173,7 +174,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _reason == null || _sending ? null : _send,
-            child: const Text('Send'),
+            child: Text(l10n.send),
           ),
         ],
       ),

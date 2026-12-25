@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remembrew/domain/flavor_wheel.dart';
+import 'package:remembrew/domain/tasting_words.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/domain/stats.dart';
 import 'package:remembrew/domain/wrapped.dart';

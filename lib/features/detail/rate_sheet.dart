@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// Asks how [coffee] was, with the stars only. A tap on them saves with
@@ -53,7 +54,7 @@ class _RateSheetState extends State<_RateSheet> {
               CoffeeThumb(coffee: widget.coffee, size: 96, radius: 16),
               const SizedBox(height: 16),
               Text(
-                'How did you find it?',
+                l10n.howDidYouFindIt,
                 textAlign: TextAlign.center,
                 style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600),
               ),

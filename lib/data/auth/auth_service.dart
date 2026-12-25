@@ -1,22 +1,31 @@
 import '../../domain/account.dart';
+import '../../l10n/l10n.dart';
 
 /// Why a sign-in action failed, with what to tell the user.
 enum AuthProblem {
-  weakPassword('Use at least $minPasswordLength characters.'),
-  invalidEmail("That email address isn't valid."),
-  wrongCredentials('Wrong email or password.'),
-  emailInUse('An account with this email already exists. Sign in instead.'),
-  linkNeeded('This email already has an account. Sign in with your password '
-      'to link Google.'),
-  tooManyRequests('Too many attempts. Try again later.'),
-  offline('No connection. Try again later.'),
-  accountGone('This account is no longer available.'),
-  cancelled(''),
-  unknown('Something went wrong. Try again.');
+  weakPassword,
+  invalidEmail,
+  wrongCredentials,
+  emailInUse,
+  linkNeeded,
+  tooManyRequests,
+  offline,
+  accountGone,
+  cancelled,
+  unknown;
 
-  const AuthProblem(this.message);
-
-  final String message;
+  String get message => switch (this) {
+        weakPassword => l10n.authWeakPassword(minPasswordLength),
+        invalidEmail => l10n.authInvalidEmail,
+        wrongCredentials => l10n.authWrongCredentials,
+        emailInUse => l10n.authEmailInUse,
+        linkNeeded => l10n.authLinkNeeded,
+        tooManyRequests => l10n.authTooMany,
+        offline => l10n.authOffline,
+        accountGone => l10n.authGone,
+        cancelled => '',
+        unknown => l10n.authUnknown,
+      };
 
   /// The problem behind a Firebase Auth error [code].
   static AuthProblem fromCode(String code) => switch (code) {

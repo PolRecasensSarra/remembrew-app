@@ -39,6 +39,8 @@ import 'data/sync/background_sync_task.dart';
 import 'data/sync/library_sync_api.dart';
 import 'data/widgets/widget_updater.dart';
 import 'features/auth/session_gate.dart';
+import 'l10n/l10n.dart';
+import 'l10n/language_host.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,6 +59,7 @@ Future<void> main() async {
     databaseFactory = databaseFactoryFfi;
   }
   final prefs = await SharedPreferences.getInstance();
+  useLanguage(AppLanguage.read(prefs).resolved);
   await FreshnessNotifications.init();
 
   if (env.hasBackend) {
@@ -146,6 +149,7 @@ class RemembrewApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(settingsProvider.select((s) => s.themeMode));
+    final language = ref.watch(settingsProvider.select((s) => s.language));
     // Keeps the library up to date with the Coffee DB.
     ref.watch(libraryReconcilerProvider);
     // Keep freshness reminders in sync with the library and settings.
@@ -155,24 +159,34 @@ class RemembrewApp extends ConsumerWidget {
           enabled: s.freshnessNotifications);
     }
 
-    ref.listen(dataRevisionProvider, (_, _) {
+    void updateOutside() {
       reschedule();
       WidgetUpdater.update(ref.read(repositoryProvider), ref.read(catalogPhotosProvider));
-    });
+    }
+
+    ref.listen(dataRevisionProvider, (_, _) => updateOutside());
     ref.listen(settingsProvider.select((s) => s.freshnessNotifications),
         (_, _) => reschedule());
-    return MaterialApp.router(
-      title: 'Remembrew',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: themeMode,
-      // Lets horizontal lists (quick filters, chips) be dragged with a mouse
-      // or trackpad too, not only with a finger.
-      scrollBehavior: const MaterialScrollBehavior().copyWith(
-        dragDevices: PointerDeviceKind.values.toSet(),
-      ),
-      routerConfig: appRouter,
+    return LanguageHost(
+      language: language,
+      // The reminders already scheduled and the home screen widgets.
+      onChanged: updateOutside,
+      builder: (context, locale) => MaterialApp.router(
+          title: 'Remembrew',
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: themeMode,
+          // Lets horizontal lists (quick filters, chips) be dragged with a mouse
+          // or trackpad too, not only with a finger.
+          scrollBehavior: const MaterialScrollBehavior().copyWith(
+            dragDevices: PointerDeviceKind.values.toSet(),
+          ),
+          routerConfig: appRouter,
+        ),
     );
   }
 }

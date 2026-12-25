@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/l10n.dart';
 import '../catalog/catalog_photos.dart';
 import '../coffee_repository.dart';
 import 'widget_data.dart';
@@ -23,7 +25,7 @@ class WidgetUpdater {
     for (final name in _widgets) {
       await HomeWidget.updateWidget(qualifiedAndroidName: '$_package.$name');
     }
-  });
+  }, language: () async => AppLanguage.read(await SharedPreferences.getInstance()).code);
 
   static Future<void> update(CoffeeRepository repo, CatalogPhotos? photos) =>
       _guard(() => _writer.update(repo, photos));

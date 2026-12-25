@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../domain/coffee_filter.dart';
 import '../../domain/enums.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/coffee_bean_icon.dart';
 import '../common/filter_menu.dart';
 import '../common/widgets.dart';
@@ -99,7 +100,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            tooltip: 'Close search',
+            tooltip: l10n.closeSearch,
             icon: const Icon(Icons.arrow_back),
             onPressed: _closeSearch,
           ),
@@ -116,8 +117,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               _fillSearch(v);
               _rememberSearch();
             },
-            decoration: const InputDecoration(
-              hintText: 'Name, roaster, origin, notes…',
+            decoration: InputDecoration(
+              hintText: l10n.librarySearchHint,
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
@@ -127,7 +128,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           actions: [
             if (_search.text.isNotEmpty)
               IconButton(
-                tooltip: 'Clear search',
+                tooltip: l10n.clearSearch,
                 icon: const Icon(Icons.close),
                 onPressed: _clearSearch,
               ),
@@ -174,7 +175,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       } else if (picked.length < 2) {
         picked.add(id);
       } else {
-        showAppMessage(context, 'You can compare two coffees at a time', icon: Icons.info_outline);
+        showAppMessage(context, l10n.compareTwo, icon: Icons.info_outline);
       }
       _compare = picked;
     });
@@ -208,12 +209,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   : null,
               backgroundColor: compare.length == 2 ? null : scheme.surfaceContainerHighest,
               icon: const Icon(Icons.compare_arrows),
-              label: Text(compare.length == 2 ? 'Compare' : 'Pick ${2 - compare.length} more'),
+              label: Text(compare.length == 2 ? l10n.compare : l10n.pickMore(2 - compare.length)),
             )
           : FloatingActionButton.extended(
               onPressed: () => showAddCoffeeSheet(context),
               icon: const Icon(Icons.add),
-              label: const Text('Add coffee'),
+              label: Text(l10n.addCoffee),
             ),
       body: CustomScrollView(
         controller: _scroll,
@@ -224,12 +225,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             leading: compare == null
                 ? null
                 : IconButton(
-                    tooltip: 'Stop comparing',
+                    tooltip: l10n.stopComparing,
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() => _compare = null),
                   ),
             title: compare != null
-                ? Text('Compare · ${compare.length}/2 selected')
+                ? Text(l10n.compareSelected(compare.length))
                 // Only shrinks on a narrow screen with large text.
                 : const FittedBox(
                     fit: BoxFit.scaleDown,
@@ -240,7 +241,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 ? null
                 : [
                     IconButton(
-                      tooltip: 'Search',
+                      tooltip: l10n.search,
                       icon: const Icon(Icons.search),
                       onPressed: _openSearch,
                     ),
@@ -298,45 +299,44 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     child: (!narrowed && atHome && (ref.watch(statsProvider).value?.coffeeCount ?? 0) > 0)
                         ? EmptyState(
                             icon: Icons.kitchen_outlined,
-                            title: 'Nothing at home',
-                            message: 'No bag is open or waiting to be opened. Add a new one, '
-                                'or look through every coffee you have had.',
+                            title: l10n.nothingAtHome,
+                            message: l10n.nothingAtHomeInfo,
                             action: Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
                               FilledButton.icon(
                                 onPressed: () => showAddCoffeeSheet(context),
                                 icon: const Icon(Icons.add),
-                                label: const Text('Add coffee'),
+                                label: Text(l10n.addCoffee),
                               ),
                               OutlinedButton(
                                 onPressed: () =>
                                     notifier.update(
                                         ref.read(filterProvider).copyWith(shelf: ShelfView.library)),
-                                child: const Text('Open library'),
+                                child: Text(l10n.openLibrary),
                               ),
                             ]),
                           )
                         : narrowed
                         ? EmptyState(
                             icon: Icons.filter_alt_off_outlined,
-                            title: 'No coffees match',
-                            message: 'No coffee here has everything the filters ask for.',
+                            title: l10n.noCoffeesMatch,
+                            message: l10n.noCoffeeMatchesFilters,
                             // The one place outside the filter sheet that
                             // offers to clear: here it is the way out.
                             action: FilledButton.tonal(
                               onPressed: () => notifier
                                   .update(ref.read(filterProvider).clearFilters().copyWith(query: '')),
-                              child: const Text('Clear filters'),
+                              child: Text(l10n.clearFilters),
                             ),
                           )
                         : EmptyState(
                             icon: Icons.coffee_maker_outlined,
-                            title: 'Your coffee shelf is empty',
+                            title: l10n.shelfEmpty,
                             message:
-                                'Scan the barcode of your next bag or add it by name.',
+                                l10n.shelfEmptyInfo,
                             action: FilledButton.icon(
                               onPressed: () => showAddCoffeeSheet(context),
                               icon: const Icon(Icons.add),
-                              label: const Text('Add your first coffee'),
+                              label: Text(l10n.addFirstCoffee),
                             ),
                           ),
                   ),
@@ -399,8 +399,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 body = [
                   if (open.isNotEmpty)
                     // Comparing picks from the usual cards.
-                    section('Open', open, last: sealed.isEmpty, big: compare == null),
-                  if (sealed.isNotEmpty) section('Unopened', sealed, last: true),
+                    section(l10n.bagsOpen, open, last: sealed.isEmpty, big: compare == null),
+                  if (sealed.isNotEmpty) section(l10n.bagsUnopened, sealed, last: true),
                 ];
               } else {
                 body = [list([for (final i in items) card(i)], bottom: 96)];
@@ -413,7 +413,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     child: Row(
                       children: [
                         Text(
-                          atHome ? plural(bags, 'bag') : plural(items.length, 'coffee'),
+                          atHome ? l10n.bags(bags) : l10n.coffees(items.length),
                           style: Theme.of(context)
                               .textTheme
                               .labelLarge
@@ -449,7 +449,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               SliverFillRemaining(
                 child: EmptyState(
                     icon: Icons.error_outline,
-                    title: 'Something went wrong',
+                    title: l10n.somethingWentWrong,
                     message: '$e'),
               ),
             ],
@@ -493,14 +493,14 @@ class _SearchResultsState extends ConsumerState<_SearchResults> {
     final items = _shown;
     if (results.hasError && !results.hasValue) {
       return EmptyState(
-          icon: Icons.error_outline, title: 'Something went wrong', message: '${results.error}');
+          icon: Icons.error_outline, title: l10n.somethingWentWrong, message: '${results.error}');
     }
     if (items == null) return const SizedBox.shrink();
     if (items.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.search_off,
-        title: 'No coffees match',
-        message: 'Try other words.',
+        title: l10n.noCoffeesMatch,
+        message: l10n.tryOtherWords,
       );
     }
     final scheme = Theme.of(context).colorScheme;
@@ -511,7 +511,7 @@ class _SearchResultsState extends ConsumerState<_SearchResults> {
       separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 6 : 10),
       itemBuilder: (_, i) {
         if (i == 0) {
-          return Text(plural(items.length, 'coffee'),
+          return Text(l10n.coffees(items.length),
               style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.outline));
         }
         final item = items[i - 1];
@@ -539,7 +539,7 @@ class _FiltersButton extends StatelessWidget {
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: IconButton(
-          tooltip: 'Filters',
+          tooltip: l10n.filters,
           padding: EdgeInsets.zero,
           icon: Icon(Icons.tune, color: on ? scheme.onPrimary : null),
           onPressed: onPressed,
@@ -638,7 +638,7 @@ class _SortSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Sort by', style: t.titleLarge),
+            Text(l10n.sortBy, style: t.titleLarge),
             const SizedBox(height: 8),
             RadioGroup<SortOption>(
               groupValue: filter.sort,
@@ -657,7 +657,7 @@ class _SortSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text('Order', style: t.titleSmall),
+            Text(l10n.sortOrder, style: t.titleSmall),
             const SizedBox(height: 8),
             SegmentedButton<bool>(
               segments: [
@@ -679,7 +679,7 @@ class _SortSheet extends ConsumerWidget {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Done'),
+              child: Text(l10n.done),
             ),
           ],
         ),
@@ -700,8 +700,8 @@ void showAddCoffeeSheet(BuildContext context) {
         children: [
           ListTile(
             leading: const Icon(Icons.qr_code_scanner),
-            title: const Text('Scan barcode or bag'),
-            subtitle: const Text('Look it up in the catalog'),
+            title: Text(l10n.scanBarcodeOrBag),
+            subtitle: Text(l10n.scanInfo),
             onTap: () {
               Navigator.pop(sheet);
               context.push('/scan');
@@ -709,8 +709,8 @@ void showAddCoffeeSheet(BuildContext context) {
           ),
           ListTile(
             leading: const Icon(Icons.travel_explore),
-            title: const Text('Search by name'),
-            subtitle: const Text('Your library and the catalog'),
+            title: Text(l10n.searchByName),
+            subtitle: Text(l10n.searchByNameInfo),
             onTap: () {
               Navigator.pop(sheet);
               context.push('/lookup');
@@ -718,8 +718,8 @@ void showAddCoffeeSheet(BuildContext context) {
           ),
           ListTile(
             leading: const Icon(Icons.edit_note),
-            title: const Text('Enter manually'),
-            subtitle: const Text('Fill in the coffee sheet yourself'),
+            title: Text(l10n.enterManually),
+            subtitle: Text(l10n.enterManuallyInfo),
             onTap: () {
               Navigator.pop(sheet);
               context.push('/add');

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../detail/coffee_sheet_sections.dart';
 import '../detail/purchase_sheet.dart';
@@ -25,7 +26,7 @@ class WishlistCoffeeScreen extends ConsumerWidget {
       data: (c) => c == null
           ? Scaffold(
               appBar: AppBar(),
-              body: const EmptyState(icon: Icons.coffee, title: 'Coffee not found'))
+              body: EmptyState(icon: Icons.coffee, title: l10n.coffeeNotFound))
           : _WishlistSheet(coffee: c),
     );
   }
@@ -41,9 +42,9 @@ class _WishlistSheet extends ConsumerWidget {
     final addedAt = await repo.wishlistAddedAt(id);
     await repo.removeFromWishlist(id);
     if (!context.mounted) return;
-    showAppMessage(context, 'Removed from Wishlist',
+    showAppMessage(context, l10n.removedFromWishlist,
         icon: Icons.bookmark_remove_outlined,
-        actionLabel: 'Undo',
+        actionLabel: l10n.undo,
         onAction: () => repo.addToWishlist(id, addedAt: addedAt));
     if (context.canPop()) context.pop();
   }
@@ -67,7 +68,7 @@ class _WishlistSheet extends ConsumerWidget {
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: () => _bought(context),
           icon: const Icon(Icons.shopping_bag_outlined),
-          label: const Text('I bought it'),
+          label: Text(l10n.iBoughtIt),
         ),
       ),
       body: CustomScrollView(
@@ -82,7 +83,7 @@ class _WishlistSheet extends ConsumerWidget {
               actions: [
                 if (onList)
                   IconButton(
-                    tooltip: 'Remove from Wishlist',
+                    tooltip: l10n.removeFromWishlist,
                     icon: const Icon(Icons.bookmark),
                     onPressed: () => _remove(context, ref),
                   ),
@@ -95,7 +96,7 @@ class _WishlistSheet extends ConsumerWidget {
             sliver: SliverList.list(
               children: [
                 CoffeeSheetHeader(coffee: c),
-                CoffeeSheetBody(coffee: c, emptyOriginMessage: 'No origin details.'),
+                CoffeeSheetBody(coffee: c, emptyOriginMessage: l10n.noOriginDetails),
                 CoffeeDetailsSection(coffee: c),
               ],
             ),

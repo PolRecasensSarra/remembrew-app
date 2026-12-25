@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// Says that [coffee] is now in the library and asks whether to log a bag of
@@ -25,13 +26,13 @@ Future<bool> showAddedSheet(BuildContext context, Coffee coffee) async =>
                 CoffeeThumb(coffee: coffee, size: 96, radius: 20),
                 const SizedBox(height: 16),
                 Text(
-                  'Added to your library',
+                  l10n.addedToLibrary,
                   textAlign: TextAlign.center,
                   style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Do you want to log a bag too?',
+                  l10n.logABagToo,
                   textAlign: TextAlign.center,
                   style: t.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
                 ),
@@ -39,13 +40,13 @@ Future<bool> showAddedSheet(BuildContext context, Coffee coffee) async =>
                 FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Log a bag'),
+                  child: Text(l10n.logABag),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
                   style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Not now'),
+                  child: Text(l10n.notNow),
                 ),
               ],
             ),
