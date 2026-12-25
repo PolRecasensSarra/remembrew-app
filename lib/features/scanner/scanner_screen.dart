@@ -13,6 +13,7 @@ import '../../data/catalog/upload_queue.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/label_match.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import 'bag_camera.dart';
 import 'barcode_dialog.dart';
@@ -249,22 +250,22 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
     final code = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Enter barcode'),
+        title: Text(l10n.enterBarcode),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(hintText: 'EAN / UPC digits'),
+          decoration: InputDecoration(hintText: l10n.barcodeDigits),
           onSubmitted: (v) => Navigator.pop(d, v),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(d),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(d, ctrl.text),
-            child: const Text('Look up'),
+            child: Text(l10n.lookUp),
           ),
         ],
       ),
@@ -480,13 +481,13 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
                   children: [
                     _Round(
                       icon: Icons.close,
-                      tooltip: 'Close',
+                      tooltip: l10n.close,
                       onPressed: _close,
                     ),
                     if (looking)
                       _Round(
                         icon: Icons.flash_on,
-                        tooltip: 'Torch',
+                        tooltip: l10n.torch,
                         onPressed: () {
                           if (_opening) return;
                           setState(() => _torch = !_torch);
@@ -528,7 +529,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
                             children: [
                               if (missing)
                                 Text(
-                                  'Barcode not found',
+                                  l10n.barcodeNotFound,
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
@@ -536,8 +537,8 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
                                 ),
                               Text(
                                 missing
-                                    ? 'Take a photo of the label'
-                                    : 'Barcode or label',
+                                    ? l10n.photoOfLabel
+                                    : l10n.barcodeOrLabel,
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: Colors.white,
@@ -559,19 +560,19 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
                     children: [
                       _Round(
                         icon: Icons.photo_library_outlined,
-                        tooltip: 'Choose photo',
+                        tooltip: l10n.choosePhoto,
                         onPressed: _choosePhoto,
                       ),
                       _Shutter(onPressed: _takePhoto),
                       missing
                           ? _Round(
                               icon: Icons.search,
-                              tooltip: 'Search by name',
+                              tooltip: l10n.searchByName,
                               onPressed: _searchByName,
                             )
                           : _Round(
                               icon: Icons.keyboard,
-                              tooltip: 'Type barcode',
+                              tooltip: l10n.typeBarcode,
                               onPressed: _typeBarcode,
                             ),
                     ],
@@ -604,11 +605,11 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
         children: [
           EmptyState(
             icon: Icons.no_photography_outlined,
-            title: 'Camera unavailable',
-            message: 'Allow camera access or type the barcode instead.',
+            title: l10n.cameraUnavailable,
+            message: l10n.cameraUnavailableInfo,
             action: FilledButton(
               onPressed: _typeBarcode,
-              child: const Text('Type barcode'),
+              child: Text(l10n.typeBarcode),
             ),
           ),
           SafeArea(
@@ -617,7 +618,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen>
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
                 child: IconButton(
-                  tooltip: 'Close',
+                  tooltip: l10n.close,
                   icon: const Icon(Icons.close),
                   onPressed: () => context.pop(),
                 ),
@@ -664,10 +665,10 @@ class _Shutter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: 'Take photo',
+    message: l10n.takePhotoButton,
     child: Semantics(
       button: true,
-      label: 'Take photo',
+      label: l10n.takePhotoButton,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/db/catalog_database.dart';
 import '../../domain/catalog_coffee.dart';
+import '../../l10n/l10n.dart';
 import 'catalog_tile.dart';
 
 /// What a search of the Coffee DB found, as tiles: the verified ones, with a
@@ -49,7 +50,7 @@ class _CatalogResultsState extends State<CatalogResults> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: FilterChip(
-                  label: Text('Include unverified · ${found.unverifiedCount}'),
+                  label: Text(l10n.includeUnverified(found.unverifiedCount)),
                   selected: _unverified,
                   onSelected: (on) => setState(() => _unverified = on),
                 ),

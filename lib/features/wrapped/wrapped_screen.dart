@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/providers.dart';
 import '../../domain/wrapped.dart';
+import '../../l10n/l10n.dart';
 import '../common/keep_screen_on.dart';
 import '../common/widgets.dart';
 import 'wrapped_globe.dart';
@@ -94,7 +95,7 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
     } catch (e) {
       debugPrint('Wrapped not shared: $e');
       if (mounted) {
-        showAppMessage(context, "Couldn't share the image", icon: Icons.error_outline);
+        showAppMessage(context, l10n.wrappedShareFailed, icon: Icons.error_outline);
       }
     } finally {
       _sharing = false;

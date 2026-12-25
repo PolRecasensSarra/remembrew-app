@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../../domain/flavor_wheel.dart';
 import '../../domain/models.dart';
+import '../../domain/tasting_words.dart';
 import '../../domain/wrapped.dart';
-import '../common/widgets.dart' show plural;
+import '../../l10n/l10n.dart';
 import 'wrapped_branch.dart';
 import 'wrapped_globe.dart';
 import 'wrapped_label.dart';
@@ -98,6 +99,26 @@ class SlideView {
   void dispose() => onDispose?.call();
 }
 
+/// For the screen reader.
+String _oneLine(String text) => text.replaceAll('\n', ' ');
+
+/// The month (from 0) that starts a sentence, with its article where the
+/// language needs one.
+String _month(int month) => switch (l10n.localeName) {
+  'ca' => const [
+    'El gener', 'El febrer', 'El març', "L'abril", 'El maig', 'El juny', //
+    'El juliol', "L'agost", 'El setembre', "L'octubre", 'El novembre', 'El desembre',
+  ],
+  'es' => const [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', //
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+  ],
+  _ => const [
+    'January', 'February', 'March', 'April', 'May', 'June', //
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ],
+}[month];
+
 /// Makes the screens of [data].
 class SlideBuilder {
   const SlideBuilder({
@@ -166,7 +187,7 @@ class SlideBuilder {
       background: wrappedBag,
       ink: wrappedBagInk,
       seconds: 5,
-      spoken: 'Your $year in coffee',
+      spoken: l10n.wrappedYourYear(year),
       still: true,
       draw: (c, _) {
         paintBag(c, _w, _h);
@@ -184,7 +205,7 @@ class SlideBuilder {
             ],
           ),
         ),
-        _atBottom(56, _rise(.5, _mid('Your year\nin coffee', wrappedBagInk, size: 36))),
+        _atBottom(56, _rise(.5, _mid(l10n.wrappedYourYearLines, wrappedBagInk, size: 36))),
       ],
     );
   }
@@ -199,7 +220,7 @@ class SlideBuilder {
       background: background,
       ink: wrappedCream,
       seconds: 6.5,
-      spoken: '$count different coffees, from ${plural(data.bagCount, 'bag')}',
+      spoken: l10n.wrappedDifferentSpoken(data.bagCount, count),
       content: [
         Positioned(
           left: -70,
@@ -284,7 +305,7 @@ class SlideBuilder {
           252,
           _rise(
             1.9,
-            _mid('different coffees,\nfrom ${plural(data.bagCount, 'bag')}', wrappedCream),
+            _mid(l10n.wrappedDifferent(data.bagCount), wrappedCream),
           ),
         ),
       ],
@@ -302,16 +323,16 @@ class SlideBuilder {
       background: const Color(0xFF0C8AA3),
       ink: ink,
       seconds: 7.5,
-      spoken: "You bought $weight of coffee. That's about $count beans.",
+      spoken: '${l10n.wrappedYouBought} $weight ${_oneLine(l10n.wrappedBeans(count))}',
       beans: pile,
       onDispose: pile.dispose,
       draw: pile.paint,
       content: [
-        _at(78, _rise(.1, _mid('You bought', ink))),
+        _at(78, _rise(.1, _mid(l10n.wrappedYouBought, ink))),
         _at(116, FittedText(fitted, clock: clock, color: ink, delay: .2)),
         _at(
           136 + fitted.height,
-          _rise(1.4, _mid("of coffee. That's about\n$count beans.", ink, size: 27)),
+          _rise(1.4, _mid(l10n.wrappedBeans(count), ink, size: 27)),
         ),
       ],
     );
@@ -323,18 +344,18 @@ class SlideBuilder {
     final globe = WrappedGlobe(world: world!, data: data, width: _w, height: _h);
     final countries = data.countries, n = countries.length;
     final favourite = countries[0].$2 > countries[1].$2
-        ? '${wrappedCountry(countries[0].$1)} the most'
+        ? l10n.wrappedTheMost(wrappedCountry(countries[0].$1))
         : null;
     return SlideView(
       background: const Color(0xFF0F4A36),
       ink: wrappedCream,
       seconds: 8,
-      spoken: ['$n countries in your cup', ?favourite].join('. '),
+      spoken: ['$n ${l10n.wrappedCountries}', ?favourite].join('. '),
       onDispose: globe.dispose,
       draw: globe.paint,
       content: [
         _at(78, left: 18, _slamAcross(.1, 18, Line('$n', bigText(112, wrappedCream)))),
-        _at(178, _rise(.35, _mid('countries in your cup', wrappedCream))),
+        _at(178, _rise(.35, _mid(l10n.wrappedCountries, wrappedCream))),
         if (favourite != null) _at(216, _rise(3.1, _mid(favourite, const Color(0xFFFF8A54)))),
       ],
     );
@@ -364,7 +385,7 @@ class SlideBuilder {
       background: const Color(0xFFFF9EC0),
       ink: ink,
       seconds: 8,
-      spoken: 'Your highest coffee grew at ${thousands(highest.meters)} m: '
+      spoken: '${_oneLine(l10n.wrappedHighest)} ${thousands(highest.meters)} m: '
           '${[highest.coffee.name, ?country].join(', ')}',
       draw: (c, t) {
         paintMountain(c, t, _w, _h);
@@ -374,7 +395,7 @@ class SlideBuilder {
         }
       },
       content: [
-        _at(78, _rise(.1, _mid('Your highest coffee\ngrew at', ink))),
+        _at(78, _rise(.1, _mid(l10n.wrappedHighest, ink))),
         _at(
           146,
           Counter(
@@ -479,16 +500,16 @@ class SlideBuilder {
     final branch = YearBranch(data: data, width: _w, height: _h, top: frame.low ? 252 : 274);
     final busiest = data.busiest;
     final title = busiest == null
-        ? 'Your harvest\nof the year'
-        : '${monthNames[busiest.month]} was your\nripest month: ${plural(busiest.bags, 'bag')}';
+        ? l10n.wrappedHarvest
+        : l10n.wrappedRipest(busiest.bags, _month(busiest.month));
     final lasts = data.bagDays == null
         ? null
-        : 'A bag lasts you about ${plural(data.bagDays!, 'day')}.';
+        : l10n.wrappedLasts(data.bagDays!);
     return SlideView(
       background: const Color(0xFFBDE3F4),
       ink: ink,
       seconds: 8,
-      spoken: [title.replaceAll('\n', ' '), ?lasts].join('. '),
+      spoken: [_oneLine(title), ?lasts].join('. '),
       onDispose: branch.dispose,
       draw: branch.paint,
       content: [
@@ -508,18 +529,18 @@ class SlideBuilder {
     for (final f in families) {
       final height = least + free * f.share;
       final (color, ink) = tasteColors(f);
-      rows.add((y: y, height: height, color: color, ink: ink, words: f.words));
+      rows.add((y: y, height: height, color: color, ink: ink, words: [for (final w in f.words) noteLabel(w)]));
       y += height;
     }
     return SlideView(
       background: wrappedCream,
       ink: wrappedDark,
       seconds: 7.5,
-      spoken: 'Your year tasted of ${[for (final r in rows) r.words.first].join(', ')}',
+      spoken: '${l10n.wrappedTasted} ${[for (final r in rows) r.words.first].join(', ')}',
       draw: (c, t) =>
           paintWaves(c, t, _w, _h, [for (final r in rows) (y: r.y, color: r.color)]),
       content: [
-        _at(78, _rise(.1, _mid('Your year tasted of', wrappedDark))),
+        _at(78, _rise(.1, _mid(l10n.wrappedTasted, wrappedDark))),
         for (final (i, r) in rows.indexed)
           ...() {
             final fitted = fitLines(
@@ -588,16 +609,16 @@ class SlideBuilder {
     }
 
     final row = mona(17, 750, height: 2, color: ink);
-    final bags = '${plural(first.bags, 'bag')} from them';
+    final bags = l10n.wrappedBagsFromThem(first.bags);
     return SlideView(
       background: background,
       ink: ink,
       seconds: 7.5,
-      spoken: 'You kept going back to ${first.name}. $bags',
+      spoken: '${l10n.wrappedGoingBack} ${first.name}. $bags',
       content: [
         for (var i = 1; i < fan.length; i++) photo(i),
         photo(0),
-        _at(78, _rise(.1, _mid('You kept going back to', ink))),
+        _at(78, _rise(.1, _mid(l10n.wrappedGoingBack, ink))),
         _at(122, FittedText(fitted, clock: clock, color: ink, delay: .35)),
         _at(130 + fitted.height, _rise(.7, Line(bags, smallText(ink, size: 21)))),
         _atBottom(
@@ -636,7 +657,7 @@ class SlideBuilder {
       background: const Color(0xFFFF9EC0),
       ink: ink,
       seconds: 8 + start,
-      spoken: 'Your coffee of the year: ${best.name}',
+      spoken: '${l10n.wrappedCoffeeOfYear}: ${best.name}',
       // The petals open behind the photo.
       draw: (c, t) =>
           paintPetals(c, t, Offset(_w / 2, photoTop + height / 2), ease((t - start) / 1.1)),
@@ -678,7 +699,7 @@ class SlideBuilder {
                       mona(33, 900, spacing: -.04, height: .9, color: wrappedCream),
                     ),
                     const SizedBox(height: 2),
-                    Line('bags', mona(16, 750, spacing: -.02, height: .9, color: wrappedCream)),
+                    Line(l10n.wrappedSealBags, mona(16, 750, spacing: -.02, height: .9, color: wrappedCream)),
                   ],
                 ),
               ),
@@ -686,7 +707,7 @@ class SlideBuilder {
           ),
         _at(
           photoTop + height + 22,
-          _rise(start + .6, Line('Your coffee of the year', smallText(ink, size: 19))),
+          _rise(start + .6, Line(l10n.wrappedCoffeeOfYear, smallText(ink, size: 19))),
         ),
         _at(
           photoTop + height + 48,

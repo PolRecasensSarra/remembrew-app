@@ -2,6 +2,8 @@
 /// (persisted in the database) and a human readable [label].
 library;
 
+import '../l10n/l10n.dart';
+
 export '../data/catalog/catalog_schema.g.dart'
     show
         CoffeeForm,
@@ -12,6 +14,7 @@ export '../data/catalog/catalog_schema.g.dart'
         BrewTarget,
         Certification,
         DecafMethod;
+export 'enum_labels.dart';
 
 T enumByName<T extends Enum>(List<T> values, String? name, T fallback) {
   if (name == null) return fallback;
@@ -35,20 +38,34 @@ enum LegacyDrink {
 }
 
 enum SortOption {
-  recent('Date added', 'Newest first', 'Oldest first'),
-  rating('My rating', 'Highest first', 'Lowest first'),
-  scaScore('SCA score', 'Highest first', 'Lowest first'),
-  name('Name', 'A → Z', 'Z → A'),
-  lastPurchase('Last purchase', 'Most recent first', 'Oldest first');
+  recent,
+  rating,
+  scaScore,
+  name,
+  lastPurchase;
 
-  const SortOption(this.label, this.naturalOrder, this.reversedOrder);
-  final String label;
+  String get label => switch (this) {
+    recent => l10n.sortDateAdded,
+    rating => l10n.myRating,
+    scaScore => l10n.scaScore,
+    name => l10n.name,
+    lastPurchase => l10n.sortLastPurchase,
+  };
 
   /// Default direction (e.g. newest first, highest score first, A → Z).
-  final String naturalOrder;
+  String get naturalOrder => switch (this) {
+    recent => l10n.orderNewest,
+    rating || scaScore => l10n.orderHighest,
+    name => 'A → Z',
+    lastPurchase => l10n.orderMostRecent,
+  };
 
   /// The opposite direction.
-  final String reversedOrder;
+  String get reversedOrder => switch (this) {
+    recent || lastPurchase => l10n.orderOldest,
+    rating || scaScore => l10n.orderLowest,
+    name => 'Z → A',
+  };
 
   String directionLabel(bool reversed) => reversed ? reversedOrder : naturalOrder;
 
@@ -59,23 +76,23 @@ enum SortOption {
 /// Order of the Wishlist: a shopping list, so only what helps to find a
 /// coffee in it.
 enum WishlistSort {
-  added('Date added'),
-  roaster('Roaster'),
-  name('Name');
+  added,
+  roaster,
+  name;
 
-  const WishlistSort(this.label);
-  final String label;
+  String get label => switch (this) {
+    added => l10n.sortDateAdded,
+    roaster => l10n.roaster,
+    name => l10n.name,
+  };
 }
 
 /// Where a coffee of the library stands in the shared catalog. Only the app
 /// uses it; the name is what the database stores.
 enum CatalogStatus {
   /// Only in this library (not sent, or sent and rejected).
-  personal('Personal'),
-  waitingUpload('Waiting to upload'),
-  unverified('Unverified'),
-  verified('Verified');
-
-  const CatalogStatus(this.label);
-  final String label;
+  personal,
+  waitingUpload,
+  unverified,
+  verified;
 }

@@ -11,6 +11,7 @@ import '../data/library_files.dart';
 import '../data/photo_storage.dart';
 import '../data/widgets/widget_updater.dart';
 import '../domain/account.dart';
+import '../l10n/l10n.dart';
 
 sealed class SessionState {
   const SessionState();
@@ -153,7 +154,7 @@ class SessionController extends ChangeNotifier {
     await accountApi.deleteMe();
     // Remembered first, so a cut here still removes the files next time.
     await prefs.setString(LibraryFiles.pendingDeleteKey, current.account.uid);
-    _notice = 'Account deleted.';
+    _notice = l10n.accountDeleted;
     await auth.signOut();
   }
 

@@ -8,9 +8,10 @@ import '../../core/theme.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
-import '../../domain/flavor_wheel.dart';
+import '../../domain/tasting_words.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import 'catalog_photo.dart';
 
 /// Bag photo: the user's own, else the Coffee DB's, else a roast-coloured
@@ -116,7 +117,7 @@ class VerifiedIcon extends StatelessWidget {
     Icons.verified,
     size: size,
     color: Theme.of(context).colorScheme.primary,
-    semanticLabel: 'Verified',
+    semanticLabel: l10n.verified,
   );
 }
 
@@ -134,7 +135,7 @@ class UnverifiedTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        'Unverified',
+        l10n.unverified,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
       ),
     );
@@ -216,7 +217,7 @@ class _OfflineBannerState extends State<OfflineBanner> with SingleTickerProvider
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      _back ? 'Back online' : 'No connection',
+                      _back ? l10n.backOnline : l10n.noConnection,
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color),
                     ),
                   ),
@@ -281,12 +282,12 @@ class RoastBar extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('LIGHT',
+              Text(l10n.barLight,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontWeight: level == RoastLevel.light ? FontWeight.bold : null)),
               Text(
                   (level == null
-                          ? 'NOT SET'
+                          ? l10n.barNotSet
                           : (level == RoastLevel.light || level == RoastLevel.dark)
                               ? ''
                               : level!.label)
@@ -295,7 +296,7 @@ class RoastBar extends StatelessWidget {
                       .textTheme
                       .labelSmall
                       ?.copyWith(fontWeight: FontWeight.bold)),
-              Text('DARK',
+              Text(l10n.barDark,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontWeight: level == RoastLevel.dark ? FontWeight.bold : null)),
             ],
@@ -306,9 +307,6 @@ class RoastBar extends StatelessWidget {
   }
 }
 
-/// Said of a Wishlist coffee that was deleted from the Coffee DB.
-const goneFromCatalog = 'No longer in the catalog';
-
 class ScaBadge extends StatelessWidget {
   const ScaBadge({super.key, required this.score, this.large = false});
   final double score;
@@ -317,11 +315,6 @@ class ScaBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // 86 → "86", 86.5 → "86.5", 86.25 → "86.25"
-    final text = score
-        .toStringAsFixed(2)
-        .replaceFirst(RegExp(r'0+$'), '')
-        .replaceFirst(RegExp(r'\.$'), '');
     return Container(
       padding: EdgeInsets.symmetric(horizontal: large ? 12 : 8, vertical: large ? 6 : 3),
       decoration: BoxDecoration(
@@ -329,7 +322,7 @@ class ScaBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        'SCA $text',
+        'SCA ${decimalText(score)}',
         style: (large
                 ? Theme.of(context).textTheme.labelLarge
                 : Theme.of(context).textTheme.labelSmall)
@@ -380,7 +373,7 @@ class RatingNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = rating.toStringAsFixed(1);
+    final text = decimalText(rating, 1);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -388,7 +381,7 @@ class RatingNumber extends StatelessWidget {
         const SizedBox(width: 3),
         Text(
           text,
-          semanticsLabel: '$text of 5 stars',
+          semanticsLabel: l10n.ratingOf5(text),
           // Digits of one width, so the stars line up from card to card.
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
@@ -426,7 +419,7 @@ class RatingInput extends StatelessWidget {
   static const _target = 48.0;
 
   String _describe(double? v) =>
-      v == null ? 'Not rated' : '${v.toStringAsFixed(v % 1 == 0 ? 0 : 1)} of 5 stars';
+      v == null ? l10n.notRated : l10n.ratingOf5(decimalText(v));
 
   @override
   Widget build(BuildContext context) {
@@ -440,7 +433,7 @@ class RatingInput extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Semantics(
-          label: 'Rating',
+          label: l10n.rating,
           value: _describe(value),
           increasedValue: _describe(next),
           decreasedValue: _describe(prev <= 0 ? null : prev),
@@ -470,10 +463,10 @@ class RatingInput extends StatelessWidget {
         ),
         if (showValue && value != null) ...[
           const SizedBox(width: 4),
-          Text(value!.toStringAsFixed(1), style: Theme.of(context).textTheme.titleMedium),
+          Text(decimalText(value!, 1), style: Theme.of(context).textTheme.titleMedium),
           TextButton(
             onPressed: () => onChanged(null),
-            child: const Text('Clear'),
+            child: Text(l10n.clear),
           ),
         ],
       ],
@@ -487,9 +480,26 @@ class FreshnessBadge extends StatelessWidget {
   final Freshness freshness;
   final TextStyle? style;
 
+  bool _fits(BuildContext context, TextStyle? style, double width) {
+    final whole = TextPainter(
+      text: TextSpan(
+        text: freshness.summary,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final fits = whole.width <= width;
+    whole.dispose();
+    return fits;
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = freshness.stage.color;
+    final text = (style ?? Theme.of(context).textTheme.labelMedium)
+        ?.copyWith(color: color, fontWeight: FontWeight.w600);
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Container(
         width: 8,
@@ -498,12 +508,15 @@ class FreshnessBadge extends StatelessWidget {
       ),
       const SizedBox(width: 6),
       Flexible(
-        child: Text(
-          freshness.summary,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: (style ?? Theme.of(context).textTheme.labelMedium)
-              ?.copyWith(color: color, fontWeight: FontWeight.w600),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Text(
+            _fits(context, text, constraints.maxWidth)
+                ? freshness.summary
+                : freshness.shortSummary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text,
+          ),
         ),
       ),
     ]);
@@ -511,7 +524,6 @@ class FreshnessBadge extends StatelessWidget {
 }
 
 /// "1 coffee", "2 coffees". Pass [many] for irregular plurals.
-String plural(int n, String one, [String? many]) => '$n ${n == 1 ? one : (many ?? '${one}s')}';
 
 /// Horizontal 1..max scale drawn as pills (acidity, body, …).
 class PillScale extends StatelessWidget {
@@ -617,7 +629,7 @@ class SectionHeader extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   )
                 : null,
-            child: const Text('See all'),
+            child: Text(l10n.seeAll),
           ),
       ],
     );
@@ -692,7 +704,7 @@ class FlavorTagChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final base = cat?.color ?? scheme.secondary;
     return Chip(
-      label: Text(tag),
+      label: Text(noteLabel(tag)),
       visualDensity: VisualDensity.compact,
       side: BorderSide(color: base.withValues(alpha: 0.5)),
       backgroundColor: base.withValues(alpha: 0.14),
@@ -752,7 +764,7 @@ void showAppMessage(
           const SizedBox(width: 12),
         ],
         Expanded(
-          child: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis),
+          child: Text(message, maxLines: 3, overflow: TextOverflow.ellipsis),
         ),
       ],
     ),
@@ -777,10 +789,10 @@ class FiltersChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ActionChip(
-        tooltip: 'Filters',
+        tooltip: l10n.filters,
         avatar: Icon(Icons.tune, size: 18,
             color: active ? scheme.onSecondaryContainer : scheme.onSurfaceVariant),
-        label: Text(active ? 'Filters · $count' : 'Filters'),
+        label: Text(active ? l10n.filtersCount(count) : l10n.filters),
         backgroundColor: active ? scheme.secondaryContainer : null,
         side: active ? BorderSide.none : null,
         onPressed: onPressed,

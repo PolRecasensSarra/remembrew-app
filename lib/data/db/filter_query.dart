@@ -115,16 +115,6 @@ SqlClause buildFilterClause(CoffeeFilter f) {
     conds.add('c.rating >= ?');
     args.add(f.minRating);
   }
-  if (f.flavorCategories.isNotEmpty) {
-    final descriptors = [
-      for (final c in f.flavorCategories)
-        for (final d in c.descriptors) d.toLowerCase(),
-    ];
-    const tagsExpr = "LOWER(IFNULL(c.flavor_tags, '') || IFNULL(c.aroma_tags, '') "
-        "|| IFNULL(c.roaster_notes, ''))";
-    conds.add('(${descriptors.map((_) => '$tagsExpr LIKE ?').join(' OR ')})');
-    args.addAll(descriptors.map((d) => '%"$d"%'));
-  }
   if (f.decaf != null) {
     conds.add('c.is_decaf = ?');
     args.add(f.decaf! ? 1 : 0);
@@ -134,7 +124,8 @@ SqlClause buildFilterClause(CoffeeFilter f) {
     args.add(f.composition!.name);
   }
   // The shelf (At home / Library) is not a condition here: the repository
-  // builds a different query for each.
+  // builds a different query for each. Nor is the flavour: a note can be
+  // written in several languages, and it is looked at once read.
   if (f.favoritesOnly) conds.add('c.is_favorite = 1');
   if (f.wouldBuyAgainOnly) conds.add('c.would_buy_again = 1');
 

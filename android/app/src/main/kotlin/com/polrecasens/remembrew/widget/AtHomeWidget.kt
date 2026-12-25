@@ -45,16 +45,16 @@ class AtHomeWidget : BaseWidget() {
       slot.photoBackground(R.id.photo, bag, R.drawable.widget_photo_empty_14)
       slot.photoTint(context, R.id.photo, bag)
       slot.text(context, R.id.name, bag.name, 14f)
-      val freshness = bag.freshness()
+      val freshness = bag.freshness(context)
       val status =
           when {
             freshness == null -> context.getString(bag.state())
-            bag.open -> freshness.stage.label
+            bag.open -> freshness.label
             freshness.stage == Stage.RESTING -> freshness.ready
             else -> context.getString(R.string.widget_unopened)
           }
       slot.dot(R.id.status_dot, freshness?.stage?.color ?: NO_DATE_COLOR)
-      slot.text(context, R.id.status, status, 12f)
+      slot.text(context, R.id.status, status, fitted(context, status, 12f, w - 15))
       slot.setContentDescription(R.id.page, "${bag.name}, $status")
       slot.setOnClickPendingIntent(R.id.page, open(context, "/coffee/${bag.coffeeId}"))
       content.addView(R.id.slots, slot)
@@ -71,6 +71,7 @@ class AtHomeWidget : BaseWidget() {
     val content = RemoteViews(context.packageName, R.layout.widget_at_home_tall)
     content.text(context, R.id.title, context.getString(R.string.widget_at_home), 18f)
     content.setOnClickPendingIntent(android.R.id.background, open(context))
+    content.setContentDescription(R.id.scan, context.getString(R.string.widget_scan))
     content.setOnClickPendingIntent(R.id.scan, open(context, "/scan"))
     content.show(R.id.list, bags.isNotEmpty())
     content.show(R.id.empty, bags.isEmpty())
@@ -83,7 +84,7 @@ class AtHomeWidget : BaseWidget() {
     for ((g, open) in listOf(true, false).withIndex()) {
       val group = bags.filter { it.open == open }
       if (group.isEmpty()) continue
-      items.addItem(-1L - g, title(context, if (open) R.string.widget_open else R.string.widget_unopened))
+      items.addItem(-1L - g, title(context, if (open) R.string.widget_open_bags else R.string.widget_unopened))
       for (bag in group) {
         // A coffee can be in both groups.
         items.addItem(bag.coffeeId * 2 + g, row(context, bag, images))
@@ -114,7 +115,7 @@ class AtHomeWidget : BaseWidget() {
     row.text(context, R.id.name, bag.name, 15f)
     row.show(R.id.roaster, bag.roaster != null)
     row.text(context, R.id.roaster, bag.roaster ?: "", 13f)
-    val freshness = bag.freshness()
+    val freshness = bag.freshness(context)
     row.show(R.id.status_row, freshness != null)
     if (freshness != null) {
       row.dot(R.id.status_dot, freshness.stage.color)
@@ -136,7 +137,8 @@ class AtHomeWidget : BaseWidget() {
     return views
   }
 
-  private fun WidgetBag.freshness() = dates?.let { WidgetFreshness(it, today()) }
+  private fun WidgetBag.freshness(context: Context) =
+      dates?.let { WidgetFreshness(it, today(), WidgetWords.of(context)) }
 
   private fun WidgetBag.state() = if (open) R.string.widget_open else R.string.widget_unopened
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/l10n.dart';
 import 'wrapped_paint.dart';
 import 'wrapped_text.dart';
 
@@ -33,7 +34,7 @@ class WrappedCard extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: 'Your $year in coffee',
+      label: l10n.wrappedYourYear(year),
       onTap: () => context.push('/wrapped'),
       excludeSemantics: true,
       child: MediaQuery.withNoTextScaling(
@@ -48,7 +49,7 @@ class WrappedCard extends StatelessWidget {
                 Positioned(
                   left: 18,
                   bottom: 16,
-                  child: Lines(const ['Your year', 'in coffee'], title),
+                  child: Lines(l10n.wrappedYourYearLines.split('\n'), title),
                 ),
                 Positioned(
                   right: 14,

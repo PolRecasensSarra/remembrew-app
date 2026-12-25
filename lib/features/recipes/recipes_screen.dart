@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../domain/equipment.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../common/equipment_glyph.dart';
 
@@ -37,7 +38,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     if (_favoritesOnly && !r.isFavorite) return false;
     final q = _search.text.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return [item.coffee.name, item.coffee.roaster, r.drink, r.name, r.notes]
+    return [item.coffee.name, item.coffee.roaster, r.drink, r.drinkTitle, r.name, r.notes]
         .whereType<String>()
         .any((s) => s.toLowerCase().contains(q));
   }
@@ -52,7 +53,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Recipes'),
+        title: Text(l10n.tabRecipes),
         actions: [
           // The equipment groups the recipes, so it is managed from here.
           Padding(
@@ -60,7 +61,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
             child: FilledButton.tonalIcon(
               onPressed: () => context.push('/equipment'),
               icon: const Icon(Icons.coffee_maker_outlined, size: 18),
-              label: const Text('Equipment'),
+              label: Text(l10n.equipmentList),
             ),
           ),
         ],
@@ -73,16 +74,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           if (all.isEmpty) {
             return EmptyState(
               icon: Icons.menu_book_outlined,
-              title: 'No recipes yet',
+              title: l10n.noRecipes,
               message: equipment.isEmpty
-                  ? 'Add your machines and brewers in Equipment, then save how you brew each '
-                      'coffee from its sheet.'
-                  : 'Open a coffee and use "How I brew it" to save the equipment, drink and '
-                      'settings you use. They all show up here.',
+                  ? l10n.noRecipesNoGear
+                  : l10n.noRecipesInfo,
               action: equipment.isEmpty
                   ? FilledButton(
                       onPressed: () => context.push('/equipment'),
-                      child: const Text('Add equipment'),
+                      child: Text(l10n.addEquipment),
                     )
                   : null,
             );
@@ -107,12 +106,12 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 controller: _search,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'Search coffee, roaster or drink…',
+                  hintText: l10n.searchRecipes,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _search.text.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Clear search',
+                          tooltip: l10n.clearSearch,
                           icon: const Icon(Icons.close),
                           onPressed: () => setState(_search.clear),
                         ),
@@ -125,7 +124,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: const Text('All equipment'),
+                      label: Text(l10n.allEquipment),
                       selected: _equipmentId == null,
                       onSelected: (_) => setState(() => _equipmentId = null),
                     ),
@@ -143,7 +142,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                       ),
                   FilterChip(
                     avatar: const Icon(Icons.favorite_border, size: 18),
-                    label: const Text('Favourites'),
+                    label: Text(l10n.favouriteRecipes),
                     selected: _favoritesOnly,
                     onSelected: (v) => setState(() => _favoritesOnly = v),
                   ),
@@ -151,17 +150,17 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                plural(items.length, 'recipe'),
+                l10n.recipesCount(items.length),
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(color: scheme.outline),
               ),
               if (items.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 40),
                   child: EmptyState(
-                      icon: Icons.search_off, title: 'No recipes match'),
+                      icon: Icons.search_off, title: l10n.noRecipesMatch),
                 ),
               for (final entry in groups.entries) ...[
-                SectionLabel(byId[entry.key]?.name ?? 'Equipment',
+                SectionLabel(byId[entry.key]?.name ?? l10n.equipment,
                     trailing: equipmentGlyph(byId[entry.key]?.type,
                         size: 18, color: scheme.primary)),
                 for (final item in entry.value)
@@ -194,7 +193,7 @@ class _RecipeRow extends StatelessWidget {
         if (r.values[p.key] != null && '${r.values[p.key]}'.isNotEmpty)
           p.kind == ParamKind.number || p.kind == ParamKind.choice || p.kind == ParamKind.text
               ? p.format(r.values[p.key])
-              : '${p.label} ${p.format(r.values[p.key])}',
+              : '${p.title} ${p.format(r.values[p.key])}',
     ].join(' · ');
 
     return Card(
@@ -223,7 +222,7 @@ class _RecipeRow extends StatelessWidget {
                         Icon(Icons.favorite,
                             size: 18,
                             color: AppTheme.favoriteColor(context),
-                            semanticLabel: 'Favourite'),
+                            semanticLabel: l10n.favourite),
                     ]),
                     Text(
                       [r.title, c.displayRoaster].join('  ·  '),

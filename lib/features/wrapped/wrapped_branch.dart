@@ -3,12 +3,28 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../domain/wrapped.dart';
+import '../../l10n/l10n.dart';
 import 'wrapped_paint.dart';
 import 'wrapped_text.dart';
 
-const monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June', //
-  'July', 'August', 'September', 'October', 'November', 'December',
+/// The letters of [month] (from 0) on the branch.
+String monthAbbreviation(int month) => switch (l10n.localeName) {
+  'ca' => _ca,
+  'es' => _es,
+  _ => _en,
+}[month];
+
+const _en = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+const _ca = [
+  'Gen', 'Feb', 'Mar', 'Abr', 'Mai', 'Jun', //
+  'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Des',
+];
+const _es = [
+  'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', //
+  'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
 ];
 
 /// The most cherries a month can have.
@@ -89,7 +105,7 @@ class YearBranch {
     final busiest = data.busiest?.month;
     for (final node in _nodes) {
       _names[node.month] = CenteredText(
-        monthNames[node.month].substring(0, 3),
+        monthAbbreviation(node.month),
         mona(
           clamp(20 * _q, 15, 23),
           800,

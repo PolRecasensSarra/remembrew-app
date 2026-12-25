@@ -23,6 +23,8 @@ import '../../data/sync/library_sync.dart';
 import '../../data/sync/library_sync_api.dart';
 import '../../data/sync/photo_sync.dart';
 import '../../data/widgets/widget_updater.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/language_host.dart';
 import '../../main.dart';
 import 'welcome_screen.dart';
 
@@ -360,32 +362,38 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
       );
     }
     final theme = _session.prefs.getString('themeMode');
-    return MaterialApp(
-      title: 'Remembrew',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.values.firstWhere((m) => m.name == theme,
-          orElse: () => ThemeMode.system),
-      home: switch (state) {
-        SignedOut(:final notice) => WelcomeScreen(auth: _session.auth, notice: notice),
-        SessionFailed(:final error) => Scaffold(
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text("Couldn't open your library: $error", textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    OutlinedButton(onPressed: _session.signOut, child: const Text('Sign out')),
-                  ],
+    return LanguageHost(
+      language: AppLanguage.read(_session.prefs),
+      builder: (context, locale) => MaterialApp(
+        title: 'Remembrew',
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: ThemeMode.values.firstWhere((m) => m.name == theme,
+            orElse: () => ThemeMode.system),
+        home: switch (state) {
+          SignedOut(:final notice) => WelcomeScreen(auth: _session.auth, notice: notice),
+          SessionFailed(:final error) => Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(l10n.couldntOpenLibrary('$error'), textAlign: TextAlign.center),
+                      const SizedBox(height: 16),
+                      OutlinedButton(onPressed: _session.signOut, child: Text(l10n.signOut)),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      },
+          _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        },
+      ),
     );
   }
 }

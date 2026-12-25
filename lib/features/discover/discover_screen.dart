@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../data/catalog/catalog_sync.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/coffee_filter.dart';
+import '../../l10n/l10n.dart';
 import '../common/filter_menu.dart';
 import '../common/widgets.dart';
 import '../lookup/lookup_screen.dart';
@@ -180,7 +181,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: IconButton(
-          tooltip: 'Filters',
+          tooltip: l10n.filters,
           padding: EdgeInsets.zero,
           iconSize: 24,
           icon: Icon(Icons.tune, color: on ? scheme.onPrimary : scheme.onSurface),
@@ -221,10 +222,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             textInputAction: TextInputAction.search,
             onChanged: _changed,
             decoration: InputDecoration(
-              hintText: 'Coffees, roasters, origins',
+              hintText: l10n.hintDiscover,
               prefixIcon: _searching
                   ? IconButton(
-                      tooltip: 'Back',
+                      tooltip: l10n.back,
                       icon: const Icon(Icons.arrow_back),
                       onPressed: _clearSearch,
                     )
@@ -239,7 +240,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                         children: [
                           if (_query.text.isNotEmpty)
                             IconButton(
-                              tooltip: 'Clear',
+                              tooltip: l10n.clear,
                               icon: const Icon(Icons.close),
                               onPressed: () {
                                 _query.clear();
@@ -263,7 +264,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         if (!didPop) _clearSearch();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Discover')),
+        appBar: AppBar(title: Text(l10n.tabDiscover)),
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -292,10 +293,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             padding: const EdgeInsets.only(top: 48),
             child: EmptyState(
               icon: Icons.cloud_off,
-              title: 'No connection',
+              title: l10n.noConnection,
               action: FilledButton.tonal(
                 onPressed: () => sync.sync(),
-                child: const Text('Try again'),
+                child: Text(l10n.tryAgain),
               ),
             ),
           ),
@@ -331,10 +332,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final found = _result;
     if (found == null) return const [];
     if (found.verifiedCount == 0 && found.unverifiedCount == 0) {
-      return const [
+      return [
         Padding(
           padding: EdgeInsets.only(top: 48),
-          child: EmptyState(icon: Icons.search_off, title: 'No coffees match'),
+          child: EmptyState(icon: Icons.search_off, title: l10n.noCoffeesMatch),
         ),
       ];
     }
@@ -351,7 +352,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
         child: Text(
-          plural(n, 'coffee'),
+          l10n.coffees(n),
           style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
         ),
       ),
@@ -361,7 +362,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: FilterChip(
-              label: Text('Include unverified · ${found.unverifiedCount}'),
+              label: Text(l10n.includeUnverified(found.unverifiedCount)),
               selected: _unverified,
               onSelected: (on) => setState(() => _unverified = on),
             ),
@@ -395,21 +396,21 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     if (home == null) return const [];
     return [
       if (home.forYou.isNotEmpty) ...[
-        const DiscoverTitle('For you'),
+        DiscoverTitle(l10n.forYou),
         _Row(
           height: ForYouCard.heightOf(context),
           children: [for (final e in home.forYou) ForYouCard(e)],
         ),
       ],
       if (home.recent.isNotEmpty) ...[
-        const DiscoverTitle('Recently viewed'),
+        DiscoverTitle(l10n.recentlyViewed),
         _CoffeeRow(home.recent, width: 128),
       ],
-      if (home.popular.isNotEmpty) ...[const DiscoverTitle('Popular'), _CoffeeRow(home.popular)],
-      if (home.newest.isNotEmpty) ...[const DiscoverTitle('New'), _CoffeeRow(home.newest)],
+      if (home.popular.isNotEmpty) ...[DiscoverTitle(l10n.popular), _CoffeeRow(home.popular)],
+      if (home.newest.isNotEmpty) ...[DiscoverTitle(l10n.newCoffees), _CoffeeRow(home.newest)],
       if (home.roasters.isNotEmpty) ...[
         DiscoverTitle(
-          'Roasters',
+          l10n.roasters,
           onSeeAll: () async {
             final picked = await context.push<DiscoverRoaster>('/discover/roasters');
             if (picked != null && mounted) {
@@ -430,7 +431,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       ],
       if (home.origins.isNotEmpty) ...[
         DiscoverTitle(
-          'Origins',
+          l10n.origins,
           onSeeAll: () async {
             final picked = await context.push<String>('/discover/origins');
             if (picked != null && mounted) {
@@ -452,7 +453,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         ),
       ],
       if (home.methods.isNotEmpty) ...[
-        const DiscoverTitle('Brew method'),
+        DiscoverTitle(l10n.brewMethod),
         _Row(
           height: MethodCard.heightOf(context),
           children: [

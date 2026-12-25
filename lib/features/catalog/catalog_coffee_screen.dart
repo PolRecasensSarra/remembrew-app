@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../data/catalog/upload_queue.dart';
 import '../../data/recently_viewed.dart';
 import '../../domain/catalog_coffee.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../detail/coffee_sheet_sections.dart';
 import '../detail/purchase_sheet.dart';
@@ -56,7 +57,7 @@ class CatalogCoffeeScreen extends ConsumerWidget {
       data: (e) => e == null
           ? Scaffold(
               appBar: AppBar(),
-              body: const EmptyState(icon: Icons.coffee, title: 'Coffee not found'),
+              body: EmptyState(icon: Icons.coffee, title: l10n.coffeeNotFound),
             )
           : _CatalogSheet(
               requestedId: catalogId,
@@ -159,19 +160,19 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
             ? FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: widget.onUse,
-                child: const Text('Use this one'),
+                child: Text(l10n.useThisOne),
               )
             : widget.fromWishlist
             ? FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _bought,
                 icon: const Icon(Icons.shopping_bag_outlined),
-                label: const Text('I bought it'),
+                label: Text(l10n.iBoughtIt),
               )
             : FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _add,
-                child: const Text('Add to library'),
+                child: Text(l10n.addToLibrary),
               ),
       ),
       body: CustomScrollView(
@@ -195,9 +196,9 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
                 CoffeeSheetHeader(
                   coffee: c,
                   verified: widget.gone ? null : widget.entry.coffee.verified,
-                  note: widget.gone ? goneFromCatalog : null,
+                  note: widget.gone ? l10n.goneFromCatalog : null,
                 ),
-                CoffeeSheetBody(coffee: c, emptyOriginMessage: 'No origin details.'),
+                CoffeeSheetBody(coffee: c, emptyOriginMessage: l10n.noOriginDetails),
                 CoffeeDetailsSection(coffee: c),
                 if (!widget.gone) ReportProblemLink(coffeeId: widget.entry.id),
               ],
@@ -219,7 +220,7 @@ class _WishlistButton extends ConsumerWidget {
     final on = ref.watch(isCatalogWishlistedProvider(entry.id)).value ?? false;
     final repo = ref.read(repositoryProvider);
     return IconButton(
-      tooltip: on ? 'Remove from Wishlist' : 'Add to Wishlist',
+      tooltip: on ? l10n.removeFromWishlist : l10n.addToWishlist,
       icon: Icon(on ? Icons.bookmark : Icons.bookmark_border),
       onPressed: () async {
         if (on) {
@@ -228,9 +229,9 @@ class _WishlistButton extends ConsumerWidget {
           if (!context.mounted) return;
           showAppMessage(
             context,
-            'Removed from Wishlist',
+            l10n.removedFromWishlist,
             icon: Icons.bookmark_remove_outlined,
-            actionLabel: 'Undo',
+            actionLabel: l10n.undo,
             onAction: () => repo.addCatalogToWishlist(entry, addedAt: addedAt),
           );
         } else {
@@ -239,9 +240,9 @@ class _WishlistButton extends ConsumerWidget {
           final router = GoRouter.of(context);
           showAppMessage(
             context,
-            'Added to Wishlist',
+            l10n.addedToWishlist,
             icon: Icons.bookmark_added_outlined,
-            actionLabel: 'View',
+            actionLabel: l10n.view,
             onAction: () => router.go('/wishlist'),
           );
         }

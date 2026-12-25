@@ -5,8 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
-import '../../domain/flavor_wheel.dart';
+import '../../domain/tasting_words.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/filter_menu.dart';
 import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
@@ -37,7 +38,7 @@ class _TastingEditorState extends ConsumerState<TastingEditor> {
   late final List<String> _flavours = _show([], [...c.roasterNotes, ...c.flavorTags]);
   late final List<String> _aromas = _show([], c.aromaTags);
 
-  /// Adds to [shown] the [notes] it does not have yet, whatever their capitals.
+  /// Adds to [shown] the [notes] it does not have yet, however they are written.
   static List<String> _show(List<String> shown, List<String> notes) {
     for (final n in notes) {
       if (!_has(shown, n)) shown.add(n);
@@ -68,7 +69,7 @@ class _TastingEditorState extends ConsumerState<TastingEditor> {
   @override
   Widget build(BuildContext context) {
     return FormScaffold(
-      title: 'My tasting',
+      title: l10n.myTasting,
       onSave: _save,
       saving: _saving,
       isDirty: () => _snapshot() != _initial,
@@ -78,12 +79,12 @@ class _TastingEditorState extends ConsumerState<TastingEditor> {
           Text(c.name, style: Theme.of(context).textTheme.titleLarge),
           Text(c.displayRoaster, style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: 16),
-          FormSection(title: 'Overall', icon: Icons.star_outline_rounded, children: [
+          FormSection(title: l10n.overall, icon: Icons.star_outline_rounded, children: [
             _Rating(value: c.rating, onChanged: (v) => setState(() => c.rating = v)),
             Labeled(
-              label: 'Would buy again?',
+              label: l10n.wouldBuyAgainAsk,
               child: Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final (label, answer) in const [('Yes', true), ('No', false)])
+                for (final (label, answer) in [(l10n.yes, true), (l10n.no, false)])
                   FilterPill(
                     label: label,
                     selected: c.wouldBuyAgain == answer,
@@ -95,16 +96,16 @@ class _TastingEditorState extends ConsumerState<TastingEditor> {
             ),
           ]),
           FormSection(
-              title: 'Flavour and aroma',
+              title: l10n.flavourAndAroma,
               icon: Icons.local_florist_outlined,
               children: [
                 Labeled(
-                  label: 'What does it taste like?',
+                  label: l10n.whatTaste,
                   child: _NotePills(
                     shown: _flavours,
                     tags: c.flavorTags,
-                    addLabel: c.roasterNotes.isEmpty ? 'Add flavours' : 'Other flavours',
-                    title: 'Flavours',
+                    addLabel: c.roasterNotes.isEmpty ? l10n.addFlavours : l10n.otherFlavours,
+                    title: l10n.flavours,
                     onChanged: (v) => setState(() {
                       c.flavorTags = v;
                       _show(_flavours, v);
@@ -112,12 +113,12 @@ class _TastingEditorState extends ConsumerState<TastingEditor> {
                   ),
                 ),
                 Labeled(
-                  label: 'What does it smell like?',
+                  label: l10n.whatSmell,
                   child: _NotePills(
                     shown: _aromas,
                     tags: c.aromaTags,
-                    addLabel: 'Add aromas',
-                    title: 'Aromas',
+                    addLabel: l10n.addAromas,
+                    title: l10n.aromas,
                     onChanged: (v) => setState(() {
                       c.aromaTags = v;
                       _show(_aromas, v);
@@ -125,17 +126,17 @@ class _TastingEditorState extends ConsumerState<TastingEditor> {
                   ),
                 ),
               ]),
-          FormSection(title: 'Profile', icon: Icons.tune, children: [
-            _Steps('Acidity', c.acidity, 'Low', 'High', (v) => setState(() => c.acidity = v)),
-            _Steps('Body', c.body, 'Light', 'Heavy', (v) => setState(() => c.body = v)),
-            _Steps('Sweetness', c.sweetness, 'Low', 'High', (v) => setState(() => c.sweetness = v)),
+          FormSection(title: l10n.profile, icon: Icons.tune, children: [
+            _Steps(l10n.acidity, c.acidity, l10n.scaleLowF, l10n.scaleHighF, (v) => setState(() => c.acidity = v)),
+            _Steps(l10n.body, c.body, l10n.scaleLightM, l10n.scaleHeavyM, (v) => setState(() => c.body = v)),
+            _Steps(l10n.sweetness, c.sweetness, l10n.scaleLowSweet, l10n.scaleHighSweet, (v) => setState(() => c.sweetness = v)),
             _Steps(
-                'Bitterness', c.bitterness, 'Low', 'High', (v) => setState(() => c.bitterness = v)),
+                l10n.bitterness, c.bitterness, l10n.scaleLowBitter, l10n.scaleHighBitter, (v) => setState(() => c.bitterness = v)),
             _Steps(
-                'Aftertaste', c.aftertaste, 'Short', 'Long', (v) => setState(() => c.aftertaste = v)),
+                l10n.aftertaste, c.aftertaste, l10n.scaleShort, l10n.scaleLong, (v) => setState(() => c.aftertaste = v)),
             const SizedBox(height: 6),
           ]),
-          FormSection(title: 'Notes', icon: Icons.notes, children: [
+          FormSection(title: l10n.notes, icon: Icons.notes, children: [
             TextFormField(
               key: const ValueKey('personal-notes'),
               initialValue: c.personalNotes,
@@ -155,7 +156,7 @@ class _TastingEditorState extends ConsumerState<TastingEditor> {
 }
 
 bool _has(List<String> notes, String note) =>
-    notes.any((n) => n.toLowerCase() == note.toLowerCase());
+    notes.any((n) => noteKey(n) == noteKey(note));
 
 /// The stars, with "Clear" beside the title once there is a rating.
 class _Rating extends StatelessWidget {
@@ -172,11 +173,11 @@ class _Rating extends StatelessWidget {
       below: 0,
       child: Stack(children: [
         Labeled(
-          label: 'Rating',
+          label: l10n.rating,
           trailing: value == null
               ? null
               : ExcludeSemantics(
-                  child: Text('Clear',
+                  child: Text(l10n.clear,
                       style: TextStyle(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w500)),
@@ -191,7 +192,7 @@ class _Rating extends StatelessWidget {
             height: 26,
             child: Semantics(
               button: true,
-              label: 'Clear',
+              label: l10n.clear,
               child: GestureDetector(
                 key: const ValueKey('clear-rating'),
                 behavior: HitTestBehavior.opaque,
@@ -229,16 +230,16 @@ class _NotePills extends StatelessWidget {
     return Wrap(spacing: 8, runSpacing: 8, children: [
       for (final n in shown)
         FilterPill(
-          label: n,
+          label: noteLabel(n),
           dot: categoryOfTag(n)?.color ?? scheme.outline,
           selectedDot: scheme.onPrimary,
           selected: _has(tags, n),
           onTap: () => onChanged(_has(tags, n)
               ? [
                   for (final t in tags)
-                    if (t.toLowerCase() != n.toLowerCase()) t
+                    if (noteKey(t) != noteKey(n)) t
                 ]
-              : [...tags, n]),
+              : [...tags, savedNote(n)]),
         ),
       OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
@@ -268,7 +269,7 @@ class _Steps extends StatelessWidget {
   final String high;
   final ValueChanged<int?> onChanged;
 
-  static String _describe(int? v) => v == null ? 'Not set' : '$v of 5';
+  static String _describe(int? v) => v == null ? l10n.notSet : l10n.valueOf5(v);
 
   @override
   Widget build(BuildContext context) {

@@ -3,6 +3,7 @@ import '../../domain/countries.dart';
 import '../../domain/duplicate_keys.dart' show normalizeText;
 import '../../domain/enums.dart';
 import '../../domain/flavor_wheel.dart';
+import '../../l10n/l10n.dart';
 
 /// One pill of Discover or of the library: a single value of a filter that is
 /// on.
@@ -33,36 +34,41 @@ class ActiveFilter {
   final CoffeeFilter without;
 }
 
-/// "1,200" for 1200.
-String thousands(int n) =>
-    n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-
-/// "4" for 4 and "4.5" for 4.5.
+/// "4" for 4 and "4.5" for 4.5, to tell them apart in the code.
 String shortNumber(double n) => n % 1 == 0 ? '${n.toInt()}' : '$n';
 
 /// The lowest rating asked for: `4.5+`, and `5` for the top one.
-String ratingText(double min) => min >= 5 ? '5' : '${shortNumber(min)}+';
+String ratingText(double min) => min >= 5 ? '5' : '${decimalText(min)}+';
 
 /// The levels of the 1–5 scores of a tasting that the filters offer.
-const acidityLevels = [
-  ('Low', NumRange<int>(1, 2)),
-  ('Medium', NumRange<int>(3, 3)),
-  ('High', NumRange<int>(4, 5)),
+/// [id] tells them apart, [name] is for their own section and [full] stands
+/// alone.
+typedef TastingLevel = ({String id, String name, String full, NumRange<int> range});
+
+List<TastingLevel> get acidityLevels => [
+  (id: 'low', name: l10n.levelLowAcidity, full: l10n.lowAcidity, range: const NumRange(1, 2)),
+  (
+    id: 'medium',
+    name: l10n.levelMediumAcidity,
+    full: l10n.mediumAcidity,
+    range: const NumRange(3, 3),
+  ),
+  (id: 'high', name: l10n.levelHighAcidity, full: l10n.highAcidity, range: const NumRange(4, 5)),
 ];
-const bodyLevels = [
-  ('Light', NumRange<int>(1, 2)),
-  ('Medium', NumRange<int>(3, 3)),
-  ('Full', NumRange<int>(4, 5)),
+List<TastingLevel> get bodyLevels => [
+  (id: 'light', name: l10n.levelLightBody, full: l10n.lightBody, range: const NumRange(1, 2)),
+  (id: 'medium', name: l10n.levelMediumBody, full: l10n.mediumBody, range: const NumRange(3, 3)),
+  (id: 'full', name: l10n.levelFullBody, full: l10n.fullBody, range: const NumRange(4, 5)),
 ];
 
 /// The altitude as the pills and the menu write it: `200 – 1,000 m`,
 /// `From 1,500 m`, `Up to 800 m`; null when there is none.
 String? altitudeText(int? min, int? max) {
   if (min != null && max != null) {
-    return '${thousands(min)} – ${thousands(max)} m';
+    return l10n.altitudeRange(thousands(min), thousands(max));
   }
-  if (min != null) return 'From ${thousands(min)} m';
-  if (max != null) return 'Up to ${thousands(max)} m';
+  if (min != null) return l10n.altitudeFrom(thousands(min));
+  if (max != null) return l10n.altitudeTo(thousands(max));
   return null;
 }
 
@@ -79,14 +85,14 @@ List<ActiveFilter> activeFilters(
       ActiveFilter(
         group: 'favourites',
         value: 'favourites',
-        label: 'Favourites',
+        label: l10n.favourites,
         without: f.copyWith(favoritesOnly: false),
       ),
     if (f.wouldBuyAgainOnly)
       ActiveFilter(
         group: 'buy-again',
         value: 'buy-again',
-        label: 'Would buy again',
+        label: l10n.wouldBuyAgain,
         without: f.copyWith(wouldBuyAgainOnly: false),
       ),
     if (f.minRating != null)
@@ -158,21 +164,21 @@ List<ActiveFilter> activeFilters(
       ActiveFilter(
         group: 'composition',
         value: f.composition!.name,
-        label: f.composition == Composition.blend ? 'Blend' : 'Single origin',
+        label: f.composition == Composition.blend ? l10n.blend : l10n.singleOrigin,
         without: f.copyWith(composition: null),
       ),
     if (f.specialty != null)
       ActiveFilter(
         group: 'specialty',
         value: f.specialty! ? 'specialty' : 'not-specialty',
-        label: f.specialty! ? 'Specialty' : 'Not specialty',
+        label: f.specialty! ? l10n.specialty : l10n.notSpecialty,
         without: f.copyWith(specialty: null),
       ),
     if (f.decaf != null)
       ActiveFilter(
         group: 'decaf',
         value: f.decaf! ? 'decaf' : 'no-decaf',
-        label: f.decaf! ? 'Decaf' : 'No decaf',
+        label: f.decaf! ? l10n.decaf : l10n.noDecaf,
         without: f.copyWith(decaf: null),
       ),
     for (final v in f.varieties.toList()..sort(_byName))
@@ -196,20 +202,20 @@ List<ActiveFilter> activeFilters(
         label: 'SCA ${f.minSca!.round()}+',
         without: f.copyWith(minSca: null),
       ),
-    for (final (name, range) in acidityLevels)
-      if (f.acidity == range)
+    for (final level in acidityLevels)
+      if (f.acidity == level.range)
         ActiveFilter(
           group: 'acidity',
-          value: name.toLowerCase(),
-          label: '$name acidity',
+          value: level.id,
+          label: level.full,
           without: f.copyWith(acidity: const NumRange<int>()),
         ),
-    for (final (name, range) in bodyLevels)
-      if (f.body == range)
+    for (final level in bodyLevels)
+      if (f.body == level.range)
         ActiveFilter(
           group: 'body',
-          value: name.toLowerCase(),
-          label: '$name body',
+          value: level.id,
+          label: level.full,
           without: f.copyWith(body: const NumRange<int>()),
         ),
     for (final r in RoastLevel.values)
@@ -217,7 +223,7 @@ List<ActiveFilter> activeFilters(
         ActiveFilter(
           group: 'roast',
           value: r.name,
-          label: '${r.label} roast',
+          label: r.roastLabel,
           without: f.copyWith(roastLevels: {...f.roastLevels}..remove(r)),
         ),
     for (final id

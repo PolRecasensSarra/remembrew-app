@@ -2206,7 +2206,7 @@ void main() {
       );
       await tall(tester);
       // The numbers and the switch are always there.
-      expect(find.text('coffees'), findsOneWidget);
+      expect(find.text('coffee'), findsOneWidget);
       for (final t in [
         'SPENDING',
         'YOUR RHYTHM',

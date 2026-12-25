@@ -104,7 +104,7 @@ class OpenBagWidget : BaseWidget() {
       page.text(context, R.id.roaster, bag.roaster ?: "", 13f)
     }
 
-    val freshness = bag.dates?.let { WidgetFreshness(it, today()) }
+    val freshness = bag.dates?.let { WidgetFreshness(it, today(), WidgetWords.of(context)) }
     val known = freshness != null
     page.show(R.id.status_row, known)
     page.show(R.id.add_date, !known)
@@ -117,24 +117,29 @@ class OpenBagWidget : BaseWidget() {
     }
     val addDate = context.getString(R.string.widget_add_roast_date)
     if (freshness == null) {
-      page.text(context, R.id.add_date, addDate, if (large) 17f else 16f)
+      val addSize = fitted(context, addDate, if (large) 17f else 16f, barWidth - 1)
+      page.text(context, R.id.add_date, addDate, addSize)
       page.setContentDescription(R.id.page, "${bag.name}, $addDate")
       return page
     }
     page.dot(R.id.status_dot, freshness.stage.color)
-    page.text(context, R.id.status, freshness.stage.label, if (large) 21f else 18f)
+    val statusSize =
+        fitted(context, freshness.label, if (large) 21f else 18f, barWidth - 19, bold = true)
+    page.text(context, R.id.status, freshness.label, statusSize)
     page.setImageViewBitmap(R.id.segments, images.bar(freshness, barWidth))
     val density = context.resources.displayMetrics.density
     val x = ((barWidth - 4) * freshness.marker * density).roundToInt()
     page.setViewPadding(R.id.marker, x, 0, 0, 0)
     if (large) {
       page.text(context, R.id.detail, freshness.detail, 14f)
-      page.text(context, R.id.start_label, freshness.startLabel, 12f)
-      page.text(context, R.id.end_label, freshness.endLabel, 12f)
+      val labels = freshness.startLabel + freshness.endLabel
+      val labelSize = fitted(context, labels, 12f, barWidth - 8)
+      page.text(context, R.id.start_label, freshness.startLabel, labelSize)
+      page.text(context, R.id.end_label, freshness.endLabel, labelSize)
     }
     page.setContentDescription(
         R.id.page,
-        "${bag.name}, ${freshness.stage.label}, ${freshness.detail}",
+        "${bag.name}, ${freshness.label}, ${freshness.detail}",
     )
     return page
   }

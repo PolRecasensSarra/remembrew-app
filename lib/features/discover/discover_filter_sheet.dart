@@ -7,8 +7,8 @@ import '../../domain/coffee_filter.dart';
 import '../../domain/countries.dart';
 import '../../domain/enums.dart';
 import '../../domain/flavor_wheel.dart';
+import '../../l10n/l10n.dart';
 import '../common/filter_menu.dart';
-import '../common/widgets.dart';
 import '../edit/tile_pickers.dart';
 
 /// The filters of Discover: a sheet that takes up almost all the screen. What
@@ -144,18 +144,18 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
     final loading = _facets == null;
     final onMenu = _page == _Page.menu;
 
-    String label = 'Show all';
+    String label = l10n.showAll;
     VoidCallback? press = _apply;
     if (loading) {
       press = null;
     } else if (onMenu) {
       if (f.activeCount > 0 || widget.text.isNotEmpty) {
         final n = _total;
-        label = n > 0 ? 'Show ${plural(n, 'coffee')}' : 'No coffees';
+        label = n > 0 ? l10n.showCoffees(n) : l10n.noCoffees;
         if (n == 0) press = null;
       }
     } else {
-      label = 'Done';
+      label = l10n.done;
       press = _back;
     }
 
@@ -163,8 +163,8 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
       onReset: () => _set(f.clearFilters()),
       seeAllTitle: switch (_page) {
         _Page.menu => null,
-        _Page.origin => 'Origin',
-        _Page.variety => 'Variety',
+        _Page.origin => l10n.origin,
+        _Page.variety => l10n.variety,
       },
       onBack: _back,
       buttonLabel: label,
@@ -211,7 +211,7 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionTitle('Origin', first: true, onSeeAll: () => _open(_Page.origin)),
+          SectionTitle(l10n.origin, first: true, onSeeAll: () => _open(_Page.origin)),
           CircleRow(
             key: _originRow,
             extra: true,
@@ -230,7 +230,7 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
                 ),
             ],
           ),
-          const SectionTitle('Process'),
+          SectionTitle(l10n.process),
           Pills([
             for (final p in ProcessMethod.values)
               FilterPill(
@@ -241,7 +241,7 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
                 onTap: () => _set(f.copyWith(processes: _toggle(f.processes, p))),
               ),
           ]),
-          const SectionTitle('Flavour'),
+          SectionTitle(l10n.flavour),
           Pills([
             for (final c in FlavorCategory.values)
               FilterPill(
@@ -256,13 +256,13 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
                 onTap: () => _set(f.copyWith(flavorCategories: _toggle(f.flavorCategories, c))),
               ),
           ]),
-          const SectionTitle('Brew method'),
+          SectionTitle(l10n.brewMethod),
           CircleRow(
             children: [
               for (final t in discoverMethods)
                 Circle(
                   key: ValueKey('filter-method-${t.name}'),
-                  label: t.label,
+                  label: brewTargetShort(t),
                   selected: f.bestFor.contains(t),
                   off: _off(f.copyWith(bestFor: {t}), marked: f.bestFor.contains(t)),
                   onTap: () => _set(f.copyWith(bestFor: _toggle(f.bestFor, t))),
@@ -274,11 +274,11 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
                 ),
             ],
           ),
-          const SectionTitle('Type'),
+          SectionTitle(l10n.type),
           Pills([
             FilterPill(
               key: const ValueKey('type-single'),
-              label: 'Single origin',
+              label: l10n.singleOrigin,
               selected: f.composition == Composition.singleOrigin,
               off: _off(
                 f.copyWith(composition: Composition.singleOrigin),
@@ -294,7 +294,7 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
             ),
             FilterPill(
               key: const ValueKey('type-blend'),
-              label: 'Blend',
+              label: l10n.blend,
               selected: f.composition == Composition.blend,
               off: _off(
                 f.copyWith(composition: Composition.blend),
@@ -308,27 +308,27 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
             ),
             FilterPill(
               key: const ValueKey('type-specialty'),
-              label: 'Specialty',
+              label: l10n.specialty,
               selected: f.specialty == true,
               off: _off(f.copyWith(specialty: true), marked: f.specialty == true),
               onTap: () => _set(f.copyWith(specialty: f.specialty == true ? null : true)),
             ),
             FilterPill(
               key: const ValueKey('type-decaf'),
-              label: 'Decaf',
+              label: l10n.decaf,
               selected: f.decaf == true,
               off: _off(f.copyWith(decaf: true), marked: f.decaf == true),
               onTap: () => _set(f.copyWith(decaf: f.decaf == true ? null : true)),
             ),
             FilterPill(
               key: const ValueKey('type-no-decaf'),
-              label: 'No decaf',
+              label: l10n.noDecaf,
               selected: f.decaf == false,
               off: _off(f.copyWith(decaf: false), marked: f.decaf == false),
               onTap: () => _set(f.copyWith(decaf: f.decaf == false ? null : false)),
             ),
           ]),
-          SectionTitle('Variety', onSeeAll: () => _open(_Page.variety)),
+          SectionTitle(l10n.variety, onSeeAll: () => _open(_Page.variety)),
           Pills([
             for (final v in shownVarieties)
               FilterPill(
@@ -353,7 +353,7 @@ class _DiscoverFilterSheetState extends ConsumerState<_DiscoverFilterSheet> {
             bars: facets.altitudes(f),
             onChange: (min, max) => _set(f.copyWith(minAltitude: min, maxAltitude: max)),
           ),
-          const SectionTitle('SCA score', top: 18),
+          SectionTitle(l10n.scaScore, top: 18),
           Pills([
             for (final v in const [80, 83, 85, 88])
               FilterPill(

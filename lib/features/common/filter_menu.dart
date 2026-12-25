@@ -5,7 +5,10 @@ import 'package:flutter/rendering.dart';
 
 import '../../core/theme.dart';
 import '../../domain/coffee_filter.dart';
+import '../../domain/countries.dart' show Continent;
 import '../../domain/duplicate_keys.dart' show normalizeText;
+import '../../domain/enum_labels.dart';
+import '../../l10n/l10n.dart';
 import '../discover/active_filters.dart';
 
 // The filter menu of Discover and of the library: the sheet, its pieces and
@@ -90,9 +93,9 @@ class FilterMenuFrame extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 20, right: 12),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Filters',
+                        l10n.filters,
                         style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -103,7 +106,7 @@ class FilterMenuFrame extends StatelessWidget {
                       ),
                       onPressed: onReset,
                       child: Text(
-                        'Reset',
+                        l10n.resetFilters,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -170,7 +173,7 @@ class ActivePill extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
-      label: 'Remove ${filter.label}',
+      label: l10n.removeThing(filter.label),
       excludeSemantics: true,
       onTap: onRemove,
       child: Material(
@@ -262,7 +265,7 @@ class SectionTitle extends StatelessWidget {
                 ),
                 if (onSeeAll != null)
                   Text(
-                    'See all',
+                    l10n.seeAll,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -708,7 +711,7 @@ class AltitudeSection extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Altitude',
+                  l10n.altitude,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -718,7 +721,7 @@ class AltitudeSection extends StatelessWidget {
                 ),
               ),
               Text(
-                altitudeText(f.minAltitude, f.maxAltitude) ?? 'Any',
+                altitudeText(f.minAltitude, f.maxAltitude) ?? l10n.any,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -830,7 +833,7 @@ class SeeAllRow {
   final String? flag;
 
   /// The continent, for countries.
-  final String? group;
+  final Continent? group;
 
   /// The ones with most coffees first, then by name.
   static List<SeeAllRow> sorted(List<SeeAllRow> rows) => rows
@@ -854,7 +857,7 @@ class SeeAllHeader extends StatelessWidget {
       children: [
         const SizedBox(width: 4),
         IconButton(
-          tooltip: 'Back',
+          tooltip: l10n.back,
           icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
           onPressed: onBack,
         ),
@@ -892,7 +895,13 @@ class SeeAllPage extends StatefulWidget {
 class _SeeAllPageState extends State<SeeAllPage> {
   String _search = '';
 
-  static const _firstContinents = ['South America', 'Africa', 'Central America', 'Asia'];
+  static const _continents = [
+    Continent.southAmerica,
+    Continent.africa,
+    Continent.centralAmerica,
+    Continent.asia,
+    Continent.oceania,
+  ];
 
   bool _isSelected(String id) => widget.ignoreCase
       ? widget.selected.any((s) => s.toLowerCase() == id.toLowerCase())
@@ -908,20 +917,16 @@ class _SeeAllPageState extends State<SeeAllPage> {
     ];
     final children = <Widget>[];
     if (widget.isCountry) {
-      final groups = <String, List<SeeAllRow>>{};
+      final groups = <Continent?, List<SeeAllRow>>{};
       for (final r in rows) {
-        groups.putIfAbsent(r.group!, () => []).add(r);
+        groups.putIfAbsent(r.group, () => []).add(r);
       }
-      final continents = [
-        ..._firstContinents.where(groups.containsKey),
-        ...(groups.keys.where((c) => !_firstContinents.contains(c)).toList()..sort()),
-      ];
-      for (final continent in continents) {
+      for (final continent in [..._continents, null].where(groups.containsKey)) {
         children.add(
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
             child: Text(
-              continent,
+              continent?.label ?? '',
               style: TextStyle(
                 fontSize: 14,
                 height: 16 / 14,
@@ -948,8 +953,8 @@ class _SeeAllPageState extends State<SeeAllPage> {
             child: TextField(
               onChanged: (v) => setState(() => _search = v),
               textAlignVertical: TextAlignVertical.center,
-              decoration: const InputDecoration(
-                hintText: 'Search',
+              decoration: InputDecoration(
+                hintText: l10n.search,
                 prefixIcon: Icon(Icons.search),
                 contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),

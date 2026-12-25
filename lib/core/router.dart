@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +27,7 @@ import '../features/wishlist/wishlist_coffee_screen.dart';
 import '../features/wishlist/wishlist_screen.dart';
 import '../features/wrapped/wrapped_screen.dart';
 import '../features/you/you_screen.dart';
+import '../l10n/l10n.dart';
 import 'app_tabs.dart';
 import '../domain/models.dart';
 
@@ -202,39 +205,64 @@ class _HomeShell extends ConsumerWidget {
       child: Scaffold(
         body: shell,
         bottomNavigationBar: NavigationBar(
+          labelTextStyle: _tabLabels(context),
           selectedIndex: shell.currentIndex,
           onDestinationSelected: (i) => _select(ref, i),
-          destinations: const [
+          destinations: [
             NavigationDestination(
               icon: Icon(Icons.coffee_outlined),
               selectedIcon: Icon(Icons.coffee),
               // Not "Library": that is the view of every coffee inside it.
-              label: 'Coffees',
+              label: l10n.tabCoffees,
             ),
             NavigationDestination(
               icon: Icon(Icons.explore_outlined),
               selectedIcon: Icon(Icons.explore),
-              label: 'Discover',
+              label: l10n.tabDiscover,
             ),
             NavigationDestination(
               // The same bookmark that puts a coffee on it.
               icon: Icon(Icons.bookmark_border),
               selectedIcon: Icon(Icons.bookmark),
-              label: 'Wishlist',
+              label: l10n.tabWishlist,
             ),
             NavigationDestination(
               icon: Icon(Icons.menu_book_outlined),
               selectedIcon: Icon(Icons.menu_book),
-              label: 'Recipes',
+              label: l10n.tabRecipes,
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline),
               selectedIcon: Icon(Icons.person),
-              label: 'You',
+              label: l10n.tabYou,
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// The words under the tabs, smaller if the longest does not fit in its fifth
+/// of the screen: the bar would break it in two.
+WidgetStateProperty<TextStyle?>? _tabLabels(BuildContext context) {
+  final theme = Theme.of(context), base = theme.textTheme.labelMedium!;
+  final words = [l10n.tabCoffees, l10n.tabDiscover, l10n.tabWishlist, l10n.tabRecipes, l10n.tabYou];
+  // The bar itself does not let its words grow more than this.
+  final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+  final widest = words
+      .map((w) => TextPainter.computeWidth(
+            text: TextSpan(text: w, style: base),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+          ))
+      .reduce(math.max);
+  final room = MediaQuery.sizeOf(context).width / words.length - 2;
+  if (widest <= room) return null;
+  final fit = room / widest, colors = theme.colorScheme;
+  return WidgetStateProperty.resolveWith((states) => base.copyWith(
+        fontSize: base.fontSize! * fit,
+        letterSpacing: (base.letterSpacing ?? 0) * fit,
+        color: states.contains(WidgetState.selected) ? colors.onSurface : colors.onSurfaceVariant,
+      ));
 }

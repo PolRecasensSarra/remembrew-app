@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/freshness.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 
 /// A bag's freshness timeline: resting → at its best → use soon → past,
@@ -104,8 +105,8 @@ class FreshnessTimeline extends StatelessWidget {
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             children: [
-              Text('Roasted ${df.format(f.roastDate)}', style: t.bodySmall),
-              Text(past > 0 ? 'Today' : 'Best until ${df.format(f.bestUntil)}', style: t.bodySmall),
+              Text(withDay(l10n.roastedOn(df.format(f.roastDate))), style: t.bodySmall),
+              Text(past > 0 ? l10n.today : withDay(l10n.bestUntil(df.format(f.bestUntil))), style: t.bodySmall),
             ],
           ),
         ),

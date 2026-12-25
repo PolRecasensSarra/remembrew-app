@@ -17,6 +17,7 @@ import '../../domain/enums.dart';
 import '../../domain/models.dart';
 import '../../domain/product_link.dart';
 import '../../domain/uuid_v7.dart';
+import '../../l10n/l10n.dart';
 import '../common/form_scaffold.dart';
 import '../common/widgets.dart';
 import 'duplicate_check.dart';
@@ -95,7 +96,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     _roaster.text = s(c.roaster);
     _description.text = s(c.description);
     _productUrl.text = s(c.productUrl);
-    _sca.text = c.scaScore == null ? '' : c.scaScore!.toString();
+    _sca.text = c.scaScore == null ? '' : decimalText(c.scaScore!);
     _arabica.text = s(c.arabicaPercent);
     _aromaNotes.text = s(c.aromaNotes);
     _flavorNotes.text = s(c.flavorNotes);
@@ -167,18 +168,18 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Take a photo'),
+            title: Text(l10n.takePhoto),
             onTap: () => Navigator.pop(s, ImageSource.camera),
           ),
           ListTile(
             leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Choose from gallery'),
+            title: Text(l10n.chooseFromGallery),
             onTap: () => Navigator.pop(s, ImageSource.gallery),
           ),
           if (_c!.photoPath != null)
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: const Text('Remove photo'),
+              title: Text(l10n.removePhoto),
               onTap: () {
                 setState(() => _c!.photoPath = null);
                 Navigator.pop(s);
@@ -205,12 +206,11 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Delete coffee?'),
-        content: Text('"${c.name}" will be permanently deleted with its purchases and '
-            'recipes. This cannot be undone.'),
+        title: Text(l10n.deleteCoffeeAsk),
+        content: Text(l10n.deleteCoffeeInfo(c.name)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(l10n.delete)),
         ],
       ),
     );
@@ -273,7 +273,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     // link, which is the last one.
     final linkError = productLinkError(_productUrl.text);
     if (linkError != null) {
-      showAppMessage(context, 'Product link: $linkError');
+      showAppMessage(context, l10n.productLinkError(linkError));
       return;
     }
     var c = _c!;
@@ -355,7 +355,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       // Keep the form as it is, ready to try again.
       if (mounted) {
         setState(() => _saving = false);
-        showAppMessage(context, 'Could not save the coffee: $e', icon: Icons.error_outline);
+        showAppMessage(context, l10n.couldNotSaveCoffee('$e'), icon: Icons.error_outline);
       }
       return;
     }
@@ -436,7 +436,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     final blend = c.composition == Composition.blend;
     return [
       Labeled(
-        label: 'Type',
+        label: l10n.type,
         child: SegmentedButton<Composition>(
           segments: [
             for (final v in Composition.values)
@@ -453,24 +453,24 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
       ),
       if (!blend && n == 0) ...[
         Labeled(
-          label: 'Country',
-          child: PickerField(placeholder: 'Choose a country', onTap: () => _addOrigin(c)),
+          label: l10n.country,
+          child: PickerField(placeholder: l10n.chooseCountry, onTap: () => _addOrigin(c)),
         ),
         OriginDetailFields(controllers: _loose, showRegion: false),
       ] else if (!blend && c.origins.single.countryCode == null) ...[
         // A component without a country: the details are kept; the country
         // can be chosen later.
         Labeled(
-          label: 'Country',
-          child: PickerField(placeholder: 'Choose a country', onTap: () => _changeCountry(c, 0)),
+          label: l10n.country,
+          child: PickerField(placeholder: l10n.chooseCountry, onTap: () => _changeCountry(c, 0)),
         ),
         OriginDetailFields(controllers: _parts.single, showRegion: false),
       ] else if (!blend) ...[
         Labeled(
-          label: 'Country',
+          label: l10n.country,
           trailing: InkWell(
             onTap: () => _removeOrigin(c, 0),
-            child: Text('Remove', style: t.labelLarge?.copyWith(color: scheme.error)),
+            child: Text(l10n.remove, style: t.labelLarge?.copyWith(color: scheme.error)),
           ),
           child: PickerField(
             value: countryLabel(c.origins.single.countryCode),
@@ -482,7 +482,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
         if (n == 0)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text('No components yet.',
+            child: Text(l10n.noComponents,
                 style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
           ),
         for (var i = 0; i < n; i++)
@@ -498,7 +498,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
           if (shares.isEmpty || total == 100) return const SizedBox.shrink();
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text('Shares add up to $total% (not 100%).',
+            child: Text(l10n.sharesAddUp(total),
                 style: t.bodySmall?.copyWith(color: scheme.error)),
           );
         }),
@@ -507,7 +507,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
           child: OutlinedButton.icon(
             onPressed: () => _addOrigin(c),
             icon: const Icon(Icons.add_location_alt_outlined),
-            label: const Text('Add component'),
+            label: Text(l10n.addComponent),
           ),
         ),
       ],
@@ -527,7 +527,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
     final scoredSpecialty = sca != null && sca >= 80;
 
     return FormScaffold(
-      title: _isNew ? 'New coffee' : 'Edit coffee',
+      title: _isNew ? l10n.newCoffee : l10n.editCoffee,
       onSave: _save,
       saving: _saving,
       isDirty: () => _snapshot() != _initial,
@@ -556,26 +556,26 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
             const SizedBox(height: 16),
 
             // ------------------------------------------------------ basics
-            FormSection(title: 'Basics', icon: Icons.coffee_outlined, children: [
+            FormSection(title: l10n.basics, icon: Icons.coffee_outlined, children: [
               Labeled(
-                label: 'Name *',
+                label: l10n.nameRequired,
                 child: TextFormField(
                   controller: _name,
                   textCapitalization: TextCapitalization.words,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? l10n.required : null,
                 ),
               ),
               Labeled(
-                label: 'Roaster / brand *',
+                label: l10n.roasterRequired,
                 child: SuggestField(
                   controller: _roaster,
                   suggestions: roasters,
                   label: '',
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? l10n.required : null,
                 ),
               ),
               Labeled(
-                label: 'Formats',
+                label: l10n.formats,
                 child: FormatsField(
                   packages: c.packages,
                   onChanged: (v) => setState(() => c.packages = v),
@@ -585,14 +585,14 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
               SwitchListTile(
                 key: const ValueKey('limited-edition'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Limited edition'),
+                title: Text(l10n.limitedEdition),
                 value: c.limitedEdition,
                 onChanged: (v) => setState(() => c.limitedEdition = v),
               ),
               SwitchListTile(
                 key: const ValueKey('discontinued'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Discontinued'),
+                title: Text(l10n.discontinued),
                 value: c.discontinued,
                 onChanged: (v) => setState(() => c.discontinued = v),
               ),
@@ -600,17 +600,17 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
 
             // ------------------------------------------------- in the cup
             // What the roaster gives for the whole bag, blend or not.
-            FormSection(title: 'In the cup', icon: Icons.local_cafe_outlined, children: [
+            FormSection(title: l10n.inTheCup, icon: Icons.local_cafe_outlined, children: [
               Labeled(
-                label: "Roaster's tasting notes",
+                label: l10n.roastersTastingNotes,
                 child: TagEditor(
                   tags: c.roasterNotes,
-                  title: "Roaster's notes",
+                  title: l10n.roastersNotes,
                   onChanged: (v) => setState(() => c.roasterNotes = v),
                 ),
               ),
               Labeled(
-                label: 'SCA score',
+                label: l10n.scaScore,
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(
                     child: TextFormField(
@@ -623,7 +623,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) return null;
                         final d = double.tryParse(v.replaceAll(',', '.'));
-                        if (d == null || d < 0 || d > 100) return 'Between 0 and 100';
+                        if (d == null || d < 0 || d > 100) return l10n.between0and100;
                         return null;
                       },
                     ),
@@ -633,8 +633,8 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                     padding: const EdgeInsets.only(top: 6),
                     child: Tooltip(
                       message: scoredSpecialty
-                          ? '80+ points is specialty by definition'
-                          : 'Specialty without a published score',
+                          ? l10n.specialtyByScore
+                          : l10n.specialtyWithoutScore,
                       child: FilterChip(
                         // No check mark: the chip keeps the same width when
                         // toggled, so the score field never resizes.
@@ -645,12 +645,12 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                               : Icons.workspace_premium_outlined,
                           size: 18,
                         ),
-                        label: const Text('Specialty'),
+                        label: Text(l10n.specialty),
                         selected: scoredSpecialty || c.isSpecialty,
                         // Stays visibly selected (not greyed out) when the score
                         // makes it specialty; tapping then just explains why.
                         onSelected: (v) => scoredSpecialty
-                            ? showAppMessage(context, 'A score of 80 or more is always specialty', icon: Icons.info_outline)
+                            ? showAppMessage(context, l10n.scoreAlwaysSpecialty, icon: Icons.info_outline)
                             : setState(() => c.isSpecialty = v),
                       ),
                     ),
@@ -658,7 +658,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                 ]),
               ),
               Labeled(
-                label: 'Species',
+                label: l10n.species,
                 child: SpeciesSegments(
                   selected: c.species,
                   onChanged: (s) => setState(() => c.species = s),
@@ -666,7 +666,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
               ),
               if (c.species == Species.arabicaRobusta)
                 Labeled(
-                  label: 'Arabica %',
+                  label: l10n.arabicaPercent,
                   child: TextField(
                     controller: _arabica,
                     keyboardType: TextInputType.number,
@@ -674,7 +674,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                   ),
                 ),
               Labeled(
-                label: 'Decaf',
+                label: l10n.decaf,
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Switch(
@@ -685,7 +685,7 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
               ),
               if (c.isDecaf)
                 Labeled(
-                  label: 'Decaf method',
+                  label: l10n.decafMethod,
                   child: ChipChoices<DecafMethod>(
                     key: const ValueKey('decaf-method'),
                     values: DecafMethod.values,
@@ -698,23 +698,23 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
 
             // ------------------------------------------------- composition
             // Where it comes from: one origin, or each component of a blend.
-            FormSection(title: 'Composition', icon: Icons.public, children: [
+            FormSection(title: l10n.composition, icon: Icons.public, children: [
               ..._compositionFields(c, t, scheme),
             ]),
 
             // ------------------------------------------------------- roast
             // Same order as the coffee sheet: what it is good for, then the
             // roast level.
-            FormSection(title: 'Use & roast', icon: Icons.local_fire_department_outlined, children: [
+            FormSection(title: l10n.useAndRoast, icon: Icons.local_fire_department_outlined, children: [
               Labeled(
-                label: 'Recommended for',
+                label: l10n.recommendedFor,
                 child: BrewTargetTiles(
                   selected: c.bestFor,
                   onChanged: (v) => setState(() => c.bestFor = v),
                 ),
               ),
               Labeled(
-                label: 'Roast level',
+                label: l10n.roastLevel,
                 child: RoastTiles(
                   selected: c.roastLevel,
                   onChanged: (r) => setState(() => c.roastLevel = r),
@@ -724,9 +724,9 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
 
             // ------------------------------------------------ from the roaster
             // Last: few coffees have it, so it stays out of the way.
-            FormSection(title: 'From the roaster', icon: Icons.storefront_outlined, children: [
+            FormSection(title: l10n.fromTheRoaster, icon: Icons.storefront_outlined, children: [
               Labeled(
-                label: 'Description',
+                label: l10n.description,
                 child: TextField(
                   key: const ValueKey('description'),
                   controller: _description,
@@ -735,12 +735,12 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
                   maxLength: CatalogLimits.description,
                   textCapitalization: TextCapitalization.sentences,
                   keyboardType: TextInputType.multiline,
-                  decoration: const InputDecoration(
-                      hintText: "Text from the roaster's bag or website."),
+                  decoration: InputDecoration(
+                      hintText: l10n.descriptionHint),
                 ),
               ),
               Labeled(
-                label: 'Product link',
+                label: l10n.productLink,
                 child: TextFormField(
                   key: const ValueKey('product-link'),
                   controller: _productUrl,
@@ -755,10 +755,10 @@ class _CoffeeEditScreenState extends ConsumerState<CoffeeEditScreen> {
 
             if (_isNew)
               Text(
-                'After saving, log your bag, rate it and add how you brew it from the coffee sheet.',
+                l10n.afterSaving,
                 style: t.bodySmall,
               ),
-            if (!_isNew) DeleteButton(label: 'Delete coffee', onPressed: _delete),
+            if (!_isNew) DeleteButton(label: l10n.deleteCoffee, onPressed: _delete),
           ],
         ),
       ),

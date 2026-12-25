@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../domain/stats.dart';
+import '../../l10n/l10n.dart';
 import 'stats_screen.dart';
 
 /// Every origin of the period, with the same period switch as Stats.
@@ -11,7 +12,7 @@ class StatsOriginsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => _StatsListScreen(
-    title: 'Favourite origins',
+    title: l10n.favouriteOrigins,
     rows: (s) => statsOriginRows(context, ref, s.countries),
   );
 }
@@ -22,7 +23,7 @@ class StatsRoastersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => _StatsListScreen(
-    title: 'Favourite roasters',
+    title: l10n.favouriteRoasters,
     rows: (s) => statsRoasterRows(context, ref, s.roasters),
   );
 }

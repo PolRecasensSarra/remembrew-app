@@ -12,7 +12,8 @@ class WidgetFreshnessTest {
       BagDates(roast, roast.plusDays(rest), roast.plusDays(best - 7), roast.plusDays(best))
 
   /** Rests 7 days, at its best until day 40. */
-  private fun on(day: Long) = WidgetFreshness(bag(roast, 7, 40), roast.plusDays(day))
+  private fun on(day: Long, words: WidgetWords = WidgetWords.ENGLISH) =
+      WidgetFreshness(bag(roast, 7, 40), roast.plusDays(day), words)
 
   @Test
   fun `the stage changes on the exact day`() {
@@ -55,6 +56,59 @@ class WidgetFreshnessTest {
     assertEquals("Today", on(40).endLabel)
   }
 
+  private fun said(words: WidgetWords) =
+      listOf(4L, 6L, 12L, 38L, 39L, 51L).map { on(it, words) }.flatMap { listOf(it.detail, it.summary) }
+
+  @Test
+  fun `in Catalan`() {
+    assertEquals(
+        listOf(
+            "Espera 3 dies",
+            "Reposant · a punt d'aquí a 3 dies",
+            "A punt demà",
+            "Reposant · a punt demà",
+            "Queden 28 dies",
+            "En el seu punt · dia 12",
+            "Queden 2 dies",
+            "Gasta'l aviat · queden 2 dies",
+            "Últim dia",
+            "Gasta'l aviat · últim dia",
+            "Des del 19 gen",
+            "Ha perdut frescor · dia 51",
+        ),
+        said(WidgetWords.CATALAN),
+    )
+    assertEquals("Torrat 10 des", on(12, WidgetWords.CATALAN).startLabel)
+    assertEquals("Fins al 19 gen", on(12, WidgetWords.CATALAN).endLabel)
+    assertEquals("Avui", on(40, WidgetWords.CATALAN).endLabel)
+    val first = WidgetFreshness(bag(LocalDate.of(2026, 11, 22), 7, 40), roast, WidgetWords.CATALAN)
+    assertEquals("Fins a l'1 gen", first.endLabel)
+  }
+
+  @Test
+  fun `in Spanish`() {
+    assertEquals(
+        listOf(
+            "Listo en 3 días",
+            "Reposando · listo en 3 días",
+            "Listo mañana",
+            "Reposando · listo mañana",
+            "Quedan 28 días",
+            "En su punto · día 12",
+            "Quedan 2 días",
+            "Gástalo pronto · quedan 2 días",
+            "Último día",
+            "Gástalo pronto · último día",
+            "Desde el 19 ene",
+            "Ha perdido frescura · día 51",
+        ),
+        said(WidgetWords.SPANISH),
+    )
+    assertEquals("Tostado 10 dic", on(12, WidgetWords.SPANISH).startLabel)
+    assertEquals("Hasta el 19 ene", on(12, WidgetWords.SPANISH).endLabel)
+    assertEquals("Hoy", on(40, WidgetWords.SPANISH).endLabel)
+  }
+
   @Test
   fun `the bar ends on the best-until day`() {
     assertEquals(
@@ -75,7 +129,7 @@ class WidgetFreshnessTest {
 
   @Test
   fun `ground coffee has no rest`() {
-    val ground = WidgetFreshness(bag(roast, 0, 30), roast)
+    val ground = WidgetFreshness(bag(roast, 0, 30), roast, WidgetWords.ENGLISH)
     assertEquals(Stage.PEAK, ground.stage)
     assertEquals(Stage.PEAK, ground.segments.first().stage)
     assertEquals(0f, ground.marker, 0f)
@@ -89,7 +143,7 @@ class WidgetFreshnessTest {
 
   @Test
   fun `a bag past from its first day`() {
-    val odd = WidgetFreshness(BagDates(roast, roast, roast, roast), roast)
+    val odd = WidgetFreshness(BagDates(roast, roast, roast, roast), roast, WidgetWords.ENGLISH)
     assertEquals(listOf(Segment(Stage.PAST, 1)), odd.segments)
     assertEquals(1f, odd.marker, 0f)
   }
@@ -100,7 +154,7 @@ class WidgetFreshnessTest {
     TimeZone.setDefault(TimeZone.getTimeZone("Europe/Madrid"))
     try {
       for (start in listOf(LocalDate.of(2027, 3, 26), LocalDate.of(2026, 10, 23))) {
-        val f = WidgetFreshness(bag(start, 7, 40), start.plusDays(4))
+        val f = WidgetFreshness(bag(start, 7, 40), start.plusDays(4), WidgetWords.ENGLISH)
         assertEquals("Ready in 3 days", f.detail)
         assertEquals(4 / 40f, f.marker, 0.0001f)
         assertEquals(40, f.segments.sumOf { it.days })

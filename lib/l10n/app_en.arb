@@ -1,0 +1,1515 @@
+{
+  "@@locale": "en",
+  "save": "Save",
+  "saveChanges": "Save changes",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "remove": "Remove",
+  "edit": "Edit",
+  "add": "Add",
+  "undo": "Undo",
+  "view": "View",
+  "clear": "Clear",
+  "done": "Done",
+  "send": "Send",
+  "close": "Close",
+  "back": "Back",
+  "search": "Search",
+  "continueAction": "Continue",
+  "duplicate": "Duplicate",
+  "notNow": "Not now",
+  "tryAgain": "Try again",
+  "seeAll": "See all",
+  "showLess": "Show less",
+  "showMore": "Show more",
+  "showAll": "Show all",
+  "yes": "Yes",
+  "no": "No",
+  "other": "Other",
+  "otherOne": "Other",
+  "any": "Any",
+  "anyShort": "Any",
+  "notSet": "Not set",
+  "unknown": "Unknown",
+  "required": "Required",
+  "notes": "Notes",
+  "rating": "Rating",
+  "notRated": "Not rated",
+  "ratingOf5": "{rating} of 5 stars",
+  "@ratingOf5": {
+    "placeholders": {
+      "rating": {
+        "type": "Object"
+      }
+    }
+  },
+  "somethingWentWrong": "Something went wrong",
+  "noConnection": "No connection",
+  "backOnline": "Back online",
+  "coffeeNotFound": "Coffee not found",
+  "coffees": "{n, plural, =1{1 coffee} other{{n} coffees}}",
+  "@coffees": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bags": "{n, plural, =1{1 bag} other{{n} bags}}",
+  "@bags": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "daysAgo": "{n, plural, =1{1 day ago} other{{n} days ago}}",
+  "@daysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "weeksAgo": "{n, plural, =1{1 week ago} other{{n} weeks ago}}",
+  "@weeksAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pickDate": "Pick date",
+  "tabCoffees": "Coffees",
+  "tabDiscover": "Discover",
+  "tabWishlist": "Wishlist",
+  "tabRecipes": "Recipes",
+  "tabYou": "You",
+  "settings": "Settings",
+  "account": "Account",
+  "signedIn": "Signed in",
+  "verifyYourEmail": "Verify your email",
+  "appearance": "Appearance",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "language": "Language",
+  "languageSystem": "Same as the phone",
+  "freshness": "Freshness",
+  "freshnessReminders": "Freshness reminders",
+  "freshnessRemindersInfo": "At most two per bag: when it is ready to brew and when it has about a week left at its best.",
+  "availableOnAndroid": "Available on Android.",
+  "purchases": "Purchases",
+  "currency": "Currency",
+  "currencyDefault": "Default for new purchases.",
+  "backup": "Backup",
+  "exportLibrary": "Export library",
+  "exportLibraryInfo": "JSON file with photos · save it to Drive, email…",
+  "importBackup": "Import backup",
+  "importBackupInfo": "Merge or replace from a JSON backup",
+  "chooseBackup": "Choose a backup file",
+  "importExplained": "Merge adds the coffees from the backup and skips the ones you already have (same name and roaster).\n\nReplace permanently deletes your current library, on this phone and in your account, and restores the backup. This cannot be undone.",
+  "replace": "Replace",
+  "merge": "Merge",
+  "imported": "{n, plural, =1{Imported 1 coffee} other{Imported {n} coffees}}",
+  "@imported": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailed": "Import failed: {error}",
+  "@importFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "exportFailed": "Export failed: {error}",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "backupSubject": "Remembrew backup",
+  "backupNotJson": "The file is not valid JSON.",
+  "backupNotOurs": "This is not a Remembrew backup.",
+  "backupNewer": "This backup is from a newer version of Remembrew. Update the app to import it.",
+  "about": "About",
+  "reportProblem": "Report a problem",
+  "noEmailApp": "No email app found. Write to {email}",
+  "@noEmailApp": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "problemSubject": "Problem with Remembrew",
+  "licenses": "Licenses",
+  "version": "Version",
+  "searchCurrency": "Search currency or code",
+  "noCurrency": "No currency matches",
+  "commonCurrencies": "Common",
+  "allCurrencies": "All currencies",
+  "notAvailableOffline": "Not available offline",
+  "couldntSave": "Couldn't save. Try again later.",
+  "verificationSent": "Verification email sent.",
+  "notVerifiedYet": "Not verified yet. Open the link in the email we sent you.",
+  "changePassword": "Change password",
+  "passwordChanged": "Password changed.",
+  "deleteAccount": "Delete account",
+  "deleteAccountAsk": "Delete account?",
+  "deleteAccountInfo": "This permanently deletes your account, its library on this phone (photos included) and anything it has in the cloud. Coffees you added to the public database stay, without your name on them.\n\nThis cannot be undone.",
+  "exportFirst": "Export backup first",
+  "accountDeleted": "Account deleted.",
+  "confirmItsYou": "Confirm it's you",
+  "deleteOffline": "No connection. Nothing was removed from this phone.",
+  "deleteFailed": "Couldn't delete the account. Nothing was removed from this phone. Try again later.",
+  "emailVerified": "Email verified",
+  "emailNotVerified": "Email not verified",
+  "verifyInfo": "Open the link we sent you. You need it to add coffees to the public database.",
+  "resend": "Resend",
+  "iveVerified": "I've verified it",
+  "emailNotices": "Email notices",
+  "emailNoticesInfo": "News about the coffees you add to the public database.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "or": "or",
+  "typePassword": "Type your password.",
+  "passwordsDontMatch": "The new passwords don't match.",
+  "password": "Password",
+  "currentPassword": "Current password",
+  "newPassword": "New password",
+  "repeatPassword": "Repeat new password",
+  "resetSent": "If an account exists for {email}, we've sent a link. Check your inbox and your spam folder.",
+  "@resetSent": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "typeEmail": "Type your email.",
+  "resetTitle": "Reset your password",
+  "resetInfo": "Enter the email you signed up with and we'll send you a link to choose a new password.",
+  "backToSignIn": "Back to sign in",
+  "sendAgain": "Didn't get it? Send again",
+  "email": "Email",
+  "sendResetLink": "Send reset link",
+  "couldntOpenLibrary": "Couldn't open your library: {error}",
+  "@couldntOpenLibrary": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "signOut": "Sign out",
+  "signOutAsk": "Sign out?",
+  "signOutInfo": "Your library stays on this phone. It is there again when you sign back in with this account.",
+  "signOutUnsaved": "Some changes aren't saved to your account yet. They stay on this phone and are saved when you sign back in here.",
+  "haveAccount": "Already have an account?",
+  "newHere": "New to Remembrew?",
+  "signIn": "Sign in",
+  "createAnAccount": "Create an account",
+  "createYourAccount": "Create your account",
+  "signInTo": "Sign in to Remembrew",
+  "forgotPassword": "Forgot password?",
+  "atLeastCharacters": "At least {n} characters",
+  "@atLeastCharacters": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "createAccount": "Create account",
+  "confirmByEmail": "We'll email you a link to confirm your address.",
+  "continueWithGoogle": "Continue with Google",
+  "authWeakPassword": "Use at least {n} characters.",
+  "@authWeakPassword": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "authInvalidEmail": "That email address isn't valid.",
+  "authWrongCredentials": "Wrong email or password.",
+  "authEmailInUse": "An account with this email already exists. Sign in instead.",
+  "authLinkNeeded": "This email already has an account. Sign in with your password to link Google.",
+  "authTooMany": "Too many attempts. Try again later.",
+  "authOffline": "No connection. Try again later.",
+  "authGone": "This account is no longer available.",
+  "authUnknown": "Something went wrong. Try again.",
+  "useThisOne": "Use this one",
+  "iBoughtIt": "I bought it",
+  "addToLibrary": "Add to library",
+  "noOriginDetails": "No origin details.",
+  "wishlist": "Wishlist",
+  "removeFromWishlist": "Remove from Wishlist",
+  "addToWishlist": "Add to Wishlist",
+  "removedFromWishlist": "Removed from Wishlist",
+  "addedToWishlist": "Added to Wishlist",
+  "includeUnverified": "Include unverified · {n}",
+  "@includeUnverified": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "inYourLibrary": "In your library",
+  "onYourWishlist": "On your Wishlist",
+  "unopenedBag": "Unopened bag",
+  "nothingOnWishlist": "Nothing on your Wishlist yet",
+  "nothingOnWishlistInfo": "Tap the bookmark on any coffee to save it for later.",
+  "openLibrary": "Open library",
+  "sortWishlist": "Sort Wishlist",
+  "goneFromCatalog": "No longer in the catalog",
+  "filters": "Filters",
+  "filtersCount": "Filters · {n}",
+  "@filtersCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "resetFilters": "Reset",
+  "clearFilters": "Clear filters",
+  "removeThing": "Remove {name}",
+  "@removeThing": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "altitudeRange": "{from} – {to} m",
+  "@altitudeRange": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "altitudeFrom": "From {m} m",
+  "@altitudeFrom": {
+    "placeholders": {
+      "m": {
+        "type": "Object"
+      }
+    }
+  },
+  "altitudeTo": "Up to {m} m",
+  "@altitudeTo": {
+    "placeholders": {
+      "m": {
+        "type": "Object"
+      }
+    }
+  },
+  "showCoffees": "{n, plural, =1{Show 1 coffee} other{Show {n} coffees}}",
+  "@showCoffees": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "showBags": "{n, plural, =1{Show 1 bag} other{Show {n} bags}}",
+  "@showBags": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noCoffees": "No coffees",
+  "noBags": "No bags",
+  "applyFilters": "{n, plural, =1{Apply 1 filter} other{Apply {n} filters}}",
+  "@applyFilters": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "type": "Type",
+  "notSpecialty": "Not specialty",
+  "noDecaf": "No decaf",
+  "specialtyCoffee": "Specialty coffee",
+  "single": "Single",
+  "flavourFamily": "Flavour family",
+  "bestFor": "Best for",
+  "originCountry": "Origin country",
+  "allCountries": "All countries…",
+  "allVarieties": "All varieties…",
+  "searchVariety": "Search variety",
+  "altitudeAndScore": "Altitude & score",
+  "myOpinion": "My opinion",
+  "favourites": "Favourites",
+  "favourite": "Favourite",
+  "acidityInTasting": "Acidity in my tasting",
+  "bodyInTasting": "Body in my tasting",
+  "brewedWith": "Brewed with",
+  "levelLowAcidity": "Low",
+  "levelMediumAcidity": "Medium",
+  "levelHighAcidity": "High",
+  "levelLightBody": "Light",
+  "levelMediumBody": "Medium",
+  "levelFullBody": "Full",
+  "lowAcidity": "Low acidity",
+  "mediumAcidity": "Medium acidity",
+  "highAcidity": "High acidity",
+  "lightBody": "Light body",
+  "mediumBody": "Medium body",
+  "fullBody": "Full body",
+  "roastOf": "{level} roast",
+  "@roastOf": {
+    "placeholders": {
+      "level": {
+        "type": "Object"
+      }
+    }
+  },
+  "brewMethod": "Brew method",
+  "origin": "Origin",
+  "origins": "Origins",
+  "roaster": "Roaster",
+  "roasters": "Roasters",
+  "region": "Region",
+  "altitude": "Altitude",
+  "process": "Process",
+  "variety": "Variety",
+  "producer": "Producer",
+  "washingStation": "Washing station",
+  "harvest": "Harvest",
+  "species": "Species",
+  "form": "Form",
+  "format": "Format",
+  "formats": "Formats",
+  "website": "Website",
+  "information": "Information",
+  "roast": "Roast",
+  "roastLevel": "Roast level",
+  "recommendedFor": "Recommended for",
+  "originAndProcess": "Origin & process",
+  "fromTheRoaster": "From the roaster",
+  "scaScore": "SCA score",
+  "specialty": "Specialty",
+  "decaf": "Decaf",
+  "decafWith": "Decaf · {method}",
+  "@decafWith": {
+    "placeholders": {
+      "method": {
+        "type": "Object"
+      }
+    }
+  },
+  "blend": "Blend",
+  "singleOrigin": "Single origin",
+  "limitedEdition": "Limited edition",
+  "discontinued": "Discontinued",
+  "wouldBuyAgain": "Would buy again",
+  "waitingForReview": "Waiting for review",
+  "emptyOrigin": "No origin details yet. Tap edit to complete the sheet.",
+  "couldNotOpenPage": "Could not open the page",
+  "unknownRoaster": "Unknown roaster",
+  "unknownCountry": "Unknown country",
+  "masl": "{m} masl",
+  "@masl": {
+    "placeholders": {
+      "m": {
+        "type": "Object"
+      }
+    }
+  },
+  "percentArabica": "{p}% Arabica",
+  "@percentArabica": {
+    "placeholders": {
+      "p": {
+        "type": "Object"
+      }
+    }
+  },
+  "addToFavourites": "Add to favourites",
+  "removeFromFavourites": "Remove from favourites",
+  "markAsFavourite": "Mark as favourite",
+  "myTasting": "My tasting",
+  "howIBrewIt": "How I brew it",
+  "addedOn": "Added {date}",
+  "@addedOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "noBagYet": "No bag logged yet.",
+  "logABag": "Log a bag",
+  "logANewBag": "Log a new bag",
+  "bagFinished": "Finished",
+  "bagFinishedOn": "Finished {date}",
+  "@bagFinishedOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "bagLasted": "{n, plural, =1{lasted 1 day} other{lasted {n} days}}",
+  "@bagLasted": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "notFinishedYet": "Not finished yet",
+  "bagOpenedOn": "Opened {date}",
+  "@bagOpenedOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "bagOpenedOnAfter": "opened {date}",
+  "@bagOpenedOnAfter": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "bagUnopened": "Unopened",
+  "bagUnopenedAfter": "unopened",
+  "bagsUnopened": "Unopened",
+  "bagsOpen": "Open",
+  "bagOpen": "Open",
+  "bagNone": "No bag logged",
+  "freshnessNeedsDate": "Freshness shows once you add the roast date. ",
+  "addRoastDate": "Add roast date",
+  "roastedOn": "Roasted {date}",
+  "@roastedOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "roastedOnAfter": "roasted {date}",
+  "@roastedOnAfter": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "bestUntil": "Best until {date}",
+  "@bestUntil": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "bestUntilAfter": "best until {date}",
+  "@bestUntilAfter": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "bagNowFinished": "Bag finished. It stays in your library",
+  "markAsFinished": "Mark as finished",
+  "bagNowOpened": "Bag opened",
+  "openThisBag": "Open this bag",
+  "thisBag": "This bag",
+  "moreUnopened": "{n} more unopened",
+  "@moreUnopened": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "moreBags": "{n, plural, =1{1 more bag} other{{n} more bags}}",
+  "@moreBags": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "editBag": "Edit bag",
+  "newBag": "New bag",
+  "saveBag": "Save bag",
+  "deleteBag": "Delete bag",
+  "deleteBagAsk": "Delete this bag?",
+  "deleteBagInfo": "This purchase will be permanently deleted. This cannot be undone.",
+  "noPurchases": "No purchases logged yet.",
+  "addedToLibrary": "Added to your library",
+  "logABagToo": "Do you want to log a bag too?",
+  "roastDate": "Roast date",
+  "printedOnBag": "Printed on the bag",
+  "whereFrom": "Where from",
+  "pickKnownShop": "Pick a known shop",
+  "newShop": "New shop",
+  "bought": "Bought",
+  "openedOn": "Opened on",
+  "finishedOn": "Finished on",
+  "notYet": "Not yet",
+  "finishedAfterOpening": "Once it is opened, you can say when it ran out.",
+  "bagNotesHint": "Grind setting, how it was stored…",
+  "bagShowsAtHome": "It shows under At home until you mark it as finished.",
+  "price": "Price",
+  "addPriceAndSize": "Add price and size to see the price per kilo",
+  "filledFromLastBag": "Filled in from your last bag",
+  "moreDetails": "More details",
+  "moreDetailsInfo": "Opened, finished, notes",
+  "wholeBean": "Whole bean",
+  "ground": "Ground",
+  "stageResting": "Resting",
+  "stagePeak": "At its best",
+  "stageUseSoon": "Use soon",
+  "stagePast": "Past its best",
+  "restingReadyToday": "Resting · ready today",
+  "restingShort": "{n, plural, =1{Ready tomorrow} other{Ready in {n} days}}",
+  "@restingShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "restingReadyIn": "{n, plural, =1{Resting · ready tomorrow} other{Resting · ready in {n} days}}",
+  "@restingReadyIn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "peakDay": "At its best · day {n}",
+  "@peakDay": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "useSoonLastDay": "Use soon · last day",
+  "useSoonLeft": "Use soon · {n} days left",
+  "@useSoonLeft": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "pastDay": "Past its best · day {n}",
+  "@pastDay": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "hintDiscover": "Coffees, roasters, origins",
+  "noCoffeesMatch": "No coffees match",
+  "forYou": "For you",
+  "recentlyViewed": "Recently viewed",
+  "popular": "Popular",
+  "newCoffees": "New",
+  "verified": "Verified",
+  "unverified": "Unverified",
+  "favouritesFilter": "Favourites",
+  "flavour": "Flavour",
+  "minSca": "SCA {n}+",
+  "@minSca": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "takePhoto": "Take a photo",
+  "chooseFromGallery": "Choose from gallery",
+  "removePhoto": "Remove photo",
+  "deleteCoffee": "Delete coffee",
+  "deleteCoffeeAsk": "Delete coffee?",
+  "deleteCoffeeInfo": "\"{name}\" will be permanently deleted with its purchases and recipes. This cannot be undone.",
+  "@deleteCoffeeInfo": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "productLinkError": "Product link: {error}",
+  "@productLinkError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotSaveCoffee": "Could not save the coffee: {error}",
+  "@couldNotSaveCoffee": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "country": "Country",
+  "chooseCountry": "Choose a country",
+  "searchCountry": "Search country",
+  "noComponents": "No components yet.",
+  "sharesAddUp": "Shares add up to {total}% (not 100%).",
+  "@sharesAddUp": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "addComponent": "Add component",
+  "blendComponent": "Blend component",
+  "removeComponent": "Remove component",
+  "newCoffee": "New coffee",
+  "editCoffee": "Edit coffee",
+  "basics": "Basics",
+  "nameRequired": "Name *",
+  "roasterRequired": "Roaster / brand *",
+  "inTheCup": "In the cup",
+  "roastersTastingNotes": "Roaster's tasting notes",
+  "roastersNotes": "Roaster's notes",
+  "between0and100": "Between 0 and 100",
+  "between1and100": "Between 1 and 100",
+  "specialtyByScore": "80+ points is specialty by definition",
+  "specialtyWithoutScore": "Specialty without a published score",
+  "scoreAlwaysSpecialty": "A score of 80 or more is always specialty",
+  "arabicaPercent": "Arabica %",
+  "decafMethod": "Decaf method",
+  "composition": "Composition",
+  "useAndRoast": "Use & roast",
+  "description": "Description",
+  "descriptionHint": "Text from the roaster's bag or website.",
+  "productLink": "Product link",
+  "afterSaving": "After saving, log your bag, rate it and add how you brew it from the coffee sheet.",
+  "alreadyExists": "This coffee already exists",
+  "keepEditing": "Keep editing",
+  "isItOneOfThese": "Is it one of these?",
+  "itsDifferent": "No, it's a different coffee",
+  "addNotes": "Add notes",
+  "tastingNotes": "Tasting notes",
+  "doneCount": "Done ({n})",
+  "@doneCount": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchNote": "Search or type a custom note",
+  "addQuoted": "Add \"{name}\"",
+  "@addQuoted": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "selected": "Selected",
+  "choose": "Choose",
+  "addFormat": "Add format",
+  "tapWeightBarcode": "Tap to add weight and barcode",
+  "noBarcode": "No barcode",
+  "weight": "Weight",
+  "barcode": "Barcode",
+  "weightRange": "1 to {max} g",
+  "@weightRange": {
+    "placeholders": {
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeFormat": "Remove format",
+  "shareOfBlend": "Share of the blend",
+  "producerFarm": "Producer / farm",
+  "altitudeMetres": "Altitude (m)",
+  "rangeFrom": "From",
+  "rangeTo": "To",
+  "fewerProcesses": "Fewer processes",
+  "moreProcesses": "More processes",
+  "tileCarbonic": "Carbonic",
+  "tileMilk": "Milk",
+  "arabica": "Arabica",
+  "robusta": "Robusta",
+  "speciesBlend": "Blend",
+  "barMediumLight": "Med-light",
+  "barMediumDark": "Med-dark",
+  "maxVarieties": "At most {n} varieties",
+  "@maxVarieties": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "addVariety": "Add a variety",
+  "noCamera": "This device has no camera",
+  "cameraOff": "The camera is not on",
+  "justAdded": "Just added",
+  "justAddedInfo": "This coffee was added to the catalog a few minutes ago. Scan it again later, or enter it manually now and its details will fill in on their own.",
+  "scanAgain": "Scan again",
+  "enterManually": "Enter manually",
+  "isThisIt": "Is this it?",
+  "whichOne": "Which one is it?",
+  "searchByName": "Search by name",
+  "logPurchase": "Log purchase",
+  "openCoffee": "Open",
+  "enterBarcode": "Enter barcode",
+  "barcodeDigits": "EAN / UPC digits",
+  "lookUp": "Look up",
+  "torch": "Torch",
+  "barcodeNotFound": "Barcode not found",
+  "photoOfLabel": "Take a photo of the label",
+  "barcodeOrLabel": "Barcode or label",
+  "choosePhoto": "Choose photo",
+  "typeBarcode": "Type barcode",
+  "cameraUnavailable": "Camera unavailable",
+  "cameraUnavailableInfo": "Allow camera access or type the barcode instead.",
+  "takePhotoButton": "Take photo",
+  "lookupHint": "Coffee or roaster name",
+  "findYourCoffee": "Find your coffee",
+  "findYourCoffeeInfo": "We search your library and the catalog.",
+  "alreadyInLibrary": "Already in my library",
+  "notFoundEnter": "Not found? Enter it manually",
+  "remembrewCatalog": "Remembrew catalog",
+  "gettingCoffees": "Getting the coffees for the first time…",
+  "noResults": "No results.",
+  "recipeNotFound": "Recipe not found",
+  "deleteRecipe": "Delete recipe",
+  "deleteRecipeAsk": "Delete recipe?",
+  "deleteRecipeForInfo": "\"{recipe}\" for {coffee} will be permanently deleted. This cannot be undone.",
+  "@deleteRecipeForInfo": {
+    "placeholders": {
+      "recipe": {
+        "type": "Object"
+      },
+      "coffee": {
+        "type": "Object"
+      }
+    }
+  },
+  "deleteRecipeInfo": "\"{recipe}\" will be permanently deleted. This cannot be undone.",
+  "@deleteRecipeInfo": {
+    "placeholders": {
+      "recipe": {
+        "type": "Object"
+      }
+    }
+  },
+  "deleteThisRecipeInfo": "This recipe will be permanently deleted. This cannot be undone.",
+  "equipment": "Equipment",
+  "equipmentList": "Equipment",
+  "grinderNamed": "Grinder: {name}",
+  "@grinderNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "noSettingsTapEdit": "No settings saved. Tap edit to add them.",
+  "noSettingsSaved": "No settings saved",
+  "result": "Result",
+  "otherRecipes": "Other recipes for this coffee",
+  "updatedOn": "Updated {date}",
+  "@updatedOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRecipes": "No recipes yet",
+  "noRecipesNoGear": "Add your machines and brewers in Equipment, then save how you brew each coffee from its sheet.",
+  "noRecipesInfo": "Open a coffee and use \"How I brew it\" to save the equipment, drink and settings you use. They all show up here.",
+  "addEquipment": "Add equipment",
+  "searchRecipes": "Search coffee, roaster or drink…",
+  "clearSearch": "Clear search",
+  "allEquipment": "All equipment",
+  "favouriteRecipes": "Favourites",
+  "noRecipesMatch": "No recipes match",
+  "addEquipmentFirst": "Add your equipment first",
+  "addEquipmentFirstInfo": "Tell the app which machines or brewers you use, then save how you brew this coffee.",
+  "noRecipesForCoffee": "Save the equipment, drink and settings you use for this coffee.",
+  "chooseDrink": "Choose or type a drink",
+  "fixRed": "Fix the values marked in red",
+  "newRecipe": "New recipe",
+  "editRecipe": "Edit recipe",
+  "recipesNeedEquipment": "Recipes are saved for a machine or brewer.",
+  "goToEquipment": "Go to My equipment",
+  "drink": "Drink",
+  "otherDrink": "Other…",
+  "drinkName": "Drink name",
+  "variantName": "Variant name (optional)",
+  "equipmentSettings": "{name} settings",
+  "@equipmentSettings": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "equipmentNoSettings": "This equipment has no settings yet. Add them in My equipment.",
+  "startingFromLast": "Starting from your last recipe for {drink}.",
+  "@startingFromLast": {
+    "placeholders": {
+      "drink": {
+        "type": "Object"
+      }
+    }
+  },
+  "startingFromStandard": "Starting from standard values for {drink}.",
+  "@startingFromStandard": {
+    "placeholders": {
+      "drink": {
+        "type": "Object"
+      }
+    }
+  },
+  "howGoodThisWay": "How good is it this way?",
+  "favouriteRecipe": "Favourite recipe",
+  "favouriteRecipeInfo": "Shown on the coffee in your library",
+  "myEquipment": "My equipment",
+  "noEquipment": "No equipment yet",
+  "noEquipmentInfo": "Add the machines and brewers you use (super-automatic, espresso machine, V60, French press…). Each one has its own settings, so your recipes match your gear.",
+  "whatKindOfEquipment": "What kind of equipment?",
+  "startsTypical": "It starts with typical settings. You can change everything.",
+  "startsEmpty": "Start empty and add your own settings",
+  "deleteNamedAsk": "Delete {name}?",
+  "@deleteNamedAsk": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRecipesUseIt": "No recipes use it. This cannot be undone.",
+  "recipesLost": "{n, plural, =1{Its 1 recipe will be permanently deleted from your coffees. This cannot be undone.} other{Its {n} recipes will be permanently deleted from your coffees. This cannot be undone.}}",
+  "@recipesLost": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noVolume": "No volume · tap to set",
+  "addDrink": "Add drink",
+  "addDrinkHint": "e.g. Cortado, Iced latte",
+  "removeSettingAsk": "Remove \"{name}\"?",
+  "@removeSettingAsk": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "changeTypeAsk": "Change the type of \"{name}\"?",
+  "@changeTypeAsk": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "valuesLost": "{n, plural, =1{1 recipe has a value for \"{name}\". Those values will be cleared when you save this equipment.} other{{n} recipes have a value for \"{name}\". Those values will be cleared when you save this equipment.}}",
+  "@valuesLost": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "newEquipment": "New equipment",
+  "editEquipment": "Edit equipment",
+  "deleteEquipment": "Delete equipment",
+  "grinderUsed": "Grinder used",
+  "drinks": "Drinks",
+  "addDrinksInfo": "Add the drinks you make with it.",
+  "drinksInfo": "Tap a drink to set how much it pours. Everything else (temperature, grind…) is set in each recipe.",
+  "removeDrink": "Remove drink",
+  "equipmentParams": "Settings",
+  "equipmentParamsInfo": "What you adjust on this equipment. Every recipe made with it will ask for these values.",
+  "moveUp": "Move up",
+  "describeLevel": "Level 1–{max}",
+  "@describeLevel": {
+    "placeholders": {
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "describeGrind": "Grind {min}–{max}",
+  "@describeGrind": {
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "describeNumber": "Number",
+  "describeNumberIn": "Number in {unit}",
+  "@describeNumberIn": {
+    "placeholders": {
+      "unit": {
+        "type": "Object"
+      }
+    }
+  },
+  "describeText": "Text",
+  "describeNoOptions": "Options (none yet)",
+  "describeOptions": "Options: {options}",
+  "@describeOptions": {
+    "placeholders": {
+      "options": {
+        "type": "Object"
+      }
+    }
+  },
+  "enterMl": "Enter a number of ml",
+  "drinkVolume": "{drink} volume",
+  "@drinkVolume": {
+    "placeholders": {
+      "drink": {
+        "type": "Object"
+      }
+    }
+  },
+  "mlHint": "e.g. 40",
+  "emptyNoVolume": "Leave empty for no volume",
+  "settingNeedsName": "Give the setting a name",
+  "setHighest": "Set the highest value",
+  "lowestSmaller": "The lowest value must be smaller than the highest",
+  "newSetting": "New setting",
+  "editSetting": "Edit setting",
+  "name": "Name",
+  "typeOfValue": "Type of value",
+  "numberOfLevels": "Number of levels",
+  "grindRange": "Grind range",
+  "finest": "Finest",
+  "coarsest": "Coarsest",
+  "dialSteps": "Steps on the dial",
+  "stepWhole": "Whole (4)",
+  "stepHalves": "Halves (4.5)",
+  "stepTenths": "Tenths (4.3)",
+  "unitHint": "Unit (g, ml, °C, s…)",
+  "optionsHint": "Options, separated by commas",
+  "definesOnly": "This defines the setting only. The actual value is saved in each recipe.",
+  "notANumber": "Not a number",
+  "lowerThing": "Lower {name}",
+  "@lowerThing": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "raiseThing": "Raise {name}",
+  "@raiseThing": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "typeSuperAutomatic": "Super-automatic",
+  "typeEspresso": "Espresso machine",
+  "typePourOver": "Pour-over / filter",
+  "typeImmersion": "Immersion (French press, AeroPress…)",
+  "typeMoka": "Moka pot",
+  "typeOther": "Other",
+  "kindLevel": "Level (1 to N)",
+  "kindNumber": "Number with unit",
+  "kindGrind": "Grind setting",
+  "kindText": "Text",
+  "kindChoice": "List of options",
+  "termTemperature": "Temperature",
+  "termStrength": "Coffee strength",
+  "termAmount": "Coffee amount",
+  "termGrind": "Grind",
+  "termVolume": "Volume",
+  "termDose": "Dose",
+  "termYield": "Yield",
+  "termTime": "Time",
+  "termWaterTemperature": "Water temperature",
+  "termWater": "Water",
+  "termBloom": "Bloom",
+  "termTotalTime": "Total time",
+  "termSteepTime": "Steep time",
+  "termHeat": "Heat",
+  "drinkWithMilk": "With milk",
+  "drinkFilter": "Filter",
+  "drinkRegular": "Regular",
+  "drinkConcentrate": "Concentrate",
+  "drinkCoffeeWithMilk": "Coffee with milk",
+  "drinkLong": "Long",
+  "drinkFilterStyle": "Filter style",
+  "closeSearch": "Close search",
+  "librarySearchHint": "Name, roaster, origin, notes…",
+  "compareTwo": "You can compare two coffees at a time",
+  "compare": "Compare",
+  "pickMore": "{n, plural, =1{Pick 1 more} other{Pick {n} more}}",
+  "@pickMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "addCoffee": "Add coffee",
+  "stopComparing": "Stop comparing",
+  "compareSelected": "Compare · {n}/2 selected",
+  "@compareSelected": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "atHome": "At home",
+  "library": "Library",
+  "nothingAtHome": "Nothing at home",
+  "nothingAtHomeInfo": "No bag is open or waiting to be opened. Add a new one, or look through every coffee you have had.",
+  "noCoffeeMatchesFilters": "No coffee here has everything the filters ask for.",
+  "shelfEmpty": "Your coffee shelf is empty",
+  "shelfEmptyInfo": "Scan the barcode of your next bag or add it by name.",
+  "addFirstCoffee": "Add your first coffee",
+  "tryOtherWords": "Try other words.",
+  "sortBy": "Sort by",
+  "sortOrder": "Order",
+  "scanBarcodeOrBag": "Scan barcode or bag",
+  "scanInfo": "Look it up in the catalog",
+  "searchByNameInfo": "Your library and the catalog",
+  "enterManuallyInfo": "Fill in the coffee sheet yourself",
+  "searchLibrary": "Search your library",
+  "searchLibraryInfo": "Find coffees by name, roaster, origin or tasting notes.",
+  "recent": "Recent",
+  "removeFromRecent": "Remove from recent",
+  "hiddenMore": "+{n} more",
+  "@hiddenMore": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "boughtBefore": "Bought before",
+  "overall": "Overall",
+  "wouldBuyAgainAsk": "Would buy again?",
+  "flavourAndAroma": "Flavour and aroma",
+  "whatTaste": "What does it taste like?",
+  "addFlavours": "Add flavours",
+  "otherFlavours": "Other flavours",
+  "flavours": "Flavours",
+  "whatSmell": "What does it smell like?",
+  "addAromas": "Add aromas",
+  "aromas": "Aromas",
+  "aroma": "Aroma",
+  "profile": "Profile",
+  "acidity": "Acidity",
+  "body": "Body",
+  "sweetness": "Sweetness",
+  "bitterness": "Bitterness",
+  "aftertaste": "Aftertaste",
+  "scaleLowF": "Low",
+  "scaleHighF": "High",
+  "scaleBright": "Bright",
+  "scaleLightM": "Light",
+  "scaleHeavyM": "Heavy",
+  "scaleLowSweet": "Low",
+  "scaleHighSweet": "High",
+  "scaleLowBitter": "Low",
+  "scaleHighBitter": "High",
+  "scaleShort": "Short",
+  "scaleLong": "Long",
+  "valueOf5": "{n} of 5",
+  "@valueOf5": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "howDidYouFindIt": "How did you find it?",
+  "addTastingNotes": "Add tasting notes",
+  "barLight": "LIGHT",
+  "barDark": "DARK",
+  "barNotSet": "NOT SET",
+  "notificationsBlocked": "Notifications are blocked. Allow them in Android settings.",
+  "remindAsk": "Remind you when it’s at its best?",
+  "remindInfo": "One reminder when a bag is ready to brew, and one a week before it fades.",
+  "remindMe": "Remind me",
+  "reportThanks": "Thanks. We'll take a look.",
+  "reportDuplicate": "You already reported this coffee.",
+  "reportGone": "This coffee is no longer in the catalog.",
+  "reportVerify": "Verify your email first (Settings › Account).",
+  "reportFailed": "Couldn't send it. Try again later.",
+  "reasonWrongData": "Wrong details",
+  "reasonDuplicate": "Duplicate",
+  "reasonSpam": "Spam",
+  "reasonOffensive": "Offensive",
+  "reasonCopyright": "Copyright",
+  "reasonOther": "Other",
+  "discardAsk": "Discard changes?",
+  "discardInfo": "Your changes have not been saved.",
+  "discard": "Discard",
+  "imageOf": "Photo of {name}",
+  "@imageOf": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "myRating": "My rating",
+  "bagsBought": "Bags bought",
+  "theCoffee": "The coffee",
+  "buying": "Buying",
+  "pricePerKilo": "{price} / kg",
+  "@pricePerKilo": {
+    "placeholders": {
+      "price": {
+        "type": "Object"
+      }
+    }
+  },
+  "stats": "Stats",
+  "favouriteOrigins": "Favourite origins",
+  "favouriteRoasters": "Favourite roasters",
+  "noStats": "No stats yet",
+  "noStatsInfo": "Add a few coffees to see where your beans come from.",
+  "period12Months": "12 months",
+  "periodAll": "All time",
+  "spending": "Spending",
+  "yourRhythm": "Your rhythm",
+  "topRated": "Top rated",
+  "ratings": "Ratings",
+  "yourTaste": "Your taste",
+  "statCoffees": "{n, plural, =1{coffee} other{coffees}}",
+  "@statCoffees": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "statBags": "{n, plural, =1{bag} other{bags}}",
+  "@statBags": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "statOfCoffee": "of coffee",
+  "averageYear": "{amount} a year on average",
+  "@averageYear": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "averageMonth": "{amount} a month on average",
+  "@averageMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "rhythmPerDay": "of coffee\na day",
+  "rhythmLastsUnit": "days",
+  "rhythmLasts": "a 250 g bag\nlasts",
+  "coffeesRated": "{n, plural, =1{1 coffee rated} other{{n} coffees rated}}",
+  "@coffeesRated": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "countriesTried": "{n, plural, =1{country tried} other{countries tried}}",
+  "@countriesTried": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fromCoffeesRated": "From the coffees you rated 4★ or more",
+  "seeAllStats": "See all stats",
+  "seeAllStatsInfo": "Spending, ratings, origins and more",
+  "onThisPhone": "On this phone",
+  "onThisPhoneInfo": "Your library is only saved on this phone.",
+  "roasterCount": "{n, plural, =1{Roaster} other{Roasters}}",
+  "@roasterCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "originCount": "{n, plural, =1{Origin} other{Origins}}",
+  "@originCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "averageRating": "Avg. rating",
+  "channelYear": "Your year in coffee",
+  "channelFreshnessInfo": "When a bag is ready to brew and when to use it soon",
+  "channelYearInfo": "Once a year, when your year in coffee is ready",
+  "notifyYear": "Your {year} in coffee",
+  "@notifyYear": {
+    "placeholders": {
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "notifyYearInfo": "It's ready to open.",
+  "notifyReady": "{name} is ready to brew",
+  "@notifyReady": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "notifyReadyInfo": "It has rested since roasting and is entering its best days.",
+  "notifyUseSoon": "Use {name} soon",
+  "@notifyUseSoon": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "notifyUseSoonInfo": "It has about a week left at its best.",
+  "wrappedYourYear": "Your {year} in coffee",
+  "@wrappedYourYear": {
+    "placeholders": {
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "wrappedYourYearLines": "Your year\nin coffee",
+  "wrappedShare": "Share",
+  "wrappedReplay": "Replay",
+  "wrappedShareFailed": "Couldn't share the image",
+  "wrappedDifferent": "{n, plural, =1{different coffees,\nfrom 1 bag} other{different coffees,\nfrom {n} bags}}",
+  "@wrappedDifferent": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wrappedYouBought": "You bought",
+  "wrappedBeans": "of coffee. That's about\n{count} beans.",
+  "@wrappedBeans": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "wrappedCountries": "countries in your cup",
+  "wrappedTheMost": "{country} the most",
+  "@wrappedTheMost": {
+    "placeholders": {
+      "country": {
+        "type": "Object"
+      }
+    }
+  },
+  "wrappedHighest": "Your highest coffee\ngrew at",
+  "wrappedHarvest": "Your harvest\nof the year",
+  "wrappedRipest": "{n, plural, =1{{month} was your\nripest month: 1 bag} other{{month} was your\nripest month: {n} bags}}",
+  "@wrappedRipest": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "month": {
+        "type": "Object"
+      }
+    }
+  },
+  "wrappedLasts": "{n, plural, =1{A bag lasts you about 1 day.} other{A bag lasts you about {n} days.}}",
+  "@wrappedLasts": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wrappedTasted": "Your year tasted of",
+  "wrappedGoingBack": "You kept going back to",
+  "wrappedBagsFromThem": "{n, plural, =1{1 bag from them} other{{n} bags from them}}",
+  "@wrappedBagsFromThem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wrappedCoffeeOfYear": "Your coffee of the year",
+  "wrappedSealBags": "bags",
+  "wrappedTopCoffees": "Top coffees",
+  "wrappedTopOrigins": "Top origins",
+  "wrappedTopRoaster": "Top roaster",
+  "wrappedTopTaste": "Top taste",
+  "wrappedNumHighest": "highest",
+  "wrappedNumOrigins": "{n, plural, =1{origin} other{origins}}",
+  "@wrappedNumOrigins": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wrappedNumRoasters": "{n, plural, =1{roaster} other{roasters}}",
+  "@wrappedNumRoasters": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "roastLight": "Light",
+  "roastMediumLight": "Medium-light",
+  "roastMedium": "Medium",
+  "roastMediumDark": "Medium-dark",
+  "roastDark": "Dark",
+  "processWashed": "Washed",
+  "processNatural": "Natural",
+  "processHoney": "Honey",
+  "processAnaerobic": "Anaerobic",
+  "processCarbonic": "Carbonic maceration",
+  "processWetHulled": "Wet-hulled",
+  "processExperimental": "Experimental",
+  "processOther": "Other",
+  "speciesArabica": "100% Arabica",
+  "speciesRobusta": "100% Robusta",
+  "speciesBoth": "Arabica / Robusta",
+  "speciesOther": "Other",
+  "brewEspresso": "Espresso",
+  "brewMilk": "Milk drinks",
+  "brewFilter": "Filter",
+  "brewFrenchPress": "French press",
+  "brewAeroPress": "AeroPress",
+  "brewMoka": "Moka pot",
+  "brewColdBrew": "Cold brew",
+  "brewOmni": "Omni",
+  "certOrganic": "Organic",
+  "certFairtrade": "Fairtrade",
+  "certRainforest": "Rainforest Alliance",
+  "certBirdFriendly": "Bird Friendly",
+  "certDemeter": "Demeter (biodynamic)",
+  "decafSwissWater": "Swiss Water",
+  "decafSugarcane": "Sugarcane (EA)",
+  "decafCo2": "CO2",
+  "decafMountainWater": "Mountain Water",
+  "decafMethylene": "Methylene chloride",
+  "decafOther": "Other",
+  "continentAfrica": "Africa",
+  "continentCentralAmerica": "Central America",
+  "continentSouthAmerica": "South America",
+  "continentAsia": "Asia",
+  "continentOceania": "Oceania",
+  "familyFruity": "Fruity",
+  "familyFloral": "Floral",
+  "familySweet": "Sweet",
+  "familyNuttyCocoa": "Nutty / Cocoa",
+  "familySpices": "Spices",
+  "familyRoasted": "Roasted",
+  "familySour": "Sour / Fermented",
+  "familyGreen": "Green / Vegetative",
+  "familyOther": "Other",
+  "sortDateAdded": "Date added",
+  "sortLastPurchase": "Last purchase",
+  "orderNewest": "Newest first",
+  "orderOldest": "Oldest first",
+  "orderHighest": "Highest first",
+  "orderLowest": "Lowest first",
+  "orderMostRecent": "Most recent first",
+  "drinksCount": "{n, plural, =1{1 drink} other{{n} drinks}}",
+  "@drinksCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCount": "{n, plural, =1{1 setting} other{{n} settings}}",
+  "@settingsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recipesCount": "{n, plural, =1{1 recipe} other{{n} recipes}}",
+  "@recipesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "statSpent": "spent",
+  "wrappedDifferentSpoken": "{n, plural, =1{{count} different coffees, from 1 bag} other{{count} different coffees, from {n} bags}}",
+  "@wrappedDifferentSpoken": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "washedAt": "Washing station",
+  "tileFrenchPress": "French press"
+}

@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/models.dart';
 import '../../domain/stats.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../wrapped/wrapped_card.dart';
 
@@ -45,10 +46,10 @@ class _YouScreenState extends ConsumerState<YouScreen> {
     final wrapped = ref.watch(wrappedProvider).value;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('You'),
+        title: Text(l10n.tabYou),
         actions: [
           IconButton(
-            tooltip: 'Settings',
+            tooltip: l10n.settings,
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.push('/settings'),
           ),
@@ -74,11 +75,11 @@ class _YouScreenState extends ConsumerState<YouScreen> {
             ],
             error: (e, _) => [Padding(padding: const EdgeInsets.only(top: 24), child: Text('$e'))],
             data: (s) => s.stats.coffeeCount == 0
-                ? const [
+                ? [
                     EmptyState(
                         icon: Icons.insights,
-                        title: 'No stats yet',
-                        message: 'Add a few coffees to see where your beans come from.'),
+                        title: l10n.noStats,
+                        message: l10n.noStatsInfo),
                   ]
                 : [
                     const SizedBox(height: 12),
@@ -89,9 +90,9 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                     Card(
                       child: ListTile(
                         leading: const Icon(Icons.insights_outlined),
-                        title: const Text('See all stats'),
-                        subtitle: const Text(
-                          'Spending, ratings, origins and more',
+                        title: Text(l10n.seeAllStats),
+                        subtitle: Text(
+                          l10n.seeAllStatsInfo,
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.push('/you/stats'),
@@ -115,13 +116,13 @@ class _AccountHeader extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (title, subtitle, onTap) = switch (account) {
       LocalAccount() => (
-          'On this phone',
-          'Your library is only saved on this phone.',
+          l10n.onThisPhone,
+          l10n.onThisPhoneInfo,
           null
         ),
       SignedInAccount(:final email, :final emailVerified) => (
           email,
-          emailVerified ? 'Signed in' : 'Verify your email',
+          emailVerified ? l10n.signedIn : l10n.verifyYourEmail,
           () => context.push('/settings/account'),
         ),
     };
@@ -152,8 +153,8 @@ class _CoffeesCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final kg = stats.grams / 1000;
     final bought = [
-      if (stats.bagCount > 0) plural(stats.bagCount, 'bag'),
-      if (stats.grams > 0) '${kg.toStringAsFixed(kg >= 100 ? 0 : 1)} kg',
+      if (stats.bagCount > 0) l10n.bags(stats.bagCount),
+      if (stats.grams > 0) '${decimalText(kg, kg >= 100 ? 0 : 1)} kg',
     ].join(' · ');
     return Card(
       child: Padding(
@@ -166,7 +167,7 @@ class _CoffeesCard extends StatelessWidget {
                 children: [
                   _FitText('${stats.coffeeCount}', _numberStyle(44)),
                   _FitText(
-                    stats.coffeeCount == 1 ? 'coffee' : 'coffees',
+                    l10n.statCoffees(stats.coffeeCount),
                     TextStyle(
                       fontSize: 15,
                       height: 1.43,
@@ -265,11 +266,14 @@ class _NumbersRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          tile('$roasters', roasters == 1 ? 'Roaster' : 'Roasters'),
+          tile('$roasters', roasters == 1 ? l10n.roaster : l10n.roasters),
           const SizedBox(width: 12),
-          tile('$origins', origins == 1 ? 'Origin' : 'Origins'),
+          tile('$origins', origins == 1 ? l10n.origin : l10n.origins),
           const SizedBox(width: 12),
-          tile(stats.ratingAverage?.toStringAsFixed(1) ?? '–', 'Avg. rating'),
+          tile(switch (stats.ratingAverage) {
+            final average? => decimalText(average, 1),
+            null => '–',
+          }, l10n.averageRating),
         ],
       ),
     );

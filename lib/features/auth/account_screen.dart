@@ -5,6 +5,7 @@ import '../../core/providers.dart';
 import '../../data/api/api_client.dart';
 import '../../data/auth/auth_service.dart';
 import '../../domain/account.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../settings/export_backup.dart';
 import 'password_dialog.dart';
@@ -57,7 +58,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _notices = before);
-      _message(e is ApiOffline ? 'Not available offline' : "Couldn't save. Try again later.");
+      _message(e is ApiOffline ? l10n.notAvailableOffline : l10n.couldntSave);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -85,7 +86,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Future<void> _resend() async {
     final auth = ref.read(authServiceProvider);
     if (await _try(auth.sendVerification) && mounted) {
-      _message('Verification email sent.', icon: Icons.mark_email_read_outlined);
+      _message(l10n.verificationSent, icon: Icons.mark_email_read_outlined);
     }
   }
 
@@ -94,7 +95,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (!mounted) return;
     final account = ref.read(accountProvider);
     if (account is SignedInAccount && !account.emailVerified) {
-      _message('Not verified yet. Open the link in the email we sent you.');
+      _message(l10n.notVerifiedYet);
     }
   }
 
@@ -102,11 +103,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final auth = ref.read(authServiceProvider);
     final passwords = await showDialog<Passwords>(
       context: context,
-      builder: (_) => const PasswordDialog(title: 'Change password', askNew: true),
+      builder: (_) => PasswordDialog(title: l10n.changePassword, askNew: true),
     );
     if (passwords == null || !mounted) return;
     if (await _try(() => auth.changePassword(passwords.current, passwords.next)) && mounted) {
-      _message('Password changed.', icon: Icons.check_circle_outline);
+      _message(l10n.passwordChanged, icon: Icons.check_circle_outline);
     }
   }
 
@@ -114,20 +115,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Delete account?'),
+        title: Text(l10n.deleteAccountAsk),
         scrollable: true,
-        content: const Text(
-            'This permanently deletes your account, its library on this phone '
-            '(photos included) and anything it has in the cloud. Coffees you added '
-            'to the public database stay, without your name on them.\n\n'
-            'This cannot be undone.'),
+        content: Text(
+            l10n.deleteAccountInfo),
         actions: [
           TextButton(
               onPressed: () => exportBackup(context, ref),
-              child: const Text('Export backup first')),
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+              child: Text(l10n.exportFirst)),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(l10n.cancel)),
           FilledButton(
-              onPressed: () => Navigator.pop(d, true), child: const Text('Delete account')),
+              onPressed: () => Navigator.pop(d, true), child: Text(l10n.deleteAccount)),
         ],
       ),
     );
@@ -139,7 +137,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (account.hasPassword) {
       final passwords = await showDialog<Passwords>(
         context: context,
-        builder: (_) => const PasswordDialog(title: "Confirm it's you"),
+        builder: (_) => PasswordDialog(title: l10n.confirmItsYou),
       );
       if (passwords == null || !mounted) return;
       if (!await _try(() => auth.reauthenticateWithPassword(passwords.current))) return;
@@ -154,9 +152,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       if (!mounted) return;
       setState(() => _deleting = false);
       _message(e is ApiOffline
-          ? 'No connection. Nothing was removed from this phone.'
-          : "Couldn't delete the account. Nothing was removed from this phone. "
-              'Try again later.');
+          ? l10n.deleteOffline
+          : l10n.deleteFailed);
     }
   }
 
@@ -166,7 +163,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (account is! SignedInAccount) return const Scaffold();
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
+      appBar: AppBar(title: Text(l10n.account)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -174,7 +171,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.alternate_email),
             title: Text(account.email),
-            subtitle: Text(account.emailVerified ? 'Email verified' : 'Email not verified'),
+            subtitle: Text(account.emailVerified ? l10n.emailVerified : l10n.emailNotVerified),
           ),
           if (!account.emailVerified)
             Card(
@@ -183,17 +180,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Verify your email', style: Theme.of(context).textTheme.titleMedium),
+                    Text(l10n.verifyYourEmail, style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 4),
-                    const Text('Open the link we sent you. You need it to add coffees to '
-                        'the public database.'),
+                    Text(l10n.verifyInfo),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       children: [
-                        TextButton(onPressed: _resend, child: const Text('Resend')),
+                        TextButton(onPressed: _resend, child: Text(l10n.resend)),
                         FilledButton.tonal(
-                            onPressed: _checkVerified, child: const Text("I've verified it")),
+                            onPressed: _checkVerified, child: Text(l10n.iveVerified)),
                       ],
                     ),
                   ],
@@ -204,16 +200,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.password),
-              title: const Text('Change password'),
+              title: Text(l10n.changePassword),
               onTap: _changePassword,
             ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.mail_outline),
-            title: const Text('Email notices'),
+            title: Text(l10n.emailNotices),
             subtitle: Text(_noticesFailed
-                ? 'Not available offline'
-                : 'News about the coffees you add to the public database.'),
+                ? l10n.notAvailableOffline
+                : l10n.emailNoticesInfo),
             value: _notices ?? false,
             onChanged: _notices == null || _saving ? null : _setNotices,
           ),
@@ -227,7 +223,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               style: TextButton.styleFrom(foregroundColor: scheme.error),
               onPressed: () => _delete(account),
               icon: const Icon(Icons.delete_forever_outlined),
-              label: const Text('Delete account'),
+              label: Text(l10n.deleteAccount),
             ),
         ],
       ),

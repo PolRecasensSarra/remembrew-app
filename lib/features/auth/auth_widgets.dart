@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Pieces shared by the sign-in and reset-password screens.
 
 /// Widest the column gets (tablets, Windows).
@@ -154,7 +156,7 @@ class _AuthFieldState extends State<AuthField> {
             focusedErrorBorder: _border(scheme.error, 2),
             suffixIcon: widget.secret
                 ? IconButton(
-                    tooltip: _hidden ? 'Show password' : 'Hide password',
+                    tooltip: _hidden ? l10n.showPassword : l10n.hidePassword,
                     constraints: const BoxConstraints.tightFor(
                       width: 44,
                       height: 44,
@@ -168,8 +170,8 @@ class _AuthFieldState extends State<AuthField> {
                           : Icons.visibility_off_outlined,
                       size: 20,
                       semanticLabel: _hidden
-                          ? 'Show password'
-                          : 'Hide password',
+                          ? l10n.showPassword
+                          : l10n.hidePassword,
                     ),
                   )
                 : null,
@@ -241,9 +243,9 @@ class OrDivider extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: Divider(color: color, height: 1, thickness: 1)),
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(horizontal: 12),
-          child: Text('or', style: TextStyle(fontSize: 14)),
+          child: Text(l10n.or, style: TextStyle(fontSize: 14)),
         ),
         Expanded(child: Divider(color: color, height: 1, thickness: 1)),
       ],

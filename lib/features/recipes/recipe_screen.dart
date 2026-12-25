@@ -6,9 +6,11 @@ import 'package:intl/intl.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../domain/countries.dart';
+import '../../domain/enums.dart';
 import '../../domain/equipment.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
+import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
 import '../common/equipment_glyph.dart';
 import '../common/keep_screen_on.dart';
@@ -30,7 +32,7 @@ class RecipeScreen extends ConsumerWidget {
       data: (d) => d == null
           ? Scaffold(
               appBar: AppBar(),
-              body: const EmptyState(icon: Icons.menu_book_outlined, title: 'Recipe not found'),
+              body: EmptyState(icon: Icons.menu_book_outlined, title: l10n.recipeNotFound),
             )
           : KeepScreenOn(child: _RecipeView(recipe: d.$1, detail: d.$2)),
     );
@@ -46,18 +48,17 @@ class _RecipeView extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Delete recipe?'),
-        content: Text('"${recipe.title}" for ${detail.coffee.name} will be permanently deleted. '
-            'This cannot be undone.'),
+        title: Text(l10n.deleteRecipeAsk),
+        content: Text(l10n.deleteRecipeForInfo(detail.coffee.name, recipe.title)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(l10n.delete)),
         ],
       ),
     );
     if (ok != true || !context.mounted) return;
     final repo = ref.read(repositoryProvider);
-    context.pop(); // leave first so "Recipe not found" never flashes
+    context.pop(); // leave first so l10n.recipeNotFound never flashes
     await repo.deleteRecipe(recipe.id!);
   }
 
@@ -78,13 +79,13 @@ class _RecipeView extends ConsumerWidget {
         title: Text(recipe.title),
         actions: [
           IconButton(
-            tooltip: recipe.isFavorite ? 'Remove from favourites' : 'Mark as favourite',
+            tooltip: recipe.isFavorite ? l10n.removeFromFavourites : l10n.markAsFavourite,
             icon: Icon(recipe.isFavorite ? Icons.favorite : Icons.favorite_border,
                 color: recipe.isFavorite ? AppTheme.favoriteColor(context) : null),
             onPressed: () => repo.saveRecipe(recipe.copy()..isFavorite = !recipe.isFavorite),
           ),
           IconButton(
-            tooltip: 'Edit',
+            tooltip: l10n.edit,
             icon: const Icon(Icons.edit_outlined),
             onPressed: () async {
               final result =
@@ -109,9 +110,9 @@ class _RecipeView extends ConsumerWidget {
                 _delete(context, ref);
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
-              PopupMenuItem(value: 'delete', child: Text('Delete recipe')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'duplicate', child: Text(l10n.duplicate)),
+              PopupMenuItem(value: 'delete', child: Text(l10n.deleteRecipe)),
             ],
           ),
         ],
@@ -122,13 +123,13 @@ class _RecipeView extends ConsumerWidget {
           _CoffeeContext(detail: detail),
 
           // ------------------------------------------------- equipment + values
-          SectionLabel(equipment?.name ?? 'Equipment',
+          SectionLabel(equipment?.name ?? l10n.equipment,
               trailing: equipmentGlyph(equipment?.type,
                   size: 20, color: scheme.primary)),
           if ((equipment?.grinder ?? '').isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text('Grinder: ${equipment!.grinder}', style: t.bodyMedium),
+              child: Text(l10n.grinderNamed(equipment!.grinder!), style: t.bodyMedium),
             ),
           Card(
             child: Padding(
@@ -136,7 +137,7 @@ class _RecipeView extends ConsumerWidget {
               child: shown.isEmpty
                   ? Padding(
                       padding: const EdgeInsets.only(top: 14),
-                      child: Text('No settings saved. Tap edit to add them.',
+                      child: Text(l10n.noSettingsTapEdit,
                           style: t.bodyMedium),
                     )
                   : Column(children: [
@@ -148,12 +149,12 @@ class _RecipeView extends ConsumerWidget {
 
           // ------------------------------------------------- result
           if (recipe.rating != null || (recipe.notes ?? '').isNotEmpty) ...[
-            const SectionLabel('Result'),
+            SectionLabel(l10n.result),
             if (recipe.rating != null)
               Row(children: [
                 RatingStars(rating: recipe.rating, size: 26),
                 const SizedBox(width: 10),
-                Text(recipe.rating!.toStringAsFixed(1), style: t.titleLarge),
+                Text(decimalText(recipe.rating!, 1), style: t.titleLarge),
               ]),
             if ((recipe.notes ?? '').isNotEmpty)
               Padding(
@@ -165,7 +166,7 @@ class _RecipeView extends ConsumerWidget {
 
           // ------------------------------------------------- other recipes
           if (others.isNotEmpty) ...[
-            const SectionLabel('Other recipes for this coffee'),
+            SectionLabel(l10n.otherRecipes),
             Wrap(spacing: 8, runSpacing: 6, children: [
               for (final o in others)
                 ActionChip(
@@ -178,7 +179,7 @@ class _RecipeView extends ConsumerWidget {
             ]),
           ],
           const SizedBox(height: 16),
-          Text('Updated ${DateFormat.yMMMd().format(recipe.updatedAt)}',
+          Text(withDay(l10n.updatedOn(DateFormat.yMMMd().format(recipe.updatedAt))),
               style: t.bodySmall?.copyWith(color: scheme.outline)),
         ],
       ),
@@ -200,7 +201,7 @@ class _CoffeeContext extends StatelessWidget {
         .map((o) => '${countryByCode(o.countryCode)?.flag ?? ''} ${countryName(o.countryCode)}')
         .join(', ');
     final traits = [
-      if (c.roastLevel != null) '${c.roastLevel!.label} roast',
+      if (c.roastLevel != null) c.roastLevel!.roastLabel,
       ?c.processLabel,
     ].join(' · ');
 
@@ -249,8 +250,8 @@ class _CoffeeContext extends StatelessWidget {
                     Icon(Icons.local_fire_department_outlined, size: 16, color: scheme.primary),
                     const SizedBox(width: 4),
                     Text(
-                      'Roasted ${DateFormat.MMMd().format(roasted)} · '
-                      '${days == 0 ? 'today' : days == 1 ? '1 day ago' : '$days days ago'}',
+                      '${withDay(l10n.roastedOn(DateFormat.MMMd().format(roasted)))} · '
+                      '${days == 0 ? l10n.today.toLowerCase() : l10n.daysAgo(days!).toLowerCase()}',
                       style: t.bodySmall?.copyWith(color: scheme.primary),
                     ),
                   ]),

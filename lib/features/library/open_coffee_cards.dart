@@ -9,6 +9,8 @@ import '../../core/theme.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/freshness.dart';
 import '../../domain/models.dart';
+import '../../domain/tasting_words.dart';
+import '../../l10n/l10n.dart';
 import '../common/catalog_photo.dart';
 import '../common/equipment_glyph.dart';
 import '../common/widgets.dart';
@@ -98,7 +100,7 @@ class OpenCoffeeCard extends StatelessWidget {
                           Icons.favorite,
                           size: 19,
                           color: AppTheme.favoriteColor(context),
-                          semanticLabel: 'Favourite',
+                          semanticLabel: l10n.favourite,
                         ),
                       ),
                     ),
@@ -150,7 +152,7 @@ class OpenCoffeeCard extends StatelessWidget {
                     if (notes.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        notes.take(3).join(' · '),
+                        noteLabels(notes).take(3).join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic),
@@ -164,7 +166,7 @@ class OpenCoffeeCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              item.favoriteRecipe!,
+                              item.favoriteRecipeTitle!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: t.labelMedium?.copyWith(color: scheme.primary),
@@ -180,7 +182,7 @@ class OpenCoffeeCard extends StatelessWidget {
                         child: c.scaScore != null
                             ? ScaBadge(score: c.scaScore!)
                             : Text(
-                                'Specialty',
+                                l10n.specialty,
                                 style: t.labelSmall?.copyWith(color: scheme.tertiary),
                               ),
                       ),

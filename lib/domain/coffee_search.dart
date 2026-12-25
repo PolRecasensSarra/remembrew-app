@@ -1,6 +1,7 @@
 import 'countries.dart';
 import 'duplicate_keys.dart';
 import 'models.dart';
+import 'tasting_words.dart';
 
 /// What is typed in the library search. A coffee matches when it has every
 /// word somewhere (name, roaster, origin, notes...), whatever the accents and
@@ -22,9 +23,7 @@ class CoffeeSearch {
       c.roaster,
       c.edition,
       c.importer,
-      ...c.roasterNotes,
-      ...c.flavorTags,
-      ...c.aromaTags,
+      for (final n in [...c.roasterNotes, ...c.flavorTags, ...c.aromaTags]) ...noteSpellings(n),
       c.flavorNotes,
       c.aromaNotes,
       c.personalNotes,
@@ -37,7 +36,7 @@ class CoffeeSearch {
     ].nonNulls.join(' '));
     final countries = normalizeText([
       for (final o in c.origins)
-        if (countryByCode(o.countryCode) case final country?) country.name,
+        if (countryByCode(o.countryCode) case final country?) ...country.names,
     ].join(' '));
     // Two letters are in too many country names.
     return _words.every((w) => text.contains(w) || (w.length > 2 && countries.contains(w)));

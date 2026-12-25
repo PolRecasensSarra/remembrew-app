@@ -56,18 +56,18 @@ void main() {
   // its own lists must say exactly the same as the catalog.
   group('the app lists match the catalog', () {
     test('enums: same values, same order, same labels', () {
-      expect(_pairs(CoffeeForm.values, (v) => v.label), _pairs(gen.CoffeeForm.values, (v) => v.label));
-      expect(_pairs(RoastLevel.values, (v) => v.label), _pairs(gen.RoastLevel.values, (v) => v.label));
-      expect(_pairs(ProcessMethod.values, (v) => v.label), _pairs(gen.ProcessMethod.values, (v) => v.label));
-      expect(_pairs(Species.values, (v) => v.label), _pairs(gen.Species.values, (v) => v.label));
-      expect(_pairs(Composition.values, (v) => v.label), _pairs(gen.Composition.values, (v) => v.label));
-      expect(_pairs(BrewTarget.values, (v) => v.label), _pairs(gen.BrewTarget.values, (v) => v.label));
+      expect(_pairs(CoffeeForm.values, (v) => v.label), _pairs(gen.CoffeeForm.values, (v) => v.english));
+      expect(_pairs(RoastLevel.values, (v) => v.label), _pairs(gen.RoastLevel.values, (v) => v.english));
+      expect(_pairs(ProcessMethod.values, (v) => v.label), _pairs(gen.ProcessMethod.values, (v) => v.english));
+      expect(_pairs(Species.values, (v) => v.label), _pairs(gen.Species.values, (v) => v.english));
+      expect(_pairs(Composition.values, (v) => v.label), _pairs(gen.Composition.values, (v) => v.english));
+      expect(_pairs(BrewTarget.values, (v) => v.label), _pairs(gen.BrewTarget.values, (v) => v.english));
     });
 
     test('countries: same codes, names and continents', () {
       expect(
-        [for (final c in coffeeCountries) (c.code, c.name, c.continent)],
-        [for (final c in gen.catalogCountries) (c.code, c.name, c.continent.label)],
+        [for (final c in coffeeCountries) (c.code, c.name, c.continent.label)],
+        [for (final c in gen.catalogCountries) (c.code, c.name, c.continent.english)],
       );
     });
 
