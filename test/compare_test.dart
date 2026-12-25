@@ -16,7 +16,6 @@ import 'package:remembrew/domain/enums.dart';
 import 'package:remembrew/domain/models.dart';
 import 'package:remembrew/features/catalog/catalog_coffee_screen.dart';
 import 'package:remembrew/features/common/widgets.dart';
-import 'package:remembrew/features/compare/compare_drawings.dart';
 import 'package:remembrew/features/compare/compare_picker.dart';
 import 'package:remembrew/features/compare/compare_screen.dart';
 import 'package:remembrew/features/detail/coffee_detail_screen.dart';
@@ -712,17 +711,13 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('altitude: 0 m on both has no card', (tester) async {
+    testWidgets('altitude: 0 m on both has no row', (tester) async {
       await _compare(
         tester,
         Coffee(name: 'Alpha', origins: [_origin('KE', min: 0)]),
         Coffee(name: 'Bravo', origins: [_origin('BR', max: 0)]),
       );
       expect(_onPage('Altitude'), findsNothing);
-      expect(
-        find.byWidgetPredicate((w) => w is CustomPaint && w.painter is AltitudePeaks),
-        findsNothing,
-      );
       expect(tester.takeException(), isNull);
     });
 

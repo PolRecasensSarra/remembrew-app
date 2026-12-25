@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 /// The colour of each side, on every drawing of the page.
@@ -122,80 +120,4 @@ class RoastBean extends CustomPainter {
 
   @override
   bool shouldRepaint(RoastBean old) => old.color != color || old.dark != dark;
-}
-
-/// A mountain for each coffee, as high as it grows, on the same scale.
-class AltitudePeaks extends CustomPainter {
-  const AltitudePeaks(this.a, this.b, this.colA, this.colB, this.dark);
-  final (int, int)? a, b;
-  final Color colA, colB;
-  final bool dark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    void peak(double cx, (int, int)? alt, Color c, bool flip) {
-      if (alt == null) return;
-      canvas.save();
-      if (flip) {
-        canvas.translate(2 * cx, 0);
-        canvas.scale(-1, 1);
-      }
-      final highest = math.max(a?.$2 ?? 0, b?.$2 ?? 0);
-      final top = h - (alt.$2 / highest).clamp(.18, 1.0) * (h - 4);
-      double y(double f) => h - (h - top) * f;
-      final half = w * .205;
-      // The far ridge.
-      final far = Path()
-        ..moveTo(cx - half * .2, h)
-        ..lineTo(cx + half * .52, y(.66))
-        ..quadraticBezierTo(cx + half * .6, y(.70), cx + half * .68, y(.62))
-        ..lineTo(cx + half * 1.05, h)
-        ..close();
-      canvas.drawPath(far, Paint()..color = c.withValues(alpha: .38));
-      final main = Path()
-        ..moveTo(cx - half, h)
-        ..lineTo(cx - half * .46, y(.52))
-        ..lineTo(cx - half * .34, y(.56))
-        ..lineTo(cx - 5, y(.96))
-        ..quadraticBezierTo(cx, y(1.03), cx + 5, y(.96))
-        ..lineTo(cx + half * .3, y(.6))
-        ..lineTo(cx + half * .42, y(.56))
-        ..lineTo(cx + half * .86, h)
-        ..close();
-      canvas.drawPath(main, Paint()..color = c);
-      // Snow on the top.
-      canvas.save();
-      canvas.clipPath(main);
-      final s = (h - top) * .24;
-      final snow = Path()
-        ..moveTo(cx - 40, top - 6)
-        ..lineTo(cx - 40, top + s)
-        ..lineTo(cx - s * .42, top + s)
-        ..lineTo(cx - s * .16, top + s * .74)
-        ..lineTo(cx + s * .1, top + s * 1.12)
-        ..lineTo(cx + s * .32, top + s * .8)
-        ..lineTo(cx + 40, top + s)
-        ..lineTo(cx + 40, top - 6)
-        ..close();
-      canvas.drawPath(snow, Paint()..color = Color.lerp(c, Colors.white, dark ? .8 : .72)!);
-      canvas.restore();
-      canvas.restore();
-    }
-
-    peak(w * .25, a, colA, false);
-    peak(w * .75, b, colB, true);
-    canvas.drawLine(
-      Offset(20, h),
-      Offset(w - 20, h),
-      Paint()
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..color = (dark ? Colors.white : Colors.black).withValues(alpha: .10),
-    );
-  }
-
-  @override
-  bool shouldRepaint(AltitudePeaks old) =>
-      old.a != a || old.b != b || old.colA != colA || old.colB != colB || old.dark != dark;
 }

@@ -106,7 +106,6 @@ class _View extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
     final ca = a.coffee, cb = b.coffee;
-    final (colA, colB) = compareColors(context);
     final value = t.titleMedium!.copyWith(fontWeight: FontWeight.w700, height: 1.25);
     final small = t.bodySmall!.copyWith(color: scheme.onSurfaceVariant);
 
@@ -242,16 +241,13 @@ class _View extends ConsumerWidget {
       ),
     );
 
-    // ---- roast
-    Widget roast(RoastLevel v) => Column(
+    // ---- roast: the bean as an icon
+    Widget roast(RoastLevel v) => Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 74,
-          height: 74,
-          child: CustomPaint(painter: RoastBean(AppTheme.roastColor(v), dark)),
-        ),
-        const SizedBox(height: 10),
-        text(v.label),
+        CustomPaint(size: const Size.square(24), painter: RoastBean(AppTheme.roastColor(v), dark)),
+        const SizedBox(width: 10),
+        Flexible(child: Text(v.label, style: value)),
       ],
     );
 
@@ -314,17 +310,13 @@ class _View extends ConsumerWidget {
       );
     }
 
-    // ---- altitude
-    (int, int)? alt(Coffee c) {
-      final v = [
-        for (final o in c.origins) ...[?o.altitudeMin, ?o.altitudeMax],
-      ]..sort();
-      return v.isEmpty || v.last <= 0 ? null : (v.first, v.last);
-    }
-
-    final aa = alt(ca), ab = alt(cb);
-
     // ---- details
+    // 0 m is as not knowing it.
+    String? altitude(Coffee c) =>
+        c.origins.any((o) => (o.altitudeMin ?? 0) > 0 || (o.altitudeMax ?? 0) > 0)
+        ? c.altitudeLabel
+        : null;
+
     // "Other" tells nothing about the coffee.
     String? process(Coffee c) {
       final known = [
@@ -336,6 +328,7 @@ class _View extends ConsumerWidget {
 
     String? species(Coffee c) => c.species == Species.other ? null : c.speciesLabel;
     final details = <(String, String?, String?)>[
+      (l10n.altitude, altitude(ca), altitude(cb)),
       (l10n.process, process(ca), process(cb)),
       (l10n.variety, ca.varietiesLabel, cb.varietiesLabel),
       (l10n.species, species(ca), species(cb)),
@@ -472,26 +465,6 @@ class _View extends ConsumerWidget {
                     l10n.origin,
                     pair(origin(ca), origin(cb), gap: 8),
                     padding: const EdgeInsets.fromLTRB(10, 16, 10, 20),
-                  ),
-                if (aa != null || ab != null)
-                  card(
-                    l10n.altitude,
-                    Column(
-                      children: [
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          height: 100,
-                          width: double.infinity,
-                          child: CustomPaint(painter: AltitudePeaks(aa, ab, colA, colB, dark)),
-                        ),
-                        const SizedBox(height: 12),
-                        pair(
-                          aa == null ? null : text(ca.altitudeLabel!),
-                          ab == null ? null : text(cb.altitudeLabel!),
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.fromLTRB(0, 16, 0, 20),
                   ),
                 if (details.isNotEmpty)
                   Container(
