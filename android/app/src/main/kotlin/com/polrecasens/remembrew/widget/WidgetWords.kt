@@ -61,7 +61,7 @@ enum class WidgetWords(
       months = "gen febr març abr maig juny jul ag set oct nov des",
       date = { month, day -> "$day $month" },
       readyTomorrow = "A punt demà",
-      readyIn = { "Reposa $it dies més" },
+      readyIn = { "Espera $it dies" },
       butReadyTomorrow = "a punt demà",
       butReadyIn = { "a punt d'aquí a $it dies" },
       lastDay = "Últim dia",

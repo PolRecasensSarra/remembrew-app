@@ -124,7 +124,7 @@ void main() {
     expect(short(15), 'At its best');
     expect(short(38), '4 days left');
     useLanguage('ca');
-    expect(short(4), 'Reposa 3 dies més');
+    expect(short(4), 'Espera 3 dies');
     expect(short(15), 'En el seu punt');
     expect(short(38), 'Queden 4 dies');
     expect(short(60), 'Passat de punt');

@@ -1153,7 +1153,7 @@ class AppLocalizationsCa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'Reposa $n dies més',
+      other: 'Espera $n dies',
       one: 'A punt demà',
     );
     return '$_temp0';

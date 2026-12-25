@@ -326,7 +326,7 @@
   "stageUseSoon": "Gasta'l aviat",
   "stagePast": "Passat de punt",
   "restingReadyToday": "Reposant · a punt avui",
-  "restingShort": "{n, plural, =1{A punt demà} other{Reposa {n} dies més}}",
+  "restingShort": "{n, plural, =1{A punt demà} other{Espera {n} dies}}",
   "restingReadyIn": "{n, plural, =1{Reposant · a punt demà} other{Reposant · a punt d'aquí a {n} dies}}",
   "peakDay": "En el seu punt · dia {n}",
   "useSoonLastDay": "Gasta'l aviat · últim dia",

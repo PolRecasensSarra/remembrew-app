@@ -63,7 +63,7 @@ class WidgetFreshnessTest {
   fun `in Catalan`() {
     assertEquals(
         listOf(
-            "Reposa 3 dies més",
+            "Espera 3 dies",
             "Reposant · a punt d'aquí a 3 dies",
             "A punt demà",
             "Reposant · a punt demà",
