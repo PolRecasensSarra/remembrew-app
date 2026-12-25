@@ -3583,41 +3583,47 @@ abstract class AppLocalizations {
   /// **'Name, roaster, origin, notes…'**
   String get librarySearchHint;
 
-  /// No description provided for @compareTwo.
-  ///
-  /// In en, this message translates to:
-  /// **'You can compare two coffees at a time'**
-  String get compareTwo;
-
   /// No description provided for @compare.
   ///
   /// In en, this message translates to:
   /// **'Compare'**
   String get compare;
 
-  /// No description provided for @pickMore.
+  /// No description provided for @changeCoffee.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, =1{Pick 1 more} other{Pick {n} more}}'**
-  String pickMore(int n);
+  /// **'Change'**
+  String get changeCoffee;
+
+  /// No description provided for @compareWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with…'**
+  String get compareWith;
+
+  /// No description provided for @searchAnyCoffee.
+  ///
+  /// In en, this message translates to:
+  /// **'Search any coffee'**
+  String get searchAnyCoffee;
+
+  /// No description provided for @caffeine.
+  ///
+  /// In en, this message translates to:
+  /// **'Caffeine'**
+  String get caffeine;
+
+  /// No description provided for @withCaffeine.
+  ///
+  /// In en, this message translates to:
+  /// **'With caffeine'**
+  String get withCaffeine;
 
   /// No description provided for @addCoffee.
   ///
   /// In en, this message translates to:
   /// **'Add coffee'**
   String get addCoffee;
-
-  /// No description provided for @stopComparing.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop comparing'**
-  String get stopComparing;
-
-  /// No description provided for @compareSelected.
-  ///
-  /// In en, this message translates to:
-  /// **'Compare · {n}/2 selected'**
-  String compareSelected(Object n);
 
   /// No description provided for @atHome.
   ///
@@ -4068,24 +4074,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My rating'**
   String get myRating;
-
-  /// No description provided for @bagsBought.
-  ///
-  /// In en, this message translates to:
-  /// **'Bags bought'**
-  String get bagsBought;
-
-  /// No description provided for @theCoffee.
-  ///
-  /// In en, this message translates to:
-  /// **'The coffee'**
-  String get theCoffee;
-
-  /// No description provided for @buying.
-  ///
-  /// In en, this message translates to:
-  /// **'Buying'**
-  String get buying;
 
   /// No description provided for @pricePerKilo.
   ///

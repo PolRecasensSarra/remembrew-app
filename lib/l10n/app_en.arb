@@ -1082,26 +1082,13 @@
   "drinkFilterStyle": "Filter style",
   "closeSearch": "Close search",
   "librarySearchHint": "Name, roaster, origin, notes…",
-  "compareTwo": "You can compare two coffees at a time",
   "compare": "Compare",
-  "pickMore": "{n, plural, =1{Pick 1 more} other{Pick {n} more}}",
-  "@pickMore": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
+  "changeCoffee": "Change",
+  "compareWith": "Compare with…",
+  "searchAnyCoffee": "Search any coffee",
+  "caffeine": "Caffeine",
+  "withCaffeine": "With caffeine",
   "addCoffee": "Add coffee",
-  "stopComparing": "Stop comparing",
-  "compareSelected": "Compare · {n}/2 selected",
-  "@compareSelected": {
-    "placeholders": {
-      "n": {
-        "type": "Object"
-      }
-    }
-  },
   "atHome": "At home",
   "library": "Library",
   "nothingAtHome": "Nothing at home",
@@ -1198,9 +1185,6 @@
     }
   },
   "myRating": "My rating",
-  "bagsBought": "Bags bought",
-  "theCoffee": "The coffee",
-  "buying": "Buying",
   "pricePerKilo": "{price} / kg",
   "@pricePerKilo": {
     "placeholders": {

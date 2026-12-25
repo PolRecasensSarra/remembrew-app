@@ -2024,32 +2024,25 @@ class AppLocalizationsCa extends AppLocalizations {
   String get librarySearchHint => 'Nom, torrador, origen, notes…';
 
   @override
-  String get compareTwo => 'Pots comparar dos cafès alhora';
-
-  @override
   String get compare => 'Compara';
 
   @override
-  String pickMore(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'Tria\'n $n més',
-      one: 'Tria\'n 1 més',
-    );
-    return '$_temp0';
-  }
+  String get changeCoffee => 'Canvia';
+
+  @override
+  String get compareWith => 'Compara amb…';
+
+  @override
+  String get searchAnyCoffee => 'Cerca qualsevol cafè';
+
+  @override
+  String get caffeine => 'Cafeïna';
+
+  @override
+  String get withCaffeine => 'Amb cafeïna';
 
   @override
   String get addCoffee => 'Afegeix un cafè';
-
-  @override
-  String get stopComparing => 'Deixa de comparar';
-
-  @override
-  String compareSelected(Object n) {
-    return 'Compara · $n/2 triats';
-  }
 
   @override
   String get atHome => 'A casa';
@@ -2289,15 +2282,6 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get myRating => 'La meva nota';
-
-  @override
-  String get bagsBought => 'Bosses comprades';
-
-  @override
-  String get theCoffee => 'El cafè';
-
-  @override
-  String get buying => 'Compra';
 
   @override
   String pricePerKilo(Object price) {

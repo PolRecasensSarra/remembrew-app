@@ -95,7 +95,7 @@ class _WishlistSheet extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             sliver: SliverList.list(
               children: [
-                CoffeeSheetHeader(coffee: c),
+                CoffeeSheetHeader(coffee: c, compareKey: '${c.id}'),
                 CoffeeSheetBody(coffee: c, emptyOriginMessage: l10n.noOriginDetails),
                 CoffeeDetailsSection(coffee: c),
               ],

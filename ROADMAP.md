@@ -70,11 +70,7 @@ Log each brew (date, recipe used, tweaks, result) to see how grind/dose changes 
 
 Today there are generic templates (super-automatic, espresso machine, pour-over…). If they turn out not to be enough, add a generic "describe your machine" template or shareable presets per model.
 
-## 5. Compare two coffees (on standby)
-
-Built and working (`lib/features/compare/`, route `/compare?a=&b=`): two coffees side by side with origin, roast, SCA, an overlaid sensory radar, tasting tags, price per kg and freshness. The library selection mode is still in place; only the button that starts it was removed. To bring it back, restore the "Compare two coffees" action in `library_screen.dart`.
-
-## 6. Smaller ideas
+## 5. Smaller ideas
 
 - Home-screen widget with the current coffee and its favourite recipe.
 - Share a coffee sheet or a recipe as an image.
