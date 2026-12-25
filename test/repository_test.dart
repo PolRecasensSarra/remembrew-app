@@ -386,7 +386,7 @@ void main() {
     expect(_names(await repo.search(const CoffeeFilter(minAltitude: 2200))), ['Two farms']);
     final saved = (await repo.search(const CoffeeFilter(query: 'two farms'))).single.coffee;
     expect(saved.origins.map((o) => o.producer), ['El Paraíso', 'La Esperanza']);
-    expect(saved.altitudeLabel, '1500–2300 masl');
+    expect(saved.altitudeLabel, '1500–2300 m');
   });
 
   test('restoring a pre-v6 backup moves farm details onto the origin', () async {

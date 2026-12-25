@@ -428,8 +428,8 @@
   "couldNotOpenPage": "Could not open the page",
   "unknownRoaster": "Unknown roaster",
   "unknownCountry": "Unknown country",
-  "masl": "{m} masl",
-  "@masl": {
+  "altitudeValue": "{m} m",
+  "@altitudeValue": {
     "placeholders": {
       "m": {
         "type": "Object"
