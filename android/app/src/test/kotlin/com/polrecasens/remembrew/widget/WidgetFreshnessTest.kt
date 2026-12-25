@@ -74,7 +74,7 @@ class WidgetFreshnessTest {
             "Últim dia",
             "Gasta'l aviat · últim dia",
             "Des del 19 gen",
-            "Passat de punt · dia 51",
+            "Ha perdut frescor · dia 51",
         ),
         said(WidgetWords.CATALAN),
     )
@@ -100,7 +100,7 @@ class WidgetFreshnessTest {
             "Último día",
             "Gástalo pronto · último día",
             "Desde el 19 ene",
-            "Pasado de punto · día 51",
+            "Ha perdido frescura · día 51",
         ),
         said(WidgetWords.SPANISH),
     )

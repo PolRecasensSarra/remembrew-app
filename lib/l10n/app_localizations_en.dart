@@ -1932,6 +1932,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get typeMoka => 'Moka pot';
 
   @override
+  String get typeOther => 'Other';
+
+  @override
   String get kindLevel => 'Level (1 to N)';
 
   @override

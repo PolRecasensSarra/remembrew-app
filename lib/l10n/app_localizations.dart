@@ -3409,6 +3409,12 @@ abstract class AppLocalizations {
   /// **'Moka pot'**
   String get typeMoka;
 
+  /// No description provided for @typeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get typeOther;
+
   /// No description provided for @kindLevel.
   ///
   /// In en, this message translates to:

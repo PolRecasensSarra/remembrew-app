@@ -127,6 +127,6 @@ void main() {
     expect(short(4), 'Espera 3 dies');
     expect(short(15), 'En el seu punt');
     expect(short(38), 'Queden 4 dies');
-    expect(short(60), 'Passat de punt');
+    expect(short(60), 'Ha perdut frescor');
   });
 }

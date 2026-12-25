@@ -1143,7 +1143,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get stageUseSoon => 'Gasta\'l aviat';
 
   @override
-  String get stagePast => 'Passat de punt';
+  String get stagePast => 'Ha perdut frescor';
 
   @override
   String get restingReadyToday => 'Reposant · a punt avui';
@@ -1185,7 +1185,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String pastDay(Object n) {
-    return 'Passat de punt · dia $n';
+    return 'Ha perdut frescor · dia $n';
   }
 
   @override
@@ -1575,10 +1575,10 @@ class AppLocalizationsCa extends AppLocalizations {
       'Aquesta recepta se suprimirà per sempre. No es pot desfer.';
 
   @override
-  String get equipment => 'Aparell';
+  String get equipment => 'Cafetera';
 
   @override
-  String get equipmentList => 'Aparells';
+  String get equipmentList => 'Cafeteres';
 
   @override
   String grinderNamed(Object name) {
@@ -1608,14 +1608,14 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get noRecipesNoGear =>
-      'Afegeix les teves cafeteres a «Aparells» i després desa com prepares cada cafè des de la seva fitxa.';
+      'Afegeix les teves màquines a «Cafeteres» i després desa com prepares cada cafè des de la seva fitxa.';
 
   @override
   String get noRecipesInfo =>
-      'Obre un cafè i ves a «Com el preparo» per desar l\'aparell, la beguda i els valors que fas servir. Totes les receptes surten aquí.';
+      'Obre un cafè i ves a «Com el preparo» per desar la cafetera, la beguda i els paràmetres que fas servir. Totes les receptes surten aquí.';
 
   @override
-  String get addEquipment => 'Afegeix un aparell';
+  String get addEquipment => 'Afegeix una cafetera';
 
   @override
   String get searchRecipes => 'Cafè, torrador o beguda…';
@@ -1624,7 +1624,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get clearSearch => 'Esborra la cerca';
 
   @override
-  String get allEquipment => 'Tots els aparells';
+  String get allEquipment => 'Totes les cafeteres';
 
   @override
   String get favouriteRecipes => 'Preferides';
@@ -1633,7 +1633,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get noRecipesMatch => 'No hi ha cap recepta així';
 
   @override
-  String get addEquipmentFirst => 'Primer, afegeix el teu aparell';
+  String get addEquipmentFirst => 'Primer, afegeix la teva cafetera';
 
   @override
   String get addEquipmentFirstInfo =>
@@ -1641,7 +1641,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get noRecipesForCoffee =>
-      'Desa l\'aparell, la beguda i els valors que fas servir per a aquest cafè.';
+      'Desa la cafetera, la beguda i els paràmetres que fas servir per a aquest cafè.';
 
   @override
   String get chooseDrink => 'Tria o escriu una beguda';
@@ -1659,7 +1659,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get recipesNeedEquipment => 'Cada recepta és per a una cafetera.';
 
   @override
-  String get goToEquipment => 'Ves a «Els meus aparells»';
+  String get goToEquipment => 'Ves a «Les meves cafeteres»';
 
   @override
   String get drink => 'Beguda';
@@ -1675,12 +1675,12 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String equipmentSettings(Object name) {
-    return 'Valors per a $name';
+    return 'Paràmetres: $name';
   }
 
   @override
   String get equipmentNoSettings =>
-      'Aquest aparell encara no té valors. Afegeix-n\'hi a «Els meus aparells».';
+      'Aquesta cafetera encara no té paràmetres. Afegeix-n\'hi a «Les meves cafeteres».';
 
   @override
   String startingFromLast(Object drink) {
@@ -1702,24 +1702,24 @@ class AppLocalizationsCa extends AppLocalizations {
   String get favouriteRecipeInfo => 'Surt al cafè, a la teva biblioteca';
 
   @override
-  String get myEquipment => 'Els meus aparells';
+  String get myEquipment => 'Les meves cafeteres';
 
   @override
-  String get noEquipment => 'Encara no hi ha cap aparell';
+  String get noEquipment => 'Encara no hi ha cap cafetera';
 
   @override
   String get noEquipmentInfo =>
-      'Afegeix les cafeteres que fas servir (superautomàtica, espresso, V60, premsa francesa…). Cadascuna té els seus valors, i així les receptes s\'hi adapten.';
+      'Afegeix les cafeteres que fas servir (superautomàtica, espresso, V60, premsa francesa…). Cadascuna té els seus paràmetres, i així les receptes s\'hi adapten.';
 
   @override
-  String get whatKindOfEquipment => 'Quin tipus d\'aparell és?';
+  String get whatKindOfEquipment => 'Quin tipus de cafetera és?';
 
   @override
   String get startsTypical =>
-      'Comença amb els valors habituals. Ho pots canviar tot.';
+      'Comença amb els paràmetres habituals. Ho pots canviar tot.';
 
   @override
-  String get startsEmpty => 'Comença buit i afegeix-hi els teus valors';
+  String get startsEmpty => 'Comença buida i afegeix-hi els teus paràmetres';
 
   @override
   String deleteNamedAsk(Object name) {
@@ -1767,21 +1767,21 @@ class AppLocalizationsCa extends AppLocalizations {
       n,
       locale: localeName,
       other:
-          '$n receptes tenen un valor a «$name». S\'esborraran quan desis l\'aparell.',
+          '$n receptes tenen un valor a «$name». S\'esborraran quan desis la cafetera.',
       one:
-          '1 recepta té un valor a «$name». S\'esborrarà quan desis l\'aparell.',
+          '1 recepta té un valor a «$name». S\'esborrarà quan desis la cafetera.',
     );
     return '$_temp0';
   }
 
   @override
-  String get newEquipment => 'Aparell nou';
+  String get newEquipment => 'Cafetera nova';
 
   @override
-  String get editEquipment => 'Edita l\'aparell';
+  String get editEquipment => 'Edita la cafetera';
 
   @override
-  String get deleteEquipment => 'Suprimeix l\'aparell';
+  String get deleteEquipment => 'Suprimeix la cafetera';
 
   @override
   String get grinderUsed => 'Molinet que fas servir';
@@ -1800,11 +1800,11 @@ class AppLocalizationsCa extends AppLocalizations {
   String get removeDrink => 'Treu la beguda';
 
   @override
-  String get equipmentParams => 'Valors';
+  String get equipmentParams => 'Paràmetres';
 
   @override
   String get equipmentParamsInfo =>
-      'El que pots ajustar en aquest aparell. Cada recepta que hi facis et demanarà aquests valors.';
+      'El que pots ajustar en aquesta cafetera. Cada recepta que hi facis et demanarà aquests paràmetres.';
 
   @override
   String get moveUp => 'Mou amunt';
@@ -1863,10 +1863,10 @@ class AppLocalizationsCa extends AppLocalizations {
       'El valor més baix ha de ser menor que el més alt';
 
   @override
-  String get newSetting => 'Valor nou';
+  String get newSetting => 'Paràmetre nou';
 
   @override
-  String get editSetting => 'Edita el valor';
+  String get editSetting => 'Edita el paràmetre';
 
   @override
   String get name => 'Nom';
@@ -1935,6 +1935,9 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get typeMoka => 'Cafetera italiana';
+
+  @override
+  String get typeOther => 'Una altra';
 
   @override
   String get kindLevel => 'Nivell (d\'1 a N)';
@@ -2800,8 +2803,8 @@ class AppLocalizationsCa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n valors',
-      one: '1 valor',
+      other: '$n paràmetres',
+      one: '1 paràmetre',
     );
     return '$_temp0';
   }

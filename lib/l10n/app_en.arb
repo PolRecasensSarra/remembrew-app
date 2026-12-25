@@ -1053,6 +1053,7 @@
   "typePourOver": "Pour-over / filter",
   "typeImmersion": "Immersion (French press, AeroPress…)",
   "typeMoka": "Moka pot",
+  "typeOther": "Other",
   "kindLevel": "Level (1 to N)",
   "kindNumber": "Number with unit",
   "kindGrind": "Grind setting",

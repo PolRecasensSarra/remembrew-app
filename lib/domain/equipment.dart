@@ -31,7 +31,7 @@ enum EquipmentType {
         pourOver => l10n.typePourOver,
         immersion => l10n.typeImmersion,
         moka => l10n.typeMoka,
-        other => l10n.otherOne,
+        other => l10n.typeOther,
       };
 
   /// Whether a separate grinder is usually involved.
