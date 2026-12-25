@@ -197,6 +197,8 @@ class _CatalogSheetState extends ConsumerState<_CatalogSheet> {
                   coffee: c,
                   verified: widget.gone ? null : widget.entry.coffee.verified,
                   note: widget.gone ? l10n.goneFromCatalog : null,
+                  // It would leave the form being filled in.
+                  compareKey: widget.onUse == null ? widget.entry.id : null,
                 ),
                 CoffeeSheetBody(coffee: c, emptyOriginMessage: l10n.noOriginDetails),
                 CoffeeDetailsSection(coffee: c),
