@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../core/remembrew_icons.dart';
@@ -152,7 +153,19 @@ class CoffeeSheetHeader extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 8),
-      OriginFlags(origins: c.origins, style: t.bodyLarge),
+      Row(children: [
+        if (c.origins.isNotEmpty) Expanded(child: OriginFlags(origins: c.origins, style: t.bodyLarge)),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
+          onPressed: () => context.push('/compare-with?a=${c.id ?? c.catalogId}'),
+          icon: const Icon(Icons.compare_arrows, size: 18),
+          label: Text(l10n.compare),
+        ),
+      ]),
       if (c.roasterNotes.isNotEmpty) ...[
         const SizedBox(height: 16),
         Text(

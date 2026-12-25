@@ -153,10 +153,11 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/compare',
       builder: (_, state) => CompareScreen(
-        a: int.parse(state.uri.queryParameters['a']!),
-        b: int.parse(state.uri.queryParameters['b']!),
+        a: state.uri.queryParameters['a']!,
+        b: state.uri.queryParameters['b']!,
       ),
     ),
+    GoRoute(path: '/compare-with', builder: (_, state) => ComparePicker(id: state.uri.queryParameters['a']!)),
     GoRoute(
       path: '/recipe/:id',
       builder: (_, state) => RecipeScreen(recipeId: int.parse(state.pathParameters['id']!)),

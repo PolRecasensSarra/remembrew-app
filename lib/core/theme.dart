@@ -18,6 +18,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       brightness: brightness,
+      fontFamilyFallback: const ['Emoji'], // NOMÉS MAQUETA
     );
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
