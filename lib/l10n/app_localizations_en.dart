@@ -897,8 +897,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unknownCountry => 'Unknown country';
 
   @override
-  String masl(Object m) {
-    return '$m masl';
+  String altitudeValue(Object m) {
+    return '$m m';
   }
 
   @override

@@ -172,11 +172,11 @@ String formatWeight(int grams) {
   return '${decimalText(grams / 1000)} kg';
 }
 
-/// "1700–1900 masl", "1500 masl" or null.
+/// "1700–1900 m", "1500 m" or null.
 String? formatAltitude(int? min, int? max) {
   if (min == null && max == null) return null;
-  if (min != null && max != null && min != max) return l10n.masl('$min–$max');
-  return l10n.masl('${min ?? max}');
+  if (min != null && max != null && min != max) return l10n.altitudeValue('$min–$max');
+  return l10n.altitudeValue('${min ?? max}');
 }
 
 /// A coffee (one product / bag reference) in the personal library.

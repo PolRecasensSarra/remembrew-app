@@ -227,10 +227,10 @@ void main() {
     test('altitudeLabel', () {
       Coffee of(Origin o) => Coffee(origins: [o]);
       expect(Coffee().altitudeLabel, isNull);
-      expect(of(Origin(altitudeMin: 1200)).altitudeLabel, '1200 masl');
-      expect(of(Origin(altitudeMax: 1900)).altitudeLabel, '1900 masl');
-      expect(of(Origin(altitudeMin: 1500, altitudeMax: 1500)).altitudeLabel, '1500 masl');
-      expect(of(Origin(altitudeMin: 1700, altitudeMax: 1900)).altitudeLabel, '1700–1900 masl');
+      expect(of(Origin(altitudeMin: 1200)).altitudeLabel, '1200 m');
+      expect(of(Origin(altitudeMax: 1900)).altitudeLabel, '1900 m');
+      expect(of(Origin(altitudeMin: 1500, altitudeMax: 1500)).altitudeLabel, '1500 m');
+      expect(of(Origin(altitudeMin: 1700, altitudeMax: 1900)).altitudeLabel, '1700–1900 m');
     });
 
     test('a new coffee gets a uuid v7 and one format; the form is the first format', () {
@@ -322,7 +322,7 @@ void main() {
           o.varieties, o.harvest, o.process, o.processDetail, o.percent],
           ['ET', 'Guji', 'Hambela', 'Kebado', 1900, 2200, ['Heirloom', 'Bourbon'], '2024/25',
            ProcessMethod.natural, '72 h anaerobic', 40]);
-      expect(o.altitudeLabel, '1900–2200 masl');
+      expect(o.altitudeLabel, '1900–2200 m');
     });
 
     test('a component can have no country, and broken varieties read as empty', () {
@@ -347,7 +347,7 @@ void main() {
       expect(c.harvestLabel, '2025 · 2024/25');
       expect(c.washingStationLabel, 'Kebado');
       expect(c.varietiesLabel, 'Caturra, Bourbon, Heirloom');
-      expect(c.altitudeLabel, '1800–2200 masl');
+      expect(c.altitudeLabel, '1800–2200 m');
       expect(Coffee().varietiesLabel, isNull);
       expect(Coffee().washingStationLabel, isNull);
     });

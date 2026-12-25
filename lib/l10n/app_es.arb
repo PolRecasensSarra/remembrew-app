@@ -257,7 +257,7 @@
   "couldNotOpenPage": "No se ha podido abrir la página",
   "unknownRoaster": "Tostador desconocido",
   "unknownCountry": "País desconocido",
-  "masl": "{m} msnm",
+  "altitudeValue": "{m} m",
   "percentArabica": "{p} % arábica",
   "addToFavourites": "Añadir a favoritos",
   "removeFromFavourites": "Quitar de favoritos",

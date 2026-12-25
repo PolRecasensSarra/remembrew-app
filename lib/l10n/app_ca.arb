@@ -257,7 +257,7 @@
   "couldNotOpenPage": "No s'ha pogut obrir la pàgina",
   "unknownRoaster": "Torrador desconegut",
   "unknownCountry": "País desconegut",
-  "masl": "{m} msnm",
+  "altitudeValue": "{m} m",
   "percentArabica": "{p} % aràbiga",
   "addToFavourites": "Afegeix a preferits",
   "removeFromFavourites": "Treu de preferits",
