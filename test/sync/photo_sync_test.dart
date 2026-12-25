@@ -547,8 +547,8 @@ class _Timer implements Timer {
 
   Future<void> fire() async {
     fired = true;
-    (callback as dynamic)();
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+    // The pass itself, not a fixed wait: a busy machine can take longer.
+    await (callback as Future<void> Function())();
   }
 
   @override

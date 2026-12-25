@@ -115,6 +115,15 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Waits for the catalog photo, which is written to the disk before it shows:
+/// how many turns that takes depends on the machine. Gives up after about 10 s.
+Future<void> _settlePhoto(WidgetTester tester) async {
+  for (var i = 0; i < 300 && find.byType(Image).evaluate().isEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   testWidgets('a verified coffee: the check by its name and its photo', (tester) async {
     await _pumpApp(tester, location: '/catalog/a', coffees: [_withPhoto('a')]);
@@ -125,6 +134,7 @@ void main() {
     expect(find.text('ORIGIN & PROCESS'), findsOneWidget);
     expect(find.text('INFORMATION'), findsOneWidget);
     expect(_content.paths, ['/img/a-1/front.webp']);
+    await _settlePhoto(tester);
     expect(find.byType(Image), findsOneWidget);
   });
 
@@ -313,6 +323,7 @@ void main() {
     appRouter.go('/coffee/$linked');
     await _settle(tester);
     expect(find.byType(VerifiedIcon), findsOneWidget);
+    await _settlePhoto(tester);
     expect(find.byType(Image), findsOneWidget);
     expect(_content.paths, contains('/img/a-1/front.webp'));
 
