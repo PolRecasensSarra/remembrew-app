@@ -8,6 +8,7 @@ import 'package:remembrew/core/providers.dart';
 import 'package:remembrew/core/router.dart';
 import 'package:remembrew/data/coffee_repository.dart';
 import 'package:remembrew/data/db/app_database.dart';
+import 'package:remembrew/data/db/catalog_database.dart';
 import 'package:remembrew/data/catalog/catalog_photos.dart';
 import 'package:remembrew/domain/account.dart';
 import 'package:remembrew/domain/catalog_coffee.dart';
@@ -28,6 +29,17 @@ class _Photos implements CatalogPhotos {
 }
 final shapes = {for (final e in (jsonDecode(File('assets/discover/country_shapes.json').readAsStringSync()) as Map).entries)
   e.key as String: (width: (e.value['w'] as num).toDouble(), height: (e.value['h'] as num).toDouble(), path: e.value['d'] as String)};
+class _Catalog implements CatalogDatabase {
+  _Catalog(this.all);
+  final List<CatalogEntry> all;
+  @override
+  Future<CatalogSearchResult> search(String text, {CoffeeFilter filter = const CoffeeFilter(), Set<String> excluding = const {}, int limit = 100}) async {
+    final f = [for (final e in all) if (!excluding.contains(e.id) && '${e.coffee.name} ${e.roasterName}'.toLowerCase().contains(text.toLowerCase())) e];
+    return CatalogSearchResult(verified: f, verifiedCount: f.length);
+  }
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 void main() {
   setUpAll(() async {
     const d = '/tmp/fl/flutter/bin/cache/artifacts/material_fonts';
@@ -57,7 +69,7 @@ void main() {
     'Burundi Gatukuza': (4.5, [4, 2, 4, 1, 4], 12.9),
   };
   const shots = {
-    'sheet': 'S:Burundi Gatukuza', 'catsheet': 'S:Gachatha', 'pick': 'P:Burundi Gatukuza',
+    'sheet': 'S:Burundi Gatukuza', 'catsheet': 'S:Gachatha', 'pick': 'P:Burundi Gatukuza', 'search': 'P:Burundi Gatukuza', 'docs': 'Burundi Gatukuza|Piedra Azul',
     'cmp': 'Burundi Gatukuza|Piedra Azul', 'cmplong': 'Burundi Gatukuza|Piedra Azul', 'cmpscroll': 'Burundi Gatukuza|Piedra Azul',
     'cat': 'Gachatha|Ngarantua Estate', 'poor': 'Sweet Dreams|Superautomática', 'mix': 'Chocomonkey|Bookkisa',
     'common': 'Burundi Gatukuza|El Triunfo', 'blendsheet': 'S:Sweet Dreams', 'nosheet': 'S:Superautomática',
@@ -68,14 +80,16 @@ void main() {
     for (final MapEntry(key: shot, value: spec) in shots.entries) {
       if (only != null && !only.contains(shot)) continue;
       testWidgets('$shot $dark', (tester) async {
-        final long = !['sheet', 'catsheet', 'blendsheet', 'nosheet', 'pick', 'cmp', 'cmpscroll'].contains(shot);
+        final long = !['sheet', 'catsheet', 'blendsheet', 'nosheet', 'pick', 'search', 'docs', 'cmp', 'cmpscroll'].contains(shot);
         tester.view.devicePixelRatio = 2;
-        tester.view.physicalSize = Size((shot == 'w320' ? 320 : 360) * 2, (shot == 'big' ? 2500 : long ? 2120 : 780) * 2);
+        tester.view.physicalSize = Size((shot == 'w320' || Platform.environment['SCALE'] != null ? 320 : 360) * 2, (shot == 'big' ? 2500 : long ? 2120 : 780) * 2);
+        if (shot == 'docs') { tester.view.devicePixelRatio = 3; tester.view.physicalSize = const Size(1242, 2583); }
         tester.view.padding = const FakeViewPadding(top: 64, bottom: 32);
         tester.view.viewPadding = const FakeViewPadding(top: 64, bottom: 32);
         tester.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
         tester.platformDispatcher.localesTestValue = [Locale(Platform.environment['LANG_APP'] ?? 'ca')];
         if (shot == 'big') tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+        if (Platform.environment['SCALE'] case final s?) tester.platformDispatcher.textScaleFactorTestValue = double.parse(s);
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearAllTestValues);
         SharedPreferences.setMockInitialValues({'discover.recentlyViewed': [for (final n in ['Gachatha', 'El Triunfo']) entries[n]!.id]});
@@ -104,6 +118,7 @@ void main() {
         final box = ProviderContainer(overrides: [
           repositoryProvider.overrideWithValue(repo), sharedPrefsProvider.overrideWithValue(prefs),
           accountProvider.overrideWithValue(const SignedInAccount(uid: 'u', email: 'you@example.com', emailVerified: true)),
+          catalogDatabaseProvider.overrideWithValue(_Catalog(entries.values.toList())),
           catalogPhotosProvider.overrideWithValue(_Photos()),
           countryShapesProvider.overrideWith((ref) async => shapes),
           coffeeDetailProvider.overrideWith((ref, id) async {
@@ -134,6 +149,7 @@ void main() {
           appRouter.push('/compare?a=${ids[a]}&b=${ids[b]}');
         }
         await settle(12);
+        if (shot == 'search') { await tester.enterText(find.byType(TextField).last, 'or'); await tester.pump(const Duration(milliseconds: 300)); await settle(6); FocusManager.instance.primaryFocus?.unfocus(); }
         if (shot == 'cmpscroll') { await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -620)); await settle(6); }
         await tester.runAsync(() async { for (final x in find.byType(Image, skipOffstage: false).evaluate().toList()) { await precacheImage((x.widget as Image).image, x); } });
         await settle(4);

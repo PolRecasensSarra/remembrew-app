@@ -16,9 +16,7 @@ class CoffeeCard extends ConsumerWidget {
   const CoffeeCard({
     super.key,
     required this.item,
-    this.selected,
     this.onTap,
-    this.onLongPress,
     this.showState = true,
     this.hero = true,
     this.personal = true,
@@ -46,10 +44,7 @@ class CoffeeCard extends ConsumerWidget {
   /// sections, whose headers already say it.
   final bool showState;
 
-  /// Non-null while picking coffees to compare: shows a check mark.
-  final bool? selected;
   final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,37 +61,22 @@ class CoffeeCard extends ConsumerWidget {
         c.roasterNotes.isNotEmpty || !personal ? c.roasterNotes : c.flavorTags;
     final badge = personal ? null : item.wishlistBadge;
 
-    final isSelected = selected == true;
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: isSelected ? BorderSide(color: scheme.primary, width: 2) : BorderSide.none,
       ),
       child: InkWell(
         onTap: onTap ?? () => context.push('/coffee/${c.id}'),
-        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Stack(children: [
-                if (hero)
-                  Hero(tag: 'coffee-thumb-${c.id}', child: CoffeeThumb(coffee: c, size: 76))
-                else
-                  CoffeeThumb(coffee: c, size: 76),
-                if (selected != null)
-                  Positioned(
-                    top: 4,
-                    left: 4,
-                    child: Icon(
-                      isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
-                      color: isSelected ? scheme.primary : Colors.white,
-                      shadows: const [Shadow(blurRadius: 4, color: Colors.black45)],
-                    ),
-                  ),
-              ]),
+              if (hero)
+                Hero(tag: 'coffee-thumb-${c.id}', child: CoffeeThumb(coffee: c, size: 76))
+              else
+                CoffeeThumb(coffee: c, size: 76),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

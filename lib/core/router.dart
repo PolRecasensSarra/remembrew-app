@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/account_screen.dart';
 import '../features/catalog/catalog_coffee_screen.dart';
+import '../features/compare/compare_picker.dart';
 import '../features/compare/compare_screen.dart';
 import '../features/detail/coffee_detail_screen.dart';
 import '../features/discover/all_origins_screen.dart';
@@ -157,7 +158,13 @@ final appRouter = GoRouter(
         b: state.uri.queryParameters['b']!,
       ),
     ),
-    GoRoute(path: '/compare-with', builder: (_, state) => ComparePicker(id: state.uri.queryParameters['a']!)),
+    GoRoute(
+      path: '/compare-with',
+      builder: (_, state) => ComparePicker(
+        a: state.uri.queryParameters['a']!,
+        leaving: state.uri.queryParameters['b'],
+      ),
+    ),
     GoRoute(
       path: '/recipe/:id',
       builder: (_, state) => RecipeScreen(recipeId: int.parse(state.pathParameters['id']!)),

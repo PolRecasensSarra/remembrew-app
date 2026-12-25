@@ -72,9 +72,13 @@ class CoffeeSheetHeader extends StatelessWidget {
     this.personal = false,
     this.verified,
     this.note,
+    this.compareKey,
   });
   final Coffee coffee;
   final bool personal;
+
+  /// The coffee for the comparison (see `compareKeyOf`); null has no button.
+  final String? compareKey;
 
   /// A discreet line under the name.
   final String? note;
@@ -153,19 +157,27 @@ class CoffeeSheetHeader extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 8),
-      Row(children: [
-        if (c.origins.isNotEmpty) Expanded(child: OriginFlags(origins: c.origins, style: t.bodyLarge)),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            side: BorderSide(color: scheme.outlineVariant),
-          ),
-          onPressed: () => context.push('/compare-with?a=${c.id ?? c.catalogId}'),
-          icon: const Icon(Icons.compare_arrows, size: 18),
-          label: Text(l10n.compare),
-        ),
-      ]),
+      if (compareKey case final key?)
+        Row(
+          children: [
+            if (c.origins.isNotEmpty) ...[
+              Expanded(child: OriginFlags(origins: c.origins, style: t.bodyLarge)),
+              const SizedBox(width: 8),
+            ],
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                side: BorderSide(color: scheme.outlineVariant),
+              ),
+              onPressed: () => context.push('/compare-with?a=$key'),
+              icon: const Icon(Icons.compare_arrows, size: 18),
+              label: Text(l10n.compare),
+            ),
+          ],
+        )
+      else
+        OriginFlags(origins: c.origins, style: t.bodyLarge),
       if (c.roasterNotes.isNotEmpty) ...[
         const SizedBox(height: 16),
         Text(

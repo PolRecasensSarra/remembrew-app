@@ -134,6 +134,7 @@ class _DetailView extends ConsumerWidget {
                   verified: c.catalogId != null && c.catalogStatus == CatalogStatus.verified
                       ? true
                       : null,
+                  compareKey: '${c.id}',
                 ),
 
                 _BagSection(detail: detail),

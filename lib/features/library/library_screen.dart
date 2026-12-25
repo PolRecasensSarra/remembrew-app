@@ -28,9 +28,6 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  /// Non-null while picking two coffees to compare.
-  List<int>? _compare;
-
   // Search is a mode of the library, like iOS Mail or WhatsApp: the app bar
   // becomes the field and everything else steps aside (filters, shelf, the
   // add button), leaving only the field and what it finds. It looks through
@@ -167,20 +164,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
-  void _toggleCompare(int id) {
-    final picked = _compare ?? [];
-    setState(() {
-      if (picked.contains(id)) {
-        picked.remove(id);
-      } else if (picked.length < 2) {
-        picked.add(id);
-      } else {
-        showAppMessage(context, l10n.compareTwo, icon: Icons.info_outline);
-      }
-      _compare = picked;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     scrollToTopOnReselect(ref, AppTab.coffees, _scroll);
@@ -195,69 +178,42 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       equipmentNames: {for (final e in equipment) e.id!: e.name},
     );
 
-    final compare = _compare;
-    if (_searching && compare == null) return _buildSearch(context);
+    if (_searching) return _buildSearch(context);
     return Scaffold(
-      floatingActionButton: compare != null
-          ? FloatingActionButton.extended(
-              onPressed: compare.length == 2
-                  ? () {
-                      final ids = [...compare];
-                      setState(() => _compare = null);
-                      context.push('/compare?a=${ids[0]}&b=${ids[1]}');
-                    }
-                  : null,
-              backgroundColor: compare.length == 2 ? null : scheme.surfaceContainerHighest,
-              icon: const Icon(Icons.compare_arrows),
-              label: Text(compare.length == 2 ? l10n.compare : l10n.pickMore(2 - compare.length)),
-            )
-          : FloatingActionButton.extended(
-              onPressed: () => showAddCoffeeSheet(context),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.addCoffee),
-            ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showAddCoffeeSheet(context),
+        icon: const Icon(Icons.add),
+        label: Text(l10n.addCoffee),
+      ),
       body: CustomScrollView(
         controller: _scroll,
         slivers: [
           SliverAppBar(
             floating: true,
             snap: true,
-            leading: compare == null
-                ? null
-                : IconButton(
-                    tooltip: l10n.stopComparing,
-                    icon: const Icon(Icons.close),
-                    onPressed: () => setState(() => _compare = null),
-                  ),
-            title: compare != null
-                ? Text(l10n.compareSelected(compare.length))
-                // Only shrinks on a narrow screen with large text.
-                : const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: _Wordmark(),
-                  ),
-            actions: compare != null
-                ? null
-                : [
-                    IconButton(
-                      tooltip: l10n.search,
-                      icon: const Icon(Icons.search),
-                      onPressed: _openSearch,
-                    ),
-                    _FiltersButton(
-                      on: filter.activeCount > 0,
-                      onPressed: () => showLibraryFilterSheet(
-                        context,
-                        initial: filter,
-                        onApply: notifier.update,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-            // Compare is on standby: the screen and route exist, but there is
-            // no entry point in the UI for now (see ROADMAP.md).
-            bottom: compare != null || active.isEmpty
+            // Only shrinks on a narrow screen with large text.
+            title: const FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: _Wordmark(),
+            ),
+            actions: [
+              IconButton(
+                tooltip: l10n.search,
+                icon: const Icon(Icons.search),
+                onPressed: _openSearch,
+              ),
+              _FiltersButton(
+                on: filter.activeCount > 0,
+                onPressed: () => showLibraryFilterSheet(
+                  context,
+                  initial: filter,
+                  onApply: notifier.update,
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            bottom: active.isEmpty
                 ? null
                 : _ActivePills(
                     active,
@@ -344,15 +300,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               }
               Widget card(CoffeeListItem item,
                   {bool showState = true, bool hero = true, bool brief = false}) {
-                final id = item.coffee.id!;
                 return CoffeeCard(
                   item: item,
                   showState: showState,
                   hero: hero,
                   brief: brief,
-                  selected: compare?.contains(id),
-                  onTap: compare != null ? () => _toggleCompare(id) : null,
-                  onLongPress: compare == null ? null : () => _toggleCompare(id),
                 );
               }
 
@@ -398,8 +350,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     ]);
                 body = [
                   if (open.isNotEmpty)
-                    // Comparing picks from the usual cards.
-                    section(l10n.bagsOpen, open, last: sealed.isEmpty, big: compare == null),
+                    section(l10n.bagsOpen, open, last: sealed.isEmpty, big: true),
                   if (sealed.isNotEmpty) section(l10n.bagsUnopened, sealed, last: true),
                 ];
               } else {
