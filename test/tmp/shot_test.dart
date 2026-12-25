@@ -61,7 +61,7 @@ void main() {
     'cmp': 'Burundi Gatukuza|Piedra Azul', 'cmplong': 'Burundi Gatukuza|Piedra Azul', 'cmpscroll': 'Burundi Gatukuza|Piedra Azul',
     'cat': 'Gachatha|Ngarantua Estate', 'poor': 'Sweet Dreams|Superautomática', 'mix': 'Chocomonkey|Bookkisa',
     'common': 'Burundi Gatukuza|El Triunfo', 'blendsheet': 'S:Sweet Dreams', 'nosheet': 'S:Superautomática',
-    'names': 'Tanzania Karatu|Montesol', 'big': 'Burundi Gatukuza|Piedra Azul', 'w320': 'Burundi Gatukuza|Piedra Azul',
+    'names': 'Tanzania Karatu|Montesol', 'equal': 'Burundi Gatukuza|Chocomonkey', 'same': 'Bookkisa|Basha Bekele', 'big': 'Burundi Gatukuza|Piedra Azul', 'w320': 'Burundi Gatukuza|Piedra Azul',
   };
   for (final dark in [false, true]) {
     for (final MapEntry(key: shot, value: spec) in shots.entries) {
@@ -69,7 +69,7 @@ void main() {
       testWidgets('$shot $dark', (tester) async {
         final long = !['sheet', 'catsheet', 'blendsheet', 'nosheet', 'pick', 'cmp', 'cmpscroll'].contains(shot);
         tester.view.devicePixelRatio = 2;
-        tester.view.physicalSize = Size((shot == 'w320' ? 320 : 360) * 2, (shot == 'big' ? 2300 : long ? 1620 : 780) * 2);
+        tester.view.physicalSize = Size((shot == 'w320' ? 320 : 360) * 2, (shot == 'big' ? 2500 : long ? 2120 : 780) * 2);
         tester.view.padding = const FakeViewPadding(top: 64, bottom: 32);
         tester.view.viewPadding = const FakeViewPadding(top: 64, bottom: 32);
         tester.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
@@ -128,7 +128,7 @@ void main() {
           appRouter.push('/compare?a=${ids[a]}&b=${ids[b]}');
         }
         await settle(12);
-        if (shot == 'cmpscroll') { await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -480)); await settle(6); }
+        if (shot == 'cmpscroll') { await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -620)); await settle(6); }
         await tester.runAsync(() async { for (final x in find.byType(Image, skipOffstage: false).evaluate().toList()) { await precacheImage((x.widget as Image).image, x); } });
         await settle(4);
         debugDisableShadows = false;
