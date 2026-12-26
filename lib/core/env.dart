@@ -3,12 +3,12 @@
 /// preview) have no backend: no Firebase, no account.
 enum AppEnv {
   dev(
-    apiBase: 'https://coffee-db-api-dev.remembrew.workers.dev',
-    contentBase: 'https://coffee-db-content-dev.remembrew.workers.dev',
+    apiBase: 'https://coffee-db-api-dev.brewari.workers.dev',
+    contentBase: 'https://coffee-db-content-dev.brewari.workers.dev',
   ),
   prod(
-    apiBase: 'https://coffee-db-api-prod.remembrew.workers.dev',
-    contentBase: 'https://coffee-db-content-prod.remembrew.workers.dev',
+    apiBase: 'https://coffee-db-api-prod.brewari.workers.dev',
+    contentBase: 'https://coffee-db-content-prod.brewari.workers.dev',
   ),
   none(apiBase: '', contentBase: '');
 

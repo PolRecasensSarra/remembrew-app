@@ -9,7 +9,7 @@ tag="${1:?usage: release_notes.sh <tag>}"
 if [ -n "${GITHUB_REPOSITORY:-}" ]; then
   default_url="${GITHUB_SERVER_URL:-https://github.com}/$GITHUB_REPOSITORY"
 else
-  default_url="https://github.com/PolRecasensSarra/remembrew-app"
+  default_url="https://github.com/PolRecasensSarra/brewari-app"
 fi
 repo_url="${REPO_URL:-$default_url}"
 prev="$(git describe --tags --abbrev=0 "${tag}^" 2>/dev/null || true)"

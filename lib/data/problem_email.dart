@@ -4,7 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../l10n/l10n.dart';
 
 /// Where problems with the app are written to.
-const supportEmail = 'remembrew.coffeedb@gmail.com';
+const supportEmail = 'brewari.coffeedb@gmail.com';
 
 /// The phone and its Android ("Google Pixel 8 · Android 15"), or null where
 /// the app cannot ask for it.
