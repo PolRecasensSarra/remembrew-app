@@ -1,4 +1,4 @@
-package com.polrecasens.remembrew.widget
+package com.polrecasens.brewari.widget
 
 import android.content.Context
 import android.content.Intent
@@ -6,7 +6,7 @@ import android.os.Build
 import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.core.widget.RemoteViewsCompat
-import com.polrecasens.remembrew.R
+import com.polrecasens.brewari.R
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt

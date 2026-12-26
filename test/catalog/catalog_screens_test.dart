@@ -2,14 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/detail/purchase_sheet.dart';
-import 'package:remembrew/features/edit/coffee_edit_screen.dart';
-import 'package:remembrew/features/wishlist/wishlist_screen.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/detail/purchase_sheet.dart';
+import 'package:brewari/features/edit/coffee_edit_screen.dart';
+import 'package:brewari/features/wishlist/wishlist_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

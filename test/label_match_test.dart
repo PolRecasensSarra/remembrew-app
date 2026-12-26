@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/countries.dart';
-import 'package:remembrew/domain/label_match.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/countries.dart';
+import 'package:brewari/domain/label_match.dart';
 
 void main() {
   final data =

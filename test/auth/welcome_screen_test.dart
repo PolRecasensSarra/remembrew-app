@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/theme.dart';
-import 'package:remembrew/data/auth/auth_service.dart';
-import 'package:remembrew/features/auth/auth_widgets.dart';
-import 'package:remembrew/features/auth/google_logo.dart';
-import 'package:remembrew/features/auth/reset_password_screen.dart';
-import 'package:remembrew/features/auth/welcome_screen.dart';
+import 'package:brewari/core/theme.dart';
+import 'package:brewari/data/auth/auth_service.dart';
+import 'package:brewari/features/auth/auth_widgets.dart';
+import 'package:brewari/features/auth/google_logo.dart';
+import 'package:brewari/features/auth/reset_password_screen.dart';
+import 'package:brewari/features/auth/welcome_screen.dart';
 
 import 'fake_auth_service.dart';
 

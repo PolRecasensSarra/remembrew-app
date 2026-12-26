@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/core/router.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/main.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/core/router.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -59,7 +59,7 @@ Future<CoffeeRepository> pumpLibrary(
   if (filter != null) container.read(filterProvider.notifier).update(filter);
   appRouter.go('/');
   await tester.pumpWidget(
-    UncontrolledProviderScope(container: container, child: const RemembrewApp()),
+    UncontrolledProviderScope(container: container, child: const BrewariApp()),
   );
   await settle(tester);
   return repo;

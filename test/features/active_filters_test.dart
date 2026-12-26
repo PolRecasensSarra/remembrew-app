@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/flavor_wheel.dart';
-import 'package:remembrew/features/discover/active_filters.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/flavor_wheel.dart';
+import 'package:brewari/features/discover/active_filters.dart';
 
 void main() {
   const names = {'r1': 'Nomad Coffee'};

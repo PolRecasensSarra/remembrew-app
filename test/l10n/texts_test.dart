@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:remembrew/domain/duplicate_keys.dart';
-import 'package:remembrew/domain/tasting_words.dart';
-import 'package:remembrew/l10n/l10n.dart';
+import 'package:brewari/domain/duplicate_keys.dart';
+import 'package:brewari/domain/tasting_words.dart';
+import 'package:brewari/l10n/l10n.dart';
 
 Map<String, Object?> _arb(String code) =>
     jsonDecode(File('lib/l10n/app_$code.arb').readAsStringSync()) as Map<String, Object?>;

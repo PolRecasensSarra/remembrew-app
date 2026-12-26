@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/catalog_submission.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/domain/uuid_v7.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/catalog_submission.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/domain/uuid_v7.dart';
 
 import 'submission_validator.dart';
 

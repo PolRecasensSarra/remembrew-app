@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/data/sync/background_sync_task.dart';
-import 'package:remembrew/data/sync/library_store.dart';
-import 'package:remembrew/data/sync/library_sync.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/data/sync/background_sync_task.dart';
+import 'package:brewari/data/sync/library_store.dart';
+import 'package:brewari/data/sync/library_sync.dart';
+import 'package:brewari/domain/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

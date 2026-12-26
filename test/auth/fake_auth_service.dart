@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:remembrew/data/auth/auth_service.dart';
-import 'package:remembrew/domain/account.dart';
+import 'package:brewari/data/auth/auth_service.dart';
+import 'package:brewari/domain/account.dart';
 
 class FakeUser {
   FakeUser(this.uid, this.email, this.password,

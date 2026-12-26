@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/catalog_files.dart';
-import 'package:remembrew/domain/enums.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/catalog_files.dart';
+import 'package:brewari/domain/enums.dart';
 
 import 'fake_content.dart';
 

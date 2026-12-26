@@ -5,9 +5,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
-import 'package:remembrew/data/catalog/catalog_photos.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/data/catalog/catalog_photos.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/models.dart';
 
 import '../helpers.dart';
 import 'fake_content.dart';
@@ -28,7 +28,7 @@ void main() {
 
   setUp(() {
     now = DateTime(2026, 12, 12);
-    final root = Directory.systemTemp.createTempSync('remembrew_photos_');
+    final root = Directory.systemTemp.createTempSync('brewari_photos_');
     addTearDown(() => root.deleteSync(recursive: true));
     directory = Directory(p.join(root.path, CatalogPhotos.folderName));
     content = FakeContent()..answer = (_) async => http.Response.bytes(webp, 200);

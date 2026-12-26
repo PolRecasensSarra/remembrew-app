@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/duplicate_keys.dart';
+import 'package:brewari/domain/duplicate_keys.dart';
 
 /// The shared vectors (coffee-db schema/test-vectors, synced with the
 /// catalog by tool/sync_schema.dart). The API runs the same ones.

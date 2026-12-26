@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/countries.dart';
-import 'package:remembrew/domain/currencies.dart';
-import 'package:remembrew/domain/enum_labels.dart';
-import 'package:remembrew/domain/flavor_wheel.dart';
-import 'package:remembrew/domain/tasting_words.dart';
+import 'package:brewari/domain/countries.dart';
+import 'package:brewari/domain/currencies.dart';
+import 'package:brewari/domain/enum_labels.dart';
+import 'package:brewari/domain/flavor_wheel.dart';
+import 'package:brewari/domain/tasting_words.dart';
 
 void main() {
   group('flavor wheel', () {

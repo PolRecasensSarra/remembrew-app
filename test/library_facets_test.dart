@@ -1,13 +1,13 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/equipment.dart';
-import 'package:remembrew/domain/flavor_wheel.dart';
-import 'package:remembrew/domain/library_facets.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/equipment.dart';
+import 'package:brewari/domain/flavor_wheel.dart';
+import 'package:brewari/domain/library_facets.dart';
+import 'package:brewari/domain/models.dart';
 
 import 'helpers.dart';
 

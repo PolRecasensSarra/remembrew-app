@@ -358,14 +358,14 @@ class _SessionGateState extends State<SessionGate> with WidgetsBindingObserver {
           uploadQueueProvider.overrideWithValue(_uploads),
           librarySyncProvider.overrideWithValue(_sync),
         ],
-        child: const RemembrewApp(),
+        child: const BrewariApp(),
       );
     }
     final theme = _session.prefs.getString('themeMode');
     return LanguageHost(
       language: AppLanguage.read(_session.prefs),
       builder: (context, locale) => MaterialApp(
-        title: 'Remembrew',
+        title: 'Brewari',
         locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,

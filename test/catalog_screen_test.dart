@@ -6,24 +6,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/core/remembrew_icons.dart';
-import 'package:remembrew/core/router.dart';
-import 'package:remembrew/data/api/api_client.dart';
-import 'package:remembrew/data/api/report_api.dart';
-import 'package:remembrew/data/catalog/catalog_photos.dart';
-import 'package:remembrew/data/catalog/catalog_sync.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/data/db/catalog_database.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/common/catalog_photo.dart';
-import 'package:remembrew/features/common/widgets.dart';
-import 'package:remembrew/features/detail/purchase_sheet.dart';
-import 'package:remembrew/l10n/l10n.dart';
-import 'package:remembrew/main.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/core/brewari_icons.dart';
+import 'package:brewari/core/router.dart';
+import 'package:brewari/data/api/api_client.dart';
+import 'package:brewari/data/api/report_api.dart';
+import 'package:brewari/data/catalog/catalog_photos.dart';
+import 'package:brewari/data/catalog/catalog_sync.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/data/db/catalog_database.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/common/catalog_photo.dart';
+import 'package:brewari/features/common/widgets.dart';
+import 'package:brewari/features/detail/purchase_sheet.dart';
+import 'package:brewari/l10n/l10n.dart';
+import 'package:brewari/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -57,7 +57,7 @@ Future<void> _pumpApp(
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   sqfliteFfiInit();
-  final root = Directory.systemTemp.createTempSync('remembrew_sheet_');
+  final root = Directory.systemTemp.createTempSync('brewari_sheet_');
   addTearDown(() => root.deleteSync(recursive: true));
   _content = FakeContent()..answer = (_) async => http.Response.bytes(webp, 200);
   late CatalogDatabase catalog;
@@ -102,7 +102,7 @@ Future<void> _pumpApp(
           ),
         ],
       ],
-      child: const RemembrewApp(),
+      child: const BrewariApp(),
     ),
   );
   await _settle(tester);
@@ -426,7 +426,7 @@ void main() {
   ) async {
     final published = CatalogEntry(CatalogCoffee.fromJson(_withPhoto('a'))!).toCoffee();
     final own = published.copy();
-    final file = File(p.join(Directory.systemTemp.path, 'remembrew_own.webp'))
+    final file = File(p.join(Directory.systemTemp.path, 'brewari_own.webp'))
       ..writeAsBytesSync(webp);
     addTearDown(file.deleteSync);
     await _pumpApp(tester, location: '/');
@@ -439,7 +439,7 @@ void main() {
             catalogPhotosProvider.overrideWithValue(
               CatalogPhotos(
                 content: _content.client,
-                directory: Directory(p.join(Directory.systemTemp.path, 'remembrew_no_photos')),
+                directory: Directory(p.join(Directory.systemTemp.path, 'brewari_no_photos')),
               ),
             ),
           ],
@@ -459,7 +459,7 @@ void main() {
     // A failure leaves the drawing, and it is not asked for again.
     _content.answer = (_) async => http.Response('', 404);
     await show(published..catalogSnapshot = published.catalogSnapshot);
-    expect(find.byIcon(RemembrewIcons.wholeBean), findsOneWidget);
+    expect(find.byIcon(BrewariIcons.wholeBean), findsOneWidget);
     await tester.pump();
     expect(_content.paths, ['/img/a-1/thumb.webp']);
   });

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/flavor_wheel.dart';
-import 'package:remembrew/domain/tasting_words.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/domain/stats.dart';
-import 'package:remembrew/domain/wrapped.dart';
+import 'package:brewari/domain/flavor_wheel.dart';
+import 'package:brewari/domain/tasting_words.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/domain/stats.dart';
+import 'package:brewari/domain/wrapped.dart';
 
 import '../features/wrapped_people.dart';
 

@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/common/filter_menu.dart';
-import 'package:remembrew/features/common/widgets.dart';
-import 'package:remembrew/features/detail/tasting_screen.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/common/filter_menu.dart';
+import 'package:brewari/features/common/widgets.dart';
+import 'package:brewari/features/detail/tasting_screen.dart';
 
 import 'library_harness.dart';
 

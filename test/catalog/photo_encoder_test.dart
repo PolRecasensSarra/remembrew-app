@@ -2,13 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/catalog/photo_encoder.dart';
+import 'package:brewari/data/catalog/photo_encoder.dart';
 
 void main() {
   late String photo;
 
   setUp(() {
-    final dir = Directory.systemTemp.createTempSync('remembrew_photo_');
+    final dir = Directory.systemTemp.createTempSync('brewari_photo_');
     addTearDown(() => dir.deleteSync(recursive: true));
     photo = '${dir.path}/a.jpg';
     File(photo).writeAsBytesSync([1]);

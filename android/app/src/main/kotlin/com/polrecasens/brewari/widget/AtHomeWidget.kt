@@ -1,4 +1,4 @@
-package com.polrecasens.remembrew.widget
+package com.polrecasens.brewari.widget
 
 import android.content.Context
 import android.content.Intent
@@ -6,7 +6,7 @@ import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.widget.RemoteViewsCompat
-import com.polrecasens.remembrew.R
+import com.polrecasens.brewari.R
 
 /** The bags at home: three side by side, or all of them in a list when it is tall. */
 class AtHomeWidget : BaseWidget() {

@@ -125,7 +125,7 @@ class _ComparePickerState extends ConsumerState<ComparePicker> {
     if (found != null) {
       groups = [
         (l10n.library, fresh(found.library)),
-        (l10n.remembrewCatalog, fresh(found.catalog)),
+        (l10n.brewariCatalog, fresh(found.catalog)),
       ];
     } else if (ready) {
       final recent = [

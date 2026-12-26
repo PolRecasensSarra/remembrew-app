@@ -1,4 +1,4 @@
-package com.polrecasens.remembrew.widget
+package com.polrecasens.brewari.widget
 
 import android.content.Context
 import android.graphics.Color

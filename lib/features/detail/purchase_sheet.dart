@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
-import '../../core/remembrew_icons.dart';
+import '../../core/brewari_icons.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/enums.dart';
 import '../../domain/freshness.dart';
@@ -285,12 +285,12 @@ class _PurchaseFormState extends ConsumerState<PurchaseForm> {
                     segments: [
                       ButtonSegment(
                         value: CoffeeForm.wholeBean,
-                        icon: Icon(RemembrewIcons.wholeBean),
+                        icon: Icon(BrewariIcons.wholeBean),
                         label: Text(l10n.wholeBean),
                       ),
                       ButtonSegment(
                         value: CoffeeForm.ground,
-                        icon: Icon(RemembrewIcons.ground),
+                        icon: Icon(BrewariIcons.ground),
                         label: Text(l10n.ground),
                       ),
                     ],

@@ -7,25 +7,25 @@ import 'package:flutter/rendering.dart' show MatrixUtils, RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/core/router.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/domain/countries.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/domain/stats.dart';
-import 'package:remembrew/domain/wrapped.dart';
-import 'package:remembrew/features/wrapped/wrapped_branch.dart';
-import 'package:remembrew/features/wrapped/wrapped_card.dart';
-import 'package:remembrew/features/wrapped/wrapped_globe.dart';
-import 'package:remembrew/features/wrapped/wrapped_label.dart';
-import 'package:remembrew/features/wrapped/wrapped_paint.dart';
-import 'package:remembrew/features/wrapped/wrapped_photos.dart';
-import 'package:remembrew/features/wrapped/wrapped_player.dart';
-import 'package:remembrew/features/wrapped/wrapped_screen.dart';
-import 'package:remembrew/features/wrapped/wrapped_slides.dart';
-import 'package:remembrew/features/wrapped/wrapped_text.dart';
-import 'package:remembrew/main.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/core/router.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/domain/countries.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/domain/stats.dart';
+import 'package:brewari/domain/wrapped.dart';
+import 'package:brewari/features/wrapped/wrapped_branch.dart';
+import 'package:brewari/features/wrapped/wrapped_card.dart';
+import 'package:brewari/features/wrapped/wrapped_globe.dart';
+import 'package:brewari/features/wrapped/wrapped_label.dart';
+import 'package:brewari/features/wrapped/wrapped_paint.dart';
+import 'package:brewari/features/wrapped/wrapped_photos.dart';
+import 'package:brewari/features/wrapped/wrapped_player.dart';
+import 'package:brewari/features/wrapped/wrapped_screen.dart';
+import 'package:brewari/features/wrapped/wrapped_slides.dart';
+import 'package:brewari/features/wrapped/wrapped_text.dart';
+import 'package:brewari/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -398,7 +398,7 @@ void main() {
       await show.open(data, WrappedSlide.bag);
       expect(
         find.bySemanticsLabel(
-          RegExp(r'^2026, Top coffees, Chocomonkey, .*Top taste, Milk chocolate, 27 coffees, .*Remembrew$'),
+          RegExp(r'^2026, Top coffees, Chocomonkey, .*Top taste, Milk chocolate, 27 coffees, .*Brewari$'),
         ),
         findsOneWidget,
       );
@@ -593,7 +593,7 @@ void main() {
   });
 
   testWidgets('a photo gives its main colour; a missing or broken one, brown', (tester) async {
-    final folder = Directory.systemTemp.createTempSync('remembrew_wrapped_');
+    final folder = Directory.systemTemp.createTempSync('brewari_wrapped_');
     addTearDown(() => folder.deleteSync(recursive: true));
     await tester.runAsync(() async {
       Future<String> photo(Color color) async {
@@ -655,7 +655,7 @@ void main() {
 
     testWidgets('the card opens it, and the X and back leave it', (tester) async {
       final asked = <Object?>[];
-      _onChannel(tester, 'remembrew/screen', (call) async => asked.add(call.arguments));
+      _onChannel(tester, 'brewari/screen', (call) async => asked.add(call.arguments));
       await _app(tester, () => _december);
       for (final leave in [
         () => tester.tap(find.byTooltip('Close')),
@@ -684,7 +684,7 @@ void main() {
     });
 
     testWidgets('Share sends an image of 1080 × 1920', (tester) async {
-      final folder = Directory.systemTemp.createTempSync('remembrew_wrapped_');
+      final folder = Directory.systemTemp.createTempSync('brewari_wrapped_');
       addTearDown(() => folder.deleteSync(recursive: true));
       _onChannel(tester, 'plugins.flutter.io/path_provider', (_) async => folder.path);
       final sent = <List<Object?>>[];
@@ -706,7 +706,7 @@ void main() {
       await tester.tap(find.text('Share'));
       await _settle(tester);
       final path = sent.single.single! as String;
-      expect(path, endsWith('remembrew-2026.png'));
+      expect(path, endsWith('brewari-2026.png'));
       final size = await tester.runAsync(() async {
         final codec = await ui.instantiateImageCodec(await File(path).readAsBytes());
         final image = (await codec.getNextFrame()).image;
@@ -899,7 +899,7 @@ Future<void> _app(WidgetTester tester, DateTime Function() today, {String locati
         sharedPrefsProvider.overrideWithValue(prefs),
         wrappedClockProvider.overrideWithValue(today),
       ],
-      child: const RemembrewApp(),
+      child: const BrewariApp(),
     ),
   );
   await _settle(tester);

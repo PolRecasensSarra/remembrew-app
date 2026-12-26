@@ -3,13 +3,13 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:remembrew/data/photo_storage.dart';
+import 'package:brewari/data/photo_storage.dart';
 
 void main() {
   late Directory docs;
 
   setUp(() {
-    docs = Directory.systemTemp.createTempSync('remembrew_photos_');
+    docs = Directory.systemTemp.createTempSync('brewari_photos_');
     PhotoStorage.documentsDirectory = () async => docs;
   });
 

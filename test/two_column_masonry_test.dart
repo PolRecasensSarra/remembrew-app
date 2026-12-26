@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/features/common/two_column_masonry.dart';
+import 'package:brewari/features/common/two_column_masonry.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, List<double> heights) async {

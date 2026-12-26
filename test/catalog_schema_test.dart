@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/catalog/catalog_schema.g.dart' as gen;
-import 'package:remembrew/domain/countries.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/flavor_wheel.dart';
+import 'package:brewari/data/catalog/catalog_schema.g.dart' as gen;
+import 'package:brewari/domain/countries.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/flavor_wheel.dart';
 
 import '../tool/sync_schema.dart';
 

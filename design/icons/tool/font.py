@@ -26,5 +26,5 @@ for i,n in enumerate(names):
 fb=FontBuilder(UPM,isTTF=True); fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs)
 # lsb must equal xMin, or FreeType (Android) shifts the glyph to the left edge.
 fb.setupHorizontalMetrics({g:(UPM,lsb[g]) for g in order}); fb.setupHorizontalHeader(ascent=UPM,descent=0)
-fb.setupNameTable({'familyName':'RemembrewIcons','styleName':'Regular'}); fb.setupOS2(sTypoAscender=UPM,sTypoDescender=0,usWinAscent=UPM,usWinDescent=0); fb.setupPost()
+fb.setupNameTable({'familyName':'BrewariIcons','styleName':'Regular'}); fb.setupOS2(sTypoAscender=UPM,sTypoDescender=0,usWinAscent=UPM,usWinDescent=0); fb.setupPost()
 fb.save(out); json.dump(mapping,open(mapout,'w'),indent=1); print(mapping)

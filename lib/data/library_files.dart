@@ -10,7 +10,7 @@ import 'db/app_database.dart';
 enum MigrationStep { claimed, databaseCopied, photosCopied, pathsRewritten, renamed, saved }
 
 /// Where each account's library lives on this phone: one database
-/// (`remembrew_<uid>.db`) and one photo folder (`photos/<uid>/`).
+/// (`brewari_<uid>.db`) and one photo folder (`photos/<uid>/`).
 ///
 /// Synchronous file calls: a few small files, and nothing else runs meanwhile.
 class LibraryFiles {
@@ -49,7 +49,7 @@ class LibraryFiles {
   final SharedPreferences prefs;
   final void Function(MigrationStep)? onStep;
 
-  String databasePath(String uid) => p.join(databasesDir, 'remembrew_$uid.db');
+  String databasePath(String uid) => p.join(databasesDir, 'brewari_$uid.db');
 
   Directory photosDir(String uid) => Directory(p.join(documentsDir, 'photos', uid));
 

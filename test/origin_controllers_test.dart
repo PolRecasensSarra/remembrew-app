@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/edit/origin_fields.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/edit/origin_fields.dart';
 
 void main() {
   OriginControllers controllers() {

@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/equipment.dart';
-import 'package:remembrew/features/equipment/equipment_edit_screen.dart';
+import 'package:brewari/domain/equipment.dart';
+import 'package:brewari/features/equipment/equipment_edit_screen.dart';
 
 void main() {
   group('EquipmentParam.format', () {

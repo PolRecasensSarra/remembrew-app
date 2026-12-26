@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/for_you.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/for_you.dart';
+import 'package:brewari/domain/models.dart';
 
 import '../catalog/fake_content.dart';
 

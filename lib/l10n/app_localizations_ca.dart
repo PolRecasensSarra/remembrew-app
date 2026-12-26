@@ -305,17 +305,17 @@ class AppLocalizationsCa extends AppLocalizations {
   }
 
   @override
-  String get backupSubject => 'Còpia de seguretat de Remembrew';
+  String get backupSubject => 'Còpia de seguretat de Brewari';
 
   @override
   String get backupNotJson => 'El fitxer no és un JSON vàlid.';
 
   @override
-  String get backupNotOurs => 'Això no és una còpia de seguretat de Remembrew.';
+  String get backupNotOurs => 'Això no és una còpia de seguretat de Brewari.';
 
   @override
   String get backupNewer =>
-      'Aquesta còpia és d\'una versió més nova de Remembrew. Actualitza l\'app per importar-la.';
+      'Aquesta còpia és d\'una versió més nova de Brewari. Actualitza l\'app per importar-la.';
 
   @override
   String get about => 'Sobre l\'app';
@@ -329,7 +329,7 @@ class AppLocalizationsCa extends AppLocalizations {
   }
 
   @override
-  String get problemSubject => 'Problema amb Remembrew';
+  String get problemSubject => 'Problema amb Brewari';
 
   @override
   String get licenses => 'Llicències';
@@ -495,7 +495,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get haveAccount => 'Ja tens un compte?';
 
   @override
-  String get newHere => 'És el primer cop que uses Remembrew?';
+  String get newHere => 'És el primer cop que uses Brewari?';
 
   @override
   String get signIn => 'Inicia la sessió';
@@ -507,7 +507,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get createYourAccount => 'Crea el teu compte';
 
   @override
-  String get signInTo => 'Inicia la sessió a Remembrew';
+  String get signInTo => 'Inicia la sessió a Brewari';
 
   @override
   String get forgotPassword => 'Has oblidat la contrasenya?';
@@ -1543,7 +1543,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get notFoundEnter => 'No hi és? Escriu-lo a mà';
 
   @override
-  String get remembrewCatalog => 'Catàleg de Remembrew';
+  String get brewariCatalog => 'Catàleg de Brewari';
 
   @override
   String get gettingCoffees => 'Baixant els cafès per primera vegada…';

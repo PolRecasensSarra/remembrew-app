@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
-import '../../core/remembrew_icons.dart';
+import '../../core/brewari_icons.dart';
 import '../../core/theme.dart';
 import '../../domain/catalog_coffee.dart';
 import '../../domain/countries.dart';
@@ -50,7 +50,7 @@ class CoffeeHeroImage extends StatelessWidget {
       ),
       child: Center(
         child: Icon(
-          c.form == CoffeeForm.ground ? RemembrewIcons.ground : RemembrewIcons.wholeBean,
+          c.form == CoffeeForm.ground ? BrewariIcons.ground : BrewariIcons.wholeBean,
           size: 110,
           color: Colors.white.withValues(alpha: 0.85),
         ),
@@ -569,7 +569,7 @@ class SpecGrid extends StatelessWidget {
       if (!perComponent) (Icons.place_outlined, l10n.region, regions.isEmpty ? null : regions),
       if (!perComponent) (Icons.landscape_outlined, l10n.altitude, c.altitudeLabel),
       if (!perComponent) (Icons.water_drop_outlined, l10n.process, c.processLabel),
-      if (!perComponent) (RemembrewIcons.variety, l10n.variety, c.varietiesLabel),
+      if (!perComponent) (BrewariIcons.variety, l10n.variety, c.varietiesLabel),
       if (!perComponent) (Icons.agriculture_outlined, l10n.producer, c.producerLabel),
       if (!perComponent)
         (Icons.warehouse_outlined, l10n.washedAt, c.washingStationLabel),
@@ -664,7 +664,7 @@ class OriginComponentTile extends StatelessWidget {
       if ((o.producer ?? '').isNotEmpty) (Icons.agriculture_outlined, o.producer!),
       if ((o.washingStation ?? '').isNotEmpty) (Icons.warehouse_outlined, o.washingStation!),
       if (o.altitudeLabel != null) (Icons.landscape_outlined, o.altitudeLabel!),
-      if (o.varieties.isNotEmpty) (RemembrewIcons.variety, o.varieties.join(', ')),
+      if (o.varieties.isNotEmpty) (BrewariIcons.variety, o.varieties.join(', ')),
       if ((o.harvest ?? '').isNotEmpty) (Icons.event_outlined, o.harvest!),
     ];
     return Card(

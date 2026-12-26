@@ -3,16 +3,16 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
-import 'package:remembrew/data/backup_service.dart';
-import 'package:remembrew/data/coffee_catalog.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/photo_storage.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/equipment.dart';
-import 'package:remembrew/domain/flavor_wheel.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/domain/uuid_v7.dart';
+import 'package:brewari/data/backup_service.dart';
+import 'package:brewari/data/coffee_catalog.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/photo_storage.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/equipment.dart';
+import 'package:brewari/domain/flavor_wheel.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/domain/uuid_v7.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
@@ -479,12 +479,12 @@ void main() {
         () => BackupService(repo)
             .restore(Uint8List.fromList(utf8.encode(jsonEncode(newer))), replace: true),
         throwsA(isA<FormatException>().having(
-            (e) => e.message, 'message', contains('newer version of Remembrew'))));
+            (e) => e.message, 'message', contains('newer version of Brewari'))));
     expect((await repo.search(const CoffeeFilter())).length, before);
   });
 
   test('a failed import leaves no photo files behind', () async {
-    final docs = Directory.systemTemp.createTempSync('remembrew_import_');
+    final docs = Directory.systemTemp.createTempSync('brewari_import_');
     final original = PhotoStorage.documentsDirectory;
     PhotoStorage.documentsDirectory = () async => docs;
     addTearDown(() {
@@ -1424,7 +1424,7 @@ void main() {
     test('a version 4 copy imports with its formats, varieties as a list and a component '
         'without country', () async {
       final v4 = {
-        'format': 'remembrew-backup',
+        'format': 'brewari-backup',
         'version': 4,
         'coffees': [
           {
@@ -1449,7 +1449,7 @@ void main() {
         'equipment': [],
         'recipes': [],
       };
-      final docs = Directory.systemTemp.createTempSync('remembrew_v4_');
+      final docs = Directory.systemTemp.createTempSync('brewari_v4_');
       final original = PhotoStorage.documentsDirectory;
       PhotoStorage.documentsDirectory = () async => docs;
       addTearDown(() {
@@ -1501,7 +1501,7 @@ void main() {
 
     test('a copy with no version counts as old', () async {
       final noVersion = {
-        'format': 'remembrew-backup',
+        'format': 'brewari-backup',
         'coffees': [
           {'id': 1, 'name': 'No version', 'form': 'ground', 'barcode': '5',
             'composition': 'singleOrigin', 'created_at': 0, 'updated_at': 0},

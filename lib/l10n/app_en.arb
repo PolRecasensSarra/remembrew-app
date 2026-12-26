@@ -137,10 +137,10 @@
       }
     }
   },
-  "backupSubject": "Remembrew backup",
+  "backupSubject": "Brewari backup",
   "backupNotJson": "The file is not valid JSON.",
-  "backupNotOurs": "This is not a Remembrew backup.",
-  "backupNewer": "This backup is from a newer version of Remembrew. Update the app to import it.",
+  "backupNotOurs": "This is not a Brewari backup.",
+  "backupNewer": "This backup is from a newer version of Brewari. Update the app to import it.",
   "about": "About",
   "reportProblem": "Report a problem",
   "noEmailApp": "No email app found. Write to {email}",
@@ -151,7 +151,7 @@
       }
     }
   },
-  "problemSubject": "Problem with Remembrew",
+  "problemSubject": "Problem with Brewari",
   "licenses": "Licenses",
   "version": "Version",
   "searchCurrency": "Search currency or code",
@@ -216,11 +216,11 @@
   "signOutInfo": "Your library stays on this phone. It is there again when you sign back in with this account.",
   "signOutUnsaved": "Some changes aren't saved to your account yet. They stay on this phone and are saved when you sign back in here.",
   "haveAccount": "Already have an account?",
-  "newHere": "New to Remembrew?",
+  "newHere": "New to Brewari?",
   "signIn": "Sign in",
   "createAnAccount": "Create an account",
   "createYourAccount": "Create your account",
-  "signInTo": "Sign in to Remembrew",
+  "signInTo": "Sign in to Brewari",
   "forgotPassword": "Forgot password?",
   "atLeastCharacters": "At least {n} characters",
   "@atLeastCharacters": {
@@ -802,7 +802,7 @@
   "findYourCoffeeInfo": "We search your library and the catalog.",
   "alreadyInLibrary": "Already in my library",
   "notFoundEnter": "Not found? Enter it manually",
-  "remembrewCatalog": "Remembrew catalog",
+  "brewariCatalog": "Brewari catalog",
   "gettingCoffees": "Getting the coffees for the first time…",
   "noResults": "No results.",
   "recipeNotFound": "Recipe not found",

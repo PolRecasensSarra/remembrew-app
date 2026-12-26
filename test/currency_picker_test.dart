@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/features/settings/currency_picker.dart';
+import 'package:brewari/features/settings/currency_picker.dart';
 
 void main() {
   String? picked;

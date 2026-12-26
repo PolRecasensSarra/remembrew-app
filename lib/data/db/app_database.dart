@@ -22,7 +22,7 @@ class AppDatabase {
   /// v13: own photos in the cloud (photo ids, pending deletes).
   /// v14: a bag is whole bean or ground.
   static const int schemaVersion = 14;
-  static const String fileName = 'remembrew.db';
+  static const String fileName = 'brewari.db';
 
   /// [legacyGrindMax] is the grinder range the user had configured in v1;
   /// it is used when old Magnifica settings are migrated to equipment.

@@ -1,7 +1,7 @@
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/main.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,14 +23,14 @@ void main() {
         sharedPrefsProvider.overrideWithValue(prefs),
         wrappedClockProvider.overrideWithValue(() => DateTime(2026, 11, 15)),
       ],
-      child: const RemembrewApp(),
+      child: const BrewariApp(),
     ));
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
     }
 
-    expect(find.text('Remembrew', findRichText: true), findsOneWidget);
+    expect(find.text('Brewari', findRichText: true), findsOneWidget);
     expect(find.text('Your coffee shelf is empty'), findsOneWidget);
 
     await tester.tap(find.text('You'));

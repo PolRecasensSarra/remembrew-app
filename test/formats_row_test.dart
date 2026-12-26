@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/detail/coffee_sheet_sections.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/detail/coffee_sheet_sections.dart';
 
 void main() {
   CoffeePackage bean(int? g) => CoffeePackage(weightG: g);

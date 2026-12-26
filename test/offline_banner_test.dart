@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/features/common/widgets.dart';
+import 'package:brewari/features/common/widgets.dart';
 
 void main() {
   Future<void> show(WidgetTester tester, {required bool offline}) => tester.pumpWidget(

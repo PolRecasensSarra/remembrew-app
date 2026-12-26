@@ -553,8 +553,8 @@ class _Wordmark extends StatelessWidget {
         const SizedBox(width: 8),
         Text.rich(
           TextSpan(children: [
-            const TextSpan(text: 'Remem'),
-            TextSpan(text: 'brew', style: TextStyle(color: scheme.primary)),
+            TextSpan(text: 'Brew', style: TextStyle(color: scheme.primary)),
+            const TextSpan(text: 'ari'),
           ]),
           style: style,
         ),

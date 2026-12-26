@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/remembrew_icons.dart';
+import '../../core/brewari_icons.dart';
 import '../../core/theme.dart';
 import '../../domain/enums.dart';
 import '../../l10n/l10n.dart';
@@ -10,22 +10,22 @@ IconData processIcon(ProcessMethod p) => switch (p) {
       ProcessMethod.washed => Icons.water_drop_outlined,
       ProcessMethod.natural => Icons.wb_sunny_outlined,
       ProcessMethod.honey => Icons.hive_outlined,
-      ProcessMethod.anaerobic => RemembrewIcons.anaerobic,
-      ProcessMethod.carbonicMaceration => RemembrewIcons.carbonicMaceration,
+      ProcessMethod.anaerobic => BrewariIcons.anaerobic,
+      ProcessMethod.carbonicMaceration => BrewariIcons.carbonicMaceration,
       ProcessMethod.wetHulled => Icons.grass_outlined,
       ProcessMethod.experimental => Icons.auto_awesome_outlined,
       ProcessMethod.other => Icons.more_horiz,
     };
 
 IconData brewTargetIcon(BrewTarget t) => switch (t) {
-      BrewTarget.espresso => RemembrewIcons.espresso,
-      BrewTarget.milk => RemembrewIcons.milk,
-      BrewTarget.filter => RemembrewIcons.filter,
-      BrewTarget.frenchPress => RemembrewIcons.frenchPress,
-      BrewTarget.aeroPress => RemembrewIcons.aeroPress,
-      BrewTarget.moka => RemembrewIcons.moka,
-      BrewTarget.coldBrew => RemembrewIcons.coldBrew,
-      BrewTarget.omni => RemembrewIcons.omni,
+      BrewTarget.espresso => BrewariIcons.espresso,
+      BrewTarget.milk => BrewariIcons.milk,
+      BrewTarget.filter => BrewariIcons.filter,
+      BrewTarget.frenchPress => BrewariIcons.frenchPress,
+      BrewTarget.aeroPress => BrewariIcons.aeroPress,
+      BrewTarget.moka => BrewariIcons.moka,
+      BrewTarget.coldBrew => BrewariIcons.coldBrew,
+      BrewTarget.omni => BrewariIcons.omni,
     };
 
 /// Its name where there is only room for a word.

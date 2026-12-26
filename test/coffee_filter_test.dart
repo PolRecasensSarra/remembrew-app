@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/db/filter_query.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/flavor_wheel.dart';
+import 'package:brewari/data/db/filter_query.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/flavor_wheel.dart';
 
 /// A filter with every criterion set.
 const _everything = CoffeeFilter(

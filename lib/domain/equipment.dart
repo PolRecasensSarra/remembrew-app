@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import '../core/remembrew_icons.dart';
+import '../core/brewari_icons.dart';
 import '../l10n/l10n.dart';
 import 'uuid_v7.dart';
 
@@ -15,11 +15,11 @@ String? _uuidOf(Map<String, Object?> r) {
 /// Kind of equipment. Each type comes with a template of typical
 /// parameters and drinks that the user can then change freely.
 enum EquipmentType {
-  superAutomatic(RemembrewIcons.superAutomatic),
-  espressoMachine(RemembrewIcons.espressoMachine),
-  pourOver(RemembrewIcons.filter),
-  immersion(RemembrewIcons.frenchPress),
-  moka(RemembrewIcons.moka),
+  superAutomatic(BrewariIcons.superAutomatic),
+  espressoMachine(BrewariIcons.espressoMachine),
+  pourOver(BrewariIcons.filter),
+  immersion(BrewariIcons.frenchPress),
+  moka(BrewariIcons.moka),
   other(Icons.handyman_outlined);
 
   const EquipmentType(this.icon);

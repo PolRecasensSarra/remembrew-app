@@ -306,17 +306,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get backupSubject => 'Copia de seguridad de Remembrew';
+  String get backupSubject => 'Copia de seguridad de Brewari';
 
   @override
   String get backupNotJson => 'El archivo no es un JSON válido.';
 
   @override
-  String get backupNotOurs => 'Esto no es una copia de seguridad de Remembrew.';
+  String get backupNotOurs => 'Esto no es una copia de seguridad de Brewari.';
 
   @override
   String get backupNewer =>
-      'Esta copia es de una versión más nueva de Remembrew. Actualiza la app para importarla.';
+      'Esta copia es de una versión más nueva de Brewari. Actualiza la app para importarla.';
 
   @override
   String get about => 'Sobre la app';
@@ -330,7 +330,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get problemSubject => 'Problema con Remembrew';
+  String get problemSubject => 'Problema con Brewari';
 
   @override
   String get licenses => 'Licencias';
@@ -496,7 +496,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get haveAccount => '¿Ya tienes una cuenta?';
 
   @override
-  String get newHere => '¿Es la primera vez que usas Remembrew?';
+  String get newHere => '¿Es la primera vez que usas Brewari?';
 
   @override
   String get signIn => 'Iniciar sesión';
@@ -508,7 +508,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get createYourAccount => 'Crea tu cuenta';
 
   @override
-  String get signInTo => 'Inicia sesión en Remembrew';
+  String get signInTo => 'Inicia sesión en Brewari';
 
   @override
   String get forgotPassword => '¿Has olvidado la contraseña?';
@@ -1546,7 +1546,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notFoundEnter => '¿No está? Escríbelo a mano';
 
   @override
-  String get remembrewCatalog => 'Catálogo de Remembrew';
+  String get brewariCatalog => 'Catálogo de Brewari';
 
   @override
   String get gettingCoffees => 'Descargando los cafés por primera vez…';

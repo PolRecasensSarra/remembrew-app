@@ -15,10 +15,13 @@ class BackupService {
 
   final CoffeeRepository repo;
 
-  static const format = 'remembrew-backup';
+  static const format = 'brewari-backup';
 
   /// Format id used before the app was renamed; still accepted on import.
   static const legacyFormat = 'coffee-beans-log-backup';
+
+  /// And before it was called Brewari.
+  static const remembrewFormat = 'remembrew-backup';
   /// v3: equipment `defaults_json` holds only each drink's volume (ml).
   /// v4: wishlist.
   /// v5: the shape of the shared catalog (see schema v10): uuids, formats in
@@ -64,7 +67,7 @@ class BackupService {
   Future<File> writeBackupFile(Directory dir) async {
     final data = await buildBackup();
     final stamp = DateTime.now().toIso8601String().split('T').first;
-    final file = File(p.join(dir.path, 'remembrew-$stamp.json'));
+    final file = File(p.join(dir.path, 'brewari-$stamp.json'));
     await file.writeAsString(const JsonEncoder.withIndent(' ').convert(data));
     return file;
   }
@@ -77,7 +80,7 @@ class BackupService {
     } catch (_) {
       throw FormatException(l10n.backupNotJson);
     }
-    if (decoded is! Map || !{format, legacyFormat}.contains(decoded['format'])) {
+    if (decoded is! Map || !{format, legacyFormat, remembrewFormat}.contains(decoded['format'])) {
       throw FormatException(l10n.backupNotOurs);
     }
     // A newer app may have tables or columns this one does not know: say so

@@ -2,11 +2,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/backup_service.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/data/backup_service.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
 
 import '../helpers.dart';
 import 'fake_content.dart';

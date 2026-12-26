@@ -1,6 +1,6 @@
 # Development
 
-How Remembrew is built, tested and released. For what the app does, see the [README](../README.md).
+How Brewari is built, tested and released. For what the app does, see the [README](../README.md).
 
 ## Tech stack
 
@@ -58,12 +58,12 @@ Android builds need a flavor:
 
 | Flavor | Package | Backend | App Check |
 | --- | --- | --- | --- |
-| `dev` | `com.polrecasens.remembrew.dev` (installs next to the real app) | `remembrew-dev` | debug token |
-| `prod` | `com.polrecasens.remembrew` | `remembrew-prod` | Play Integrity (only passes once installed from Google Play) |
+| `dev` | `com.polrecasens.brewari.dev` (installs next to the real app) | `remembrew-dev` | debug token |
+| `prod` | `com.polrecasens.brewari` | `remembrew-prod` | Play Integrity (only passes once installed from Google Play) |
 
 For `dev`, copy `env/dev.example.json` to `env/dev.json` (gitignored), put in a UUID of your own and register it in Firebase → App Check → Apps → the `.dev` app → *Manage debug tokens*. The `google-services.json` files under `android/app/src/<flavor>/` are public configuration and are committed. Builds without a flavor (tests, the Windows preview) use no Firebase and no account.
 
-With a flavor an account is required (email and password, or Google). Each account has its own database (`remembrew_<uid>.db`) and photo folder on the phone; the library from before accounts goes to the first account that signs in (`lib/data/library_files.dart`). Signing out keeps the files; deleting the account removes them. Tests never reach Firebase: they use `test/auth/fake_auth_service.dart`.
+With a flavor an account is required (email and password, or Google). Each account has its own database (`brewari_<uid>.db`) and photo folder on the phone; the library from before accounts goes to the first account that signs in (`lib/data/library_files.dart`). Signing out keeps the files; deleting the account removes them. Tests never reach Firebase: they use `test/auth/fake_auth_service.dart`.
 
 ## CI and releases
 

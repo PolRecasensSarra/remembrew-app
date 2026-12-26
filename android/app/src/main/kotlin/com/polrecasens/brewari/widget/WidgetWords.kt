@@ -1,8 +1,8 @@
-package com.polrecasens.remembrew.widget
+package com.polrecasens.brewari.widget
 
 import android.content.Context
 import android.content.res.Configuration
-import com.polrecasens.remembrew.R
+import com.polrecasens.brewari.R
 import java.time.LocalDate
 import java.util.Locale
 

@@ -1,4 +1,4 @@
-package com.polrecasens.remembrew
+package com.polrecasens.brewari
 
 import android.os.Build
 import android.view.WindowManager
@@ -10,7 +10,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // For what is looked at without touching: Wrapped and a recipe.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "remembrew/screen")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "brewari/screen")
             .setMethodCallHandler { call, result ->
                 if (call.method == "keepOn") {
                     val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
@@ -21,7 +21,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
         // For the email that reports a problem.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "remembrew/device")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "brewari/device")
             .setMethodCallHandler { call, result ->
                 if (call.method == "name") {
                     result.success("${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}")

@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:887961926994:android:25e5c0c046067522ccce8b",
         "android_client_info": {
-          "package_name": "com.polrecasens.remembrew"
+          "package_name": "com.polrecasens.brewari"
         }
       },
       "oauth_client": [
@@ -17,7 +17,7 @@
           "client_id": "887961926994-1lti9sb9tjhnjohiq4j1s1nt9gu2i10l.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.polrecasens.remembrew",
+            "package_name": "com.polrecasens.brewari",
             "certificate_hash": "9e537e04cbd0bf540eb23f962dac9dd21cf7b635"
           }
         },

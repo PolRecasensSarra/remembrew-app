@@ -304,17 +304,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get backupSubject => 'Remembrew backup';
+  String get backupSubject => 'Brewari backup';
 
   @override
   String get backupNotJson => 'The file is not valid JSON.';
 
   @override
-  String get backupNotOurs => 'This is not a Remembrew backup.';
+  String get backupNotOurs => 'This is not a Brewari backup.';
 
   @override
   String get backupNewer =>
-      'This backup is from a newer version of Remembrew. Update the app to import it.';
+      'This backup is from a newer version of Brewari. Update the app to import it.';
 
   @override
   String get about => 'About';
@@ -328,7 +328,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get problemSubject => 'Problem with Remembrew';
+  String get problemSubject => 'Problem with Brewari';
 
   @override
   String get licenses => 'Licenses';
@@ -494,7 +494,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get haveAccount => 'Already have an account?';
 
   @override
-  String get newHere => 'New to Remembrew?';
+  String get newHere => 'New to Brewari?';
 
   @override
   String get signIn => 'Sign in';
@@ -506,7 +506,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createYourAccount => 'Create your account';
 
   @override
-  String get signInTo => 'Sign in to Remembrew';
+  String get signInTo => 'Sign in to Brewari';
 
   @override
   String get forgotPassword => 'Forgot password?';
@@ -1538,7 +1538,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notFoundEnter => 'Not found? Enter it manually';
 
   @override
-  String get remembrewCatalog => 'Remembrew catalog';
+  String get brewariCatalog => 'Brewari catalog';
 
   @override
   String get gettingCoffees => 'Getting the coffees for the first time…';

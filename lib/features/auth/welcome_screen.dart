@@ -132,7 +132,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               'assets/icon/icon.png',
               width: 64,
               height: 64,
-              semanticLabel: 'Remembrew',
+              semanticLabel: 'Brewari',
             ),
           ),
         ),

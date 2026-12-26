@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/domain/stats.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/domain/stats.dart';
 
 const _folder = 'test/fixtures/wrapped';
 

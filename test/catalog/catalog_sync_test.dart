@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/data/catalog/catalog_sync.dart';
-import 'package:remembrew/data/db/catalog_database.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/data/catalog/catalog_sync.dart';
+import 'package:brewari/data/db/catalog_database.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../helpers.dart';

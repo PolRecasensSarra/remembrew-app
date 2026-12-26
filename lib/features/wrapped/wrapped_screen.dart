@@ -87,7 +87,7 @@ class _WrappedScreenState extends ConsumerState<WrappedScreen> {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       final folder = await getTemporaryDirectory();
-      final file = File(p.join(folder.path, 'remembrew-${_data!.year}.png'));
+      final file = File(p.join(folder.path, 'brewari-${_data!.year}.png'));
       await file.writeAsBytes(png!.buffer.asUint8List());
       await SharePlus.instance.share(
         ShareParams(files: [XFile(file.path, mimeType: 'image/png')]),

@@ -259,7 +259,7 @@ class _LookupScreenState extends ConsumerState<LookupScreen> {
     final state = ref.watch(catalogStateProvider);
     if (!state.hasCopy && state.phase == CatalogSyncPhase.failed) return const [];
     return [
-      SectionLabel(l10n.remembrewCatalog),
+      SectionLabel(l10n.brewariCatalog),
       if (state.hasCopy) ...[
         ..._results(context),
       ] else

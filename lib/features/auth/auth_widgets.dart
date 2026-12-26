@@ -253,7 +253,7 @@ class OrDivider extends StatelessWidget {
   }
 }
 
-/// The box at the bottom: «New to Remembrew? Create an account».
+/// The box at the bottom: «New to Brewari? Create an account».
 class AuthFooterBox extends StatelessWidget {
   const AuthFooterBox({
     super.key,

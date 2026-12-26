@@ -120,7 +120,7 @@ Future<void> main() async {
       repositoryProvider.overrideWithValue(repo),
       sharedPrefsProvider.overrideWithValue(prefs),
     ],
-    child: const RemembrewApp(),
+    child: const BrewariApp(),
   ));
 }
 
@@ -143,8 +143,8 @@ Future<CatalogSync?> _openCatalog(AppEnv env) async {
   }
 }
 
-class RemembrewApp extends ConsumerWidget {
-  const RemembrewApp({super.key});
+class BrewariApp extends ConsumerWidget {
+  const BrewariApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -172,7 +172,7 @@ class RemembrewApp extends ConsumerWidget {
       // The reminders already scheduled and the home screen widgets.
       onChanged: updateOutside,
       builder: (context, locale) => MaterialApp.router(
-          title: 'Remembrew',
+          title: 'Brewari',
         locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
