@@ -6,15 +6,15 @@
 
 **Your coffee journal. Remember every bag you buy, what it tasted like and how you brew it best.**
 
-<a href="https://github.com/PolRecasensSarra/remembrew-app/releases"><img src="https://img.shields.io/github/v/release/PolRecasensSarra/remembrew-app?include_prereleases&label=latest%20version&color=6F4E37&style=flat-square" alt="Latest version"></a>
-<a href="https://github.com/PolRecasensSarra/remembrew-app/releases"><img src="https://img.shields.io/github/release-date-pre/PolRecasensSarra/remembrew-app?label=released&color=6F4E37&style=flat-square" alt="Release date"></a>
-<a href="https://github.com/PolRecasensSarra/remembrew-app/releases"><img src="https://img.shields.io/github/downloads/PolRecasensSarra/remembrew-app/total?label=downloads&color=6F4E37&style=flat-square" alt="Downloads"></a>
+<a href="https://github.com/PolRecasensSarra/brewari-app/releases"><img src="https://img.shields.io/github/v/release/PolRecasensSarra/brewari-app?include_prereleases&label=latest%20version&color=6F4E37&style=flat-square" alt="Latest version"></a>
+<a href="https://github.com/PolRecasensSarra/brewari-app/releases"><img src="https://img.shields.io/github/release-date-pre/PolRecasensSarra/brewari-app?label=released&color=6F4E37&style=flat-square" alt="Release date"></a>
+<a href="https://github.com/PolRecasensSarra/brewari-app/releases"><img src="https://img.shields.io/github/downloads/PolRecasensSarra/brewari-app/total?label=downloads&color=6F4E37&style=flat-square" alt="Downloads"></a>
 <img src="https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white&style=flat-square" alt="Android 6.0 or later">
 <img src="https://img.shields.io/badge/status-early%20access-D9A55B?style=flat-square" alt="Early access">
 
 <br><br>
 
-<a href="https://github.com/PolRecasensSarra/remembrew-app/releases"><img src="https://img.shields.io/badge/Download%20for%20Android-6F4E37?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android" height="44"></a>
+<a href="https://github.com/PolRecasensSarra/brewari-app/releases"><img src="https://img.shields.io/badge/Download%20for%20Android-6F4E37?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android" height="44"></a>
 
 <br><br>
 
@@ -97,11 +97,11 @@ You buy a bag of coffee, love it, and three months later you can't remember the 
 
 Brewari is in early access and isn't on Google Play yet.
 
-[**Download the latest version**](https://github.com/PolRecasensSarra/remembrew-app/releases) and install it on any Android phone. New versions are announced on the same page.
+[**Download the latest version**](https://github.com/PolRecasensSarra/brewari-app/releases) and install it on any Android phone. New versions are announced on the same page.
 
 ## 💬 Feedback
 
-Found something that doesn't work, or missing a feature? [Tell us here](https://github.com/PolRecasensSarra/remembrew-app/issues).
+Found something that doesn't work, or missing a feature? [Tell us here](https://github.com/PolRecasensSarra/brewari-app/issues).
 
 ## ©️ License
 
