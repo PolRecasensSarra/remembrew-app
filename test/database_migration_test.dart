@@ -1,16 +1,16 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/data/db/legacy_schema.dart';
-import 'package:remembrew/data/db/schema.dart';
-import 'package:remembrew/data/legacy_migration.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/equipment.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/domain/uuid_v7.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/data/db/legacy_schema.dart';
+import 'package:brewari/data/db/schema.dart';
+import 'package:brewari/data/legacy_migration.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/equipment.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/domain/uuid_v7.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite/sqflite.dart' show Sqflite;
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/features/common/widgets.dart';
+import 'package:brewari/features/common/widgets.dart';
 
 void main() {
   testWidgets('half and whole stars by tap position, and Clear', (tester) async {

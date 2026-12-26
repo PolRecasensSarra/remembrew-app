@@ -10,7 +10,7 @@ const supportEmail = 'remembrew.coffeedb@gmail.com';
 /// the app cannot ask for it.
 Future<String?> phoneName() async {
   try {
-    return await const MethodChannel('remembrew/device').invokeMethod<String>('name');
+    return await const MethodChannel('brewari/device').invokeMethod<String>('name');
   } on MissingPluginException {
     return null;
   } on PlatformException {
@@ -26,7 +26,7 @@ Uri problemEmail(PackageInfo app, String? phone) {
     '',
     '',
     '---',
-    'Remembrew ${app.version} (${app.buildNumber})',
+    'Brewari ${app.version} (${app.buildNumber})',
     ?phone,
   ].join('\r\n');
   // Not `queryParameters`: it writes spaces as "+", which email apps show.

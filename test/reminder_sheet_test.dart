@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/core/router.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/detail/purchase_sheet.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/core/router.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/detail/purchase_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'library_harness.dart';

@@ -1,4 +1,4 @@
-package com.polrecasens.remembrew.widget
+package com.polrecasens.brewari.widget
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -7,7 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.widget.RemoteViews
 import androidx.core.graphics.PathParser
-import com.polrecasens.remembrew.R
+import com.polrecasens.brewari.R
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt

@@ -592,7 +592,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupSubject.
   ///
   /// In en, this message translates to:
-  /// **'Remembrew backup'**
+  /// **'Brewari backup'**
   String get backupSubject;
 
   /// No description provided for @backupNotJson.
@@ -604,13 +604,13 @@ abstract class AppLocalizations {
   /// No description provided for @backupNotOurs.
   ///
   /// In en, this message translates to:
-  /// **'This is not a Remembrew backup.'**
+  /// **'This is not a Brewari backup.'**
   String get backupNotOurs;
 
   /// No description provided for @backupNewer.
   ///
   /// In en, this message translates to:
-  /// **'This backup is from a newer version of Remembrew. Update the app to import it.'**
+  /// **'This backup is from a newer version of Brewari. Update the app to import it.'**
   String get backupNewer;
 
   /// No description provided for @about.
@@ -634,7 +634,7 @@ abstract class AppLocalizations {
   /// No description provided for @problemSubject.
   ///
   /// In en, this message translates to:
-  /// **'Problem with Remembrew'**
+  /// **'Problem with Brewari'**
   String get problemSubject;
 
   /// No description provided for @licenses.
@@ -940,7 +940,7 @@ abstract class AppLocalizations {
   /// No description provided for @newHere.
   ///
   /// In en, this message translates to:
-  /// **'New to Remembrew?'**
+  /// **'New to Brewari?'**
   String get newHere;
 
   /// No description provided for @signIn.
@@ -960,12 +960,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create your account'**
   String get createYourAccount;
-
-  /// No description provided for @signInTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to Remembrew'**
-  String get signInTo;
 
   /// No description provided for @forgotPassword.
   ///
@@ -2755,11 +2749,11 @@ abstract class AppLocalizations {
   /// **'Not found? Enter it manually'**
   String get notFoundEnter;
 
-  /// No description provided for @remembrewCatalog.
+  /// No description provided for @brewariCatalog.
   ///
   /// In en, this message translates to:
-  /// **'Remembrew catalog'**
-  String get remembrewCatalog;
+  /// **'Brewari catalog'**
+  String get brewariCatalog;
 
   /// No description provided for @gettingCoffees.
   ///

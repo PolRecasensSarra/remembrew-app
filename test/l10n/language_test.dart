@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/data/catalog/catalog_schema.g.dart';
-import 'package:remembrew/domain/freshness.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/l10n/l10n.dart';
-import 'package:remembrew/l10n/language_host.dart';
-import 'package:remembrew/main.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/data/catalog/catalog_schema.g.dart';
+import 'package:brewari/domain/freshness.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/l10n/l10n.dart';
+import 'package:brewari/l10n/language_host.dart';
+import 'package:brewari/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -40,7 +40,7 @@ void main() {
           sharedPrefsProvider.overrideWithValue(prefs),
           wrappedClockProvider.overrideWithValue(() => DateTime(2026, 11, 15)),
         ],
-        child: const RemembrewApp(),
+        child: const BrewariApp(),
       ),
     );
     for (var i = 0; i < 5; i++) {

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/gtin.dart';
+import 'package:brewari/domain/gtin.dart';
 
 /// The shared vectors of coffee-db (schema/test-vectors/gtin.json).
 final _cases =

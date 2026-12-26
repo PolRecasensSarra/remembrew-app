@@ -1,10 +1,10 @@
-# Remembrew — Roadmap
+# Brewari — Roadmap
 
 Ideas agreed for later. Nothing here is built yet.
 
 ## Pro plan (paid)
 
-Remembrew will have a paid Pro plan. The core library stays free.
+Brewari will have a paid Pro plan. The core library stays free.
 
 For now the only Pro feature is reading the bag label with the camera (OCR), see [section 1](#1-read-the-bag-label-with-the-camera-ocr--pro). More Pro features will be added later. Nothing else is decided yet.
 

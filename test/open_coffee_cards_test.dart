@@ -4,19 +4,19 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/core/router.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/equipment.dart';
-import 'package:remembrew/domain/freshness.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/common/widgets.dart';
-import 'package:remembrew/features/detail/coffee_detail_screen.dart';
-import 'package:remembrew/features/library/coffee_card.dart';
-import 'package:remembrew/features/library/open_coffee_cards.dart';
-import 'package:remembrew/main.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/core/router.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/equipment.dart';
+import 'package:brewari/domain/freshness.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/common/widgets.dart';
+import 'package:brewari/features/detail/coffee_detail_screen.dart';
+import 'package:brewari/features/library/coffee_card.dart';
+import 'package:brewari/features/library/open_coffee_cards.dart';
+import 'package:brewari/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -58,7 +58,7 @@ Future<CoffeeRepository> _pumpApp(
         repositoryProvider.overrideWithValue(repo),
         sharedPrefsProvider.overrideWithValue(prefs),
       ],
-      child: const RemembrewApp(),
+      child: const BrewariApp(),
     ),
   );
   await _settle(tester);

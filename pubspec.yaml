@@ -1,5 +1,5 @@
-name: remembrew
-description: "Remembrew: personal coffee log. Catalogue every bag you buy, tasting notes and De'Longhi Magnifica Start settings."
+name: brewari
+description: "Brewari: personal coffee log. Catalogue every bag you buy, tasting notes and De'Longhi Magnifica Start settings."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -110,9 +110,9 @@ flutter:
     - assets/fonts/MonaSans-OFL.txt
 
   fonts:
-    - family: RemembrewIcons
+    - family: BrewariIcons
       fonts:
-        - asset: assets/fonts/RemembrewIcons.ttf
+        - asset: assets/fonts/BrewariIcons.ttf
     # Wrapped. Variable: wght 200–900, wdth 75–125.
     - family: Mona Sans
       fonts:

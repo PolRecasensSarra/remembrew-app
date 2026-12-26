@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:remembrew/data/api/api_client.dart';
-import 'package:remembrew/data/sync/library_sync_api.dart';
+import 'package:brewari/data/api/api_client.dart';
+import 'package:brewari/data/sync/library_sync_api.dart';
 
 import '../api/fake_tokens.dart';
 

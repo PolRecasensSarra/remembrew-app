@@ -19,7 +19,7 @@ val keystoreProperties = Properties().apply {
 val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
-    namespace = "com.polrecasens.remembrew"
+    namespace = "com.polrecasens.brewari"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.polrecasens.remembrew"
+        applicationId = "com.polrecasens.brewari"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -47,11 +47,11 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "Remembrew Dev")
+            resValue("string", "app_name", "Brewari Dev")
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "Remembrew")
+            resValue("string", "app_name", "Brewari")
         }
     }
 

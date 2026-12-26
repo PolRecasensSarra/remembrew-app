@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:remembrew/data/api/content_client.dart';
+import 'package:brewari/data/api/content_client.dart';
 
 import '../api/fake_tokens.dart';
 

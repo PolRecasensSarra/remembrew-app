@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:remembrew/data/auth/auth_service.dart';
-import 'package:remembrew/data/photo_storage.dart';
-import 'package:remembrew/domain/account.dart';
+import 'package:brewari/data/auth/auth_service.dart';
+import 'package:brewari/data/photo_storage.dart';
+import 'package:brewari/domain/account.dart';
 
 void main() {
   test('Firebase codes become messages the user understands', () {
@@ -44,7 +44,7 @@ void main() {
   });
 
   test('photos of an account go in its own folder', () async {
-    final docs = Directory.systemTemp.createTempSync('remembrew_photos_');
+    final docs = Directory.systemTemp.createTempSync('brewari_photos_');
     final before = PhotoStorage.documentsDirectory;
     addTearDown(() {
       PhotoStorage.documentsDirectory = before;

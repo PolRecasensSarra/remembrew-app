@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
 
 import 'library_harness.dart';
 
@@ -19,10 +19,10 @@ const _tolerance = 0.5;
 
 void main() {
   setUpAll(() async {
-    final loader = FontLoader('RemembrewIcons')
+    final loader = FontLoader('BrewariIcons')
       ..addFont(
         Future.value(
-          ByteData.sublistView(File('assets/fonts/RemembrewIcons.ttf').readAsBytesSync()),
+          ByteData.sublistView(File('assets/fonts/BrewariIcons.ttf').readAsBytesSync()),
         ),
       );
     await loader.load();

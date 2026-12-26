@@ -3,14 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/data/problem_email.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/common/widgets.dart';
-import 'package:remembrew/features/detail/coffee_detail_screen.dart';
-import 'package:remembrew/features/settings/settings_screen.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/data/problem_email.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/common/widgets.dart';
+import 'package:brewari/features/detail/coffee_detail_screen.dart';
+import 'package:brewari/features/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -33,7 +33,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     SharedPreferences.setMockInitialValues({});
     PackageInfo.setMockInitialValues(
-        appName: 'Remembrew', packageName: 'p', version: '1.6.0', buildNumber: '7',
+        appName: 'Brewari', packageName: 'p', version: '1.6.0', buildNumber: '7',
         buildSignature: '');
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(ProviderScope(
@@ -108,7 +108,7 @@ void main() {
 
   group('About', () {
     void phone(WidgetTester tester, String name) {
-      const channel = MethodChannel('remembrew/device');
+      const channel = MethodChannel('brewari/device');
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (_) async => name);
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
@@ -129,9 +129,9 @@ void main() {
       expect(asked.single.scheme, 'mailto');
       expect(asked.single.path, supportEmail);
       expect(asked.single.toString(), isNot(contains('+')));
-      expect(asked.single.queryParameters['subject'], 'Problem with Remembrew');
+      expect(asked.single.queryParameters['subject'], 'Problem with Brewari');
       expect(asked.single.queryParameters['body'],
-          endsWith('Remembrew 1.6.0 (7)\r\nGoogle Pixel 8 · Android 15'));
+          endsWith('Brewari 1.6.0 (7)\r\nGoogle Pixel 8 · Android 15'));
     });
 
     testWidgets('gives the address when there is no email app', (tester) async {

@@ -6,7 +6,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:remembrew/data/api/api_client.dart';
+import 'package:brewari/data/api/api_client.dart';
 
 import 'fake_tokens.dart';
 

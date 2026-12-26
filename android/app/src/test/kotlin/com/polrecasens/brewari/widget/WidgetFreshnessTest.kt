@@ -1,4 +1,4 @@
-package com.polrecasens.remembrew.widget
+package com.polrecasens.brewari.widget
 
 import java.time.LocalDate
 import java.util.TimeZone

@@ -1,4 +1,4 @@
-import 'package:remembrew/data/sync/background_sync.dart';
+import 'package:brewari/data/sync/background_sync.dart';
 
 /// Notes what is asked of it.
 class FakeBackgroundSync implements BackgroundSync {

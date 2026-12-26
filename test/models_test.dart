@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/domain/uuid_v7.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/domain/uuid_v7.dart';
 
 Coffee _full() => Coffee(
       id: 9,

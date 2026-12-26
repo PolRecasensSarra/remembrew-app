@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// A fresh repository, closed automatically after the test.
@@ -24,7 +24,7 @@ Future<CoffeeRepository> openTestRepo({bool separate = false}) async {
 /// when it fails). The folder keeps it apart from the other test files, which
 /// run at the same time: a name made from the clock can repeat.
 String tempDbPath(String name) {
-  final folder = Directory.systemTemp.createTempSync('remembrew_${name}_');
+  final folder = Directory.systemTemp.createTempSync('brewari_${name}_');
   addTearDown(() => folder.deleteSync(recursive: true));
   return '${folder.path}/$name.db';
 }

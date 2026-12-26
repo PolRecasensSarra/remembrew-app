@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/theme.dart';
-import 'package:remembrew/data/auth/auth_service.dart';
-import 'package:remembrew/features/auth/auth_widgets.dart';
-import 'package:remembrew/features/auth/google_logo.dart';
-import 'package:remembrew/features/auth/reset_password_screen.dart';
-import 'package:remembrew/features/auth/welcome_screen.dart';
+import 'package:brewari/core/theme.dart';
+import 'package:brewari/data/auth/auth_service.dart';
+import 'package:brewari/features/auth/auth_widgets.dart';
+import 'package:brewari/features/auth/google_logo.dart';
+import 'package:brewari/features/auth/reset_password_screen.dart';
+import 'package:brewari/features/auth/welcome_screen.dart';
 
 import 'fake_auth_service.dart';
 
@@ -71,6 +71,22 @@ void main() {
     await tester.tap(find.byTooltip('Hide password'));
     await tester.pump();
     expect(obscured(), isTrue);
+  });
+
+  testWidgets('the name of the app, with what the screen is for under it', (
+    tester,
+  ) async {
+    await _show(tester, FakeAuthService());
+    final name = find.text('Brewari', findRichText: true);
+    final line = find.byWidgetPredicate(
+      (w) => w is Text && w.style?.height == 1.5 && w.style?.fontSize == 16,
+    );
+    expect(name, findsOneWidget);
+    expect(tester.widget<Text>(line).data, 'Sign in');
+    expect(tester.getTopLeft(line).dy, greaterThan(tester.getBottomLeft(name).dy));
+    await tester.tap(find.textContaining('Create an account'));
+    await tester.pump();
+    expect(tester.widget<Text>(line).data, 'Create your account');
   });
 
   testWidgets('empty and badly typed fields show errors under the field', (

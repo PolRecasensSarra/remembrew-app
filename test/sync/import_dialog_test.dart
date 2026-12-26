@@ -2,8 +2,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/features/settings/settings_screen.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/features/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/legacy_migration.dart';
-import 'package:remembrew/domain/uuid_v7.dart';
-import 'package:remembrew/domain/varieties.dart';
+import 'package:brewari/data/legacy_migration.dart';
+import 'package:brewari/domain/uuid_v7.dart';
+import 'package:brewari/domain/varieties.dart';
 
 void main() {
   group('splitVarieties', () {

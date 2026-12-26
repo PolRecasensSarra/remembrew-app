@@ -1,8 +1,8 @@
 // coffeeSubmissionSchema of coffee-db (packages/core-ts/src/coffee.ts) in
 // Dart: strict keys and the same limits.
 
-import 'package:remembrew/data/catalog/catalog_schema.g.dart';
-import 'package:remembrew/domain/uuid_v7.dart';
+import 'package:brewari/data/catalog/catalog_schema.g.dart';
+import 'package:brewari/domain/uuid_v7.dart';
 
 /// Why the server would answer 400, or nothing.
 List<String> submissionErrors(Object? value) {

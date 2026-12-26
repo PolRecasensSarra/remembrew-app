@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/env.dart';
+import 'package:brewari/core/env.dart';
 
 void main() {
   test('each flavor has its own environment', () {

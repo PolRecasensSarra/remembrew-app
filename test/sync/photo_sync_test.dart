@@ -4,15 +4,15 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/api/api_client.dart';
-import 'package:remembrew/data/catalog/photo_encoder.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/photo_storage.dart';
-import 'package:remembrew/data/sync/library_photo_api.dart';
-import 'package:remembrew/data/sync/library_store.dart';
-import 'package:remembrew/data/sync/library_sync.dart';
-import 'package:remembrew/data/sync/photo_sync.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/data/api/api_client.dart';
+import 'package:brewari/data/catalog/photo_encoder.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/photo_storage.dart';
+import 'package:brewari/data/sync/library_photo_api.dart';
+import 'package:brewari/data/sync/library_store.dart';
+import 'package:brewari/data/sync/library_sync.dart';
+import 'package:brewari/data/sync/photo_sync.dart';
+import 'package:brewari/domain/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';
@@ -86,7 +86,7 @@ void main() {
   late PhotoSync sync;
 
   setUp(() async {
-    docs = Directory.systemTemp.createTempSync('remembrew_photosync_');
+    docs = Directory.systemTemp.createTempSync('brewari_photosync_');
     PhotoStorage.documentsDirectory = () async => docs;
     addTearDown(() => docs.deleteSync(recursive: true));
     repo = await openTestRepo();

@@ -1,12 +1,12 @@
 // Own photos in the cloud (card BumxdFXf): the database side.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/backup_service.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/data/db/schema.dart';
-import 'package:remembrew/data/sync/library_store.dart';
-import 'package:remembrew/data/sync/library_sync_api.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/data/backup_service.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/data/db/schema.dart';
+import 'package:brewari/data/sync/library_store.dart';
+import 'package:brewari/data/sync/library_sync_api.dart';
+import 'package:brewari/domain/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

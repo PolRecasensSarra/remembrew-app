@@ -7,25 +7,25 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:888389064916:android:0c0b6c0d354a1bffde0341",
+        "mobilesdk_app_id": "1:888389064916:android:396f5bbc68373514de0341",
         "android_client_info": {
-          "package_name": "com.polrecasens.remembrew.dev"
+          "package_name": "com.polrecasens.brewari.dev"
         }
       },
       "oauth_client": [
         {
-          "client_id": "888389064916-1hvtvjj657vp8sk0isvira6d7khh1mcb.apps.googleusercontent.com",
+          "client_id": "888389064916-80nn2tkdsep79c2kd7ges16jdvao9jdh.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.polrecasens.remembrew.dev",
+            "package_name": "com.polrecasens.brewari.dev",
             "certificate_hash": "edda9f2afd6691d3e659975cb918edc9c72ea3ce"
           }
         },
         {
-          "client_id": "888389064916-o87vfbdcom7mkuroucj1fnffou10pu3k.apps.googleusercontent.com",
+          "client_id": "888389064916-n0g0ak6hs106lkbdr19eaned6vsh2hq2.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.polrecasens.remembrew.dev",
+            "package_name": "com.polrecasens.brewari.dev",
             "certificate_hash": "9e537e04cbd0bf540eb23f962dac9dd21cf7b635"
           }
         },

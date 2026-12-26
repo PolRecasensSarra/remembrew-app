@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon/icon.png" alt="Remembrew" width="128">
+<img src="assets/icon/icon.png" alt="Brewari" width="128">
 
-# Remembrew
+# Brewari
 
 **Your coffee journal. Remember every bag you buy, what it tasted like and how you brew it best.**
 
@@ -30,7 +30,7 @@
 
 You buy a bag of coffee, love it, and three months later you can't remember the roaster, the origin or the grind setting that made it great. Or you buy the same one again, and it was the one you didn't like.
 
-**Remembrew keeps all of that in one place:** every bag you buy, what's on its label, what you thought of it, and the exact recipe that works on your machine.
+**Brewari keeps all of that in one place:** every bag you buy, what's on its label, what you thought of it, and the exact recipe that works on your machine.
 
 ## ✨ Features
 
@@ -38,7 +38,7 @@ You buy a bag of coffee, love it, and three months later you can't remember the 
   <tr>
     <td width="50%" valign="top">
       <h3>📷 Add a coffee in seconds</h3>
-      Scan the barcode on the bag, search it by name or type it in. Remembrew fills in the name, roaster, photo and weight for you. Scan a coffee you already have and it opens it, ready to log another bag.
+      Scan the barcode on the bag, search it by name or type it in. Brewari fills in the name, roaster, photo and weight for you. Scan a coffee you already have and it opens it, ready to log another bag.
     </td>
     <td width="50%" valign="top">
       <h3>📋 The full story of every bean</h3>
@@ -58,7 +58,7 @@ You buy a bag of coffee, love it, and three months later you can't remember the 
   <tr>
     <td valign="top">
       <h3>🌱 Drink it at its best</h3>
-      From the roast date, Remembrew tells you if a bag is still resting, at its best, to use soon or past its best, and can remind you when it's ready to brew.
+      From the roast date, Brewari tells you if a bag is still resting, at its best, to use soon or past its best, and can remind you when it's ready to brew.
     </td>
     <td valign="top">
       <h3>📊 Your coffee in numbers</h3>
@@ -95,7 +95,7 @@ You buy a bag of coffee, love it, and three months later you can't remember the 
 
 ## 📲 Download
 
-Remembrew is in early access and isn't on Google Play yet.
+Brewari is in early access and isn't on Google Play yet.
 
 [**Download the latest version**](https://github.com/PolRecasensSarra/remembrew-app/releases) and install it on any Android phone. New versions are announced on the same page.
 
@@ -105,10 +105,10 @@ Found something that doesn't work, or missing a feature? [Tell us here](https://
 
 ## ©️ License
 
-Remembrew is **source-available, not open source**. It is released under the [PolyForm Strict License 1.0.0](LICENSE): you may use it for personal, noncommercial purposes, but you may not distribute it, modify it, build new versions on it or use it commercially. For anything else, ask for written permission.
+Brewari is **source-available, not open source**. It is released under the [PolyForm Strict License 1.0.0](LICENSE): you may use it for personal, noncommercial purposes, but you may not distribute it, modify it, build new versions on it or use it commercially. For anything else, ask for written permission.
 
 ---
 
 <div align="center">
-<sub>Coffee details come from the Remembrew catalog. Flavours follow the coffee taster's flavour wheel.</sub>
+<sub>Coffee details come from the Brewari catalog. Flavours follow the coffee taster's flavour wheel.</sub>
 </div>

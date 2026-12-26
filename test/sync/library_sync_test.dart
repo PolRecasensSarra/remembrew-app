@@ -3,13 +3,13 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/sync/library_items.dart';
-import 'package:remembrew/data/sync/library_store.dart';
-import 'package:remembrew/data/sync/library_sync.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/equipment.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/sync/library_items.dart';
+import 'package:brewari/data/sync/library_store.dart';
+import 'package:brewari/data/sync/library_sync.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/equipment.dart';
+import 'package:brewari/domain/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../catalog/fake_content.dart';

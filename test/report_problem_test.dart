@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/core/session.dart';
-import 'package:remembrew/data/api/api_client.dart';
-import 'package:remembrew/data/api/report_api.dart';
-import 'package:remembrew/domain/account.dart';
-import 'package:remembrew/features/detail/report_problem.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/core/session.dart';
+import 'package:brewari/data/api/api_client.dart';
+import 'package:brewari/data/api/report_api.dart';
+import 'package:brewari/domain/account.dart';
+import 'package:brewari/features/detail/report_problem.dart';
 
 import 'api/fake_tokens.dart';
 

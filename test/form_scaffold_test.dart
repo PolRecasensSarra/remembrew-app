@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/features/common/form_scaffold.dart';
+import 'package:brewari/features/common/form_scaffold.dart';
 
 void main() {
   Future<void> openForm(WidgetTester tester, {required bool dirty}) async {

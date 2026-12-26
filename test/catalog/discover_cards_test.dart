@@ -7,12 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/data/catalog/catalog_photos.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/domain/countries.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/discover/discover_cards.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/data/catalog/catalog_photos.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/domain/countries.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/discover/discover_cards.dart';
 
 import '../helpers.dart';
 import 'discover_harness.dart';
@@ -279,7 +279,7 @@ void main() {
     /// What is read from a photo with these [bytes]; with none there is no photo.
     Future<Color?> read(WidgetTester tester, Future<List<int>> Function()? bytes) async {
       final color = await tester.runAsync(() async {
-        final folder = Directory.systemTemp.createTempSync('remembrew_colour_');
+        final folder = Directory.systemTemp.createTempSync('brewari_colour_');
         addTearDown(() => folder.deleteSync(recursive: true));
         if (bytes != null) {
           File(p.join(folder.path, CatalogPhotos.fileName(path))).writeAsBytesSync(await bytes());
@@ -335,7 +335,7 @@ void main() {
     });
 
     testWidgets('the card takes it, with letters that read on it', (tester) async {
-      final folder = Directory.systemTemp.createTempSync('remembrew_colour_');
+      final folder = Directory.systemTemp.createTempSync('brewari_colour_');
       addTearDown(() => folder.deleteSync(recursive: true));
       await tester.runAsync(() async {
         for (final (id, color) in [

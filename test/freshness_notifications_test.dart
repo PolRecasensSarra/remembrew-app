@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/freshness_notifications.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/domain/stats.dart';
+import 'package:brewari/data/freshness_notifications.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/domain/stats.dart';
 
 void main() {
   final roast = DateTime(2026, 11, 1);

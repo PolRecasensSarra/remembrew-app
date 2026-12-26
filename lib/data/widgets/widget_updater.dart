@@ -17,7 +17,7 @@ class WidgetUpdater {
   static bool get supported => !kIsWeb && Platform.isAndroid;
 
   /// Always the whole name: the `dev` app has another package.
-  static const _package = 'com.polrecasens.remembrew.widget';
+  static const _package = 'com.polrecasens.brewari.widget';
   static const _widgets = ['OpenBagWidget', 'AtHomeWidget', 'OriginsMapWidget'];
 
   static final _writer = WidgetWriter((json) async {

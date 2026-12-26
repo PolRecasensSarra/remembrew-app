@@ -3,26 +3,26 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/core/router.dart';
-import 'package:remembrew/data/catalog/catalog_sync.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/catalog_database.dart';
-import 'package:remembrew/data/recently_viewed.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/catalog_files.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/catalog/catalog_coffee_screen.dart';
-import 'package:remembrew/features/common/widgets.dart';
-import 'package:remembrew/features/compare/compare_picker.dart';
-import 'package:remembrew/features/compare/compare_screen.dart';
-import 'package:remembrew/features/detail/coffee_detail_screen.dart';
-import 'package:remembrew/features/library/coffee_card.dart';
-import 'package:remembrew/features/lookup/lookup_screen.dart';
-import 'package:remembrew/features/wishlist/wishlist_coffee_screen.dart';
-import 'package:remembrew/l10n/l10n.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/core/router.dart';
+import 'package:brewari/data/catalog/catalog_sync.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/catalog_database.dart';
+import 'package:brewari/data/recently_viewed.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/catalog_files.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/catalog/catalog_coffee_screen.dart';
+import 'package:brewari/features/common/widgets.dart';
+import 'package:brewari/features/compare/compare_picker.dart';
+import 'package:brewari/features/compare/compare_screen.dart';
+import 'package:brewari/features/detail/coffee_detail_screen.dart';
+import 'package:brewari/features/library/coffee_card.dart';
+import 'package:brewari/features/lookup/lookup_screen.dart';
+import 'package:brewari/features/wishlist/wishlist_coffee_screen.dart';
+import 'package:brewari/l10n/l10n.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'catalog/fake_content.dart';
@@ -66,7 +66,7 @@ Future<CoffeeRepository> _open(
 }) async {
   CatalogSync? sync;
   if (catalog != null) {
-    final root = Directory.systemTemp.createTempSync('remembrew_compare_');
+    final root = Directory.systemTemp.createTempSync('brewari_compare_');
     addTearDown(() => root.deleteSync(recursive: true));
     sqfliteFfiInit();
     final database = (await tester.runAsync(() async {
@@ -437,7 +437,7 @@ void main() {
       );
       const known = {
         'LIBRARY',
-        'REMEMBREW CATALOG',
+        'BREWARI CATALOG',
         'Alpha',
         'Kiam mine',
         'Kiam one',
@@ -449,7 +449,7 @@ void main() {
       await _type(tester, 'z');
       expect(_listed(tester, known), all);
       await _type(tester, 'ki');
-      expect(_listed(tester, known), [...all, 'REMEMBREW CATALOG', 'Kiam zero', 'Kiam alone']);
+      expect(_listed(tester, known), [...all, 'BREWARI CATALOG', 'Kiam zero', 'Kiam alone']);
       await _type(tester, 'nothing like it');
       expect(_listed(tester, known), isEmpty);
       expect(_inPicker(_noResults), findsOneWidget);

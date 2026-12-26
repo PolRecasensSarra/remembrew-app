@@ -47,7 +47,7 @@ class LabelContent {
     if (roaster case final r?) ...[l10n.wrappedTopRoaster, r],
     if (taste case final t?) ...[l10n.wrappedTopTaste, t],
     for (final (n, word) in numbers) '$n $word',
-    'Remembrew',
+    'Brewari',
   ].join(', ');
 }
 
@@ -119,7 +119,7 @@ class WrappedLabel extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 14),
-                Line('Remembrew', mona(15, 850, spacing: -.03, height: 1.45, color: wrappedDark)),
+                Line('Brewari', mona(15, 850, spacing: -.03, height: 1.45, color: wrappedDark)),
               ],
             ),
           ),

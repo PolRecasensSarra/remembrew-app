@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/product_link.dart';
+import 'package:brewari/domain/product_link.dart';
 
 void main() {
   test('takes https links on a real domain', () {

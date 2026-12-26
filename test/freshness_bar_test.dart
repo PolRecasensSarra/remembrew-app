@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/domain/freshness.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/detail/freshness_bar.dart';
+import 'package:brewari/domain/freshness.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/detail/freshness_bar.dart';
 
 void main() {
   final roast = DateTime(2026, 9, 1);

@@ -1,33 +1,33 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:remembrew/features/detail/coffee_detail_screen.dart';
-import 'package:remembrew/features/detail/recipes_section.dart';
-import 'package:remembrew/features/detail/tasting_screen.dart';
+import 'package:brewari/features/detail/coffee_detail_screen.dart';
+import 'package:brewari/features/detail/recipes_section.dart';
+import 'package:brewari/features/detail/tasting_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/core/remembrew_icons.dart';
-import 'package:remembrew/core/router.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/equipment.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/domain/stats.dart';
-import 'package:remembrew/features/detail/coffee_sheet_sections.dart';
-import 'package:remembrew/features/common/widgets.dart';
-import 'package:remembrew/features/common/filter_menu.dart';
-import 'package:remembrew/features/library/coffee_card.dart';
-import 'package:remembrew/features/library/library_screen.dart';
-import 'package:remembrew/features/edit/form_widgets.dart';
-import 'package:remembrew/features/edit/origin_fields.dart';
-import 'package:remembrew/features/recipes/recipe_screen.dart';
-import 'package:remembrew/features/recipes/recipes_screen.dart';
-import 'package:remembrew/features/wishlist/wishlist_screen.dart';
-import 'package:remembrew/features/you/you_screen.dart';
-import 'package:remembrew/main.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/core/brewari_icons.dart';
+import 'package:brewari/core/router.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/equipment.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/domain/stats.dart';
+import 'package:brewari/features/detail/coffee_sheet_sections.dart';
+import 'package:brewari/features/common/widgets.dart';
+import 'package:brewari/features/common/filter_menu.dart';
+import 'package:brewari/features/library/coffee_card.dart';
+import 'package:brewari/features/library/library_screen.dart';
+import 'package:brewari/features/edit/form_widgets.dart';
+import 'package:brewari/features/edit/origin_fields.dart';
+import 'package:brewari/features/recipes/recipe_screen.dart';
+import 'package:brewari/features/recipes/recipes_screen.dart';
+import 'package:brewari/features/wishlist/wishlist_screen.dart';
+import 'package:brewari/features/you/you_screen.dart';
+import 'package:brewari/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -62,7 +62,7 @@ Future<CoffeeRepository> _pumpApp(WidgetTester tester,
       wrappedClockProvider.overrideWithValue(() => DateTime(2026, 11, 15)),
       if (openLink != null) openLinkProvider.overrideWithValue(openLink),
     ],
-    child: const RemembrewApp(),
+    child: const BrewariApp(),
   ));
   await _settle(tester);
   return repo;
@@ -309,7 +309,7 @@ void main() {
           repositoryProvider.overrideWithValue(repo),
           sharedPrefsProvider.overrideWithValue(prefs),
         ],
-        child: const RemembrewApp(),
+        child: const BrewariApp(),
       ));
       await _settle(tester);
       await tester.enterText(find.byType(TextFormField).first, 'Kenya Nyeri');
@@ -2375,7 +2375,7 @@ void main() {
       final card = find.byType(CoffeeCard);
       expect(find.descendant(of: card, matching: heart(Icons.favorite)), findsOneWidget);
       expect(find.descendant(of: card, matching: find.text('V60 · Filter')), findsOneWidget);
-      expect(find.descendant(of: card, matching: heart(RemembrewIcons.filter)), findsOneWidget);
+      expect(find.descendant(of: card, matching: heart(BrewariIcons.filter)), findsOneWidget);
 
       // Recipes tab: the row and the chip.
       await tester.tap(find.text('Recipes'));
@@ -2481,7 +2481,7 @@ void main() {
 
   testWidgets('the screen stays on only while a recipe is on top', (tester) async {
     final asked = <Object?>[];
-    const channel = MethodChannel('remembrew/screen');
+    const channel = MethodChannel('brewari/screen');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (call) async => asked.add(call.arguments));
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));

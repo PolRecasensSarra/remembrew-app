@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/db/catalog_database.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/catalog_files.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/flavor_wheel.dart';
+import 'package:brewari/data/db/catalog_database.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/catalog_files.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/flavor_wheel.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../helpers.dart';

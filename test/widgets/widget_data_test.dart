@@ -6,13 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/data/catalog/catalog_photos.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/widgets/widget_data.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/data/catalog/catalog_photos.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/widgets/widget_data.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../catalog/catalog_photos_test.dart' show front, thumb, webp;
@@ -170,7 +170,7 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       repo = await openTestRepo();
-      root = Directory.systemTemp.createTempSync('remembrew_widgets_');
+      root = Directory.systemTemp.createTempSync('brewari_widgets_');
       addTearDown(() => root.deleteSync(recursive: true));
       content = FakeContent()..answer = (_) async => http.Response.bytes(webp, 200);
       photos = CatalogPhotos(

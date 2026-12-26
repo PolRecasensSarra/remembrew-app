@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/catalog/catalog_schema.g.dart';
-import 'package:remembrew/features/edit/variety_field.dart';
+import 'package:brewari/data/catalog/catalog_schema.g.dart';
+import 'package:brewari/features/edit/variety_field.dart';
 
 void main() {
   group('suggestVarieties', () {

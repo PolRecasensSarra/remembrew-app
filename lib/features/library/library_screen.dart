@@ -14,6 +14,7 @@ import '../../l10n/l10n.dart';
 import '../common/coffee_bean_icon.dart';
 import '../common/filter_menu.dart';
 import '../common/widgets.dart';
+import '../common/wordmark.dart';
 import '../discover/active_filters.dart';
 import 'coffee_card.dart';
 import 'library_filter_sheet.dart';
@@ -534,33 +535,19 @@ class _ActivePills extends StatelessWidget implements PreferredSizeWidget {
   );
 }
 
-/// App name as the library header: "Remem" + "brew" in the accent colour.
+/// App name as the library header: the bean and "Brew" + "ari".
 class _Wordmark extends StatelessWidget {
   const _Wordmark();
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.6,
-          color: scheme.onSurface,
-        );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CoffeeBeanIcon(color: scheme.primary, size: 26),
-        const SizedBox(width: 8),
-        Text.rich(
-          TextSpan(children: [
-            const TextSpan(text: 'Remem'),
-            TextSpan(text: 'brew', style: TextStyle(color: scheme.primary)),
-          ]),
-          style: style,
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      CoffeeBeanIcon(color: Theme.of(context).colorScheme.primary, size: 26),
+      const SizedBox(width: 8),
+      const Wordmark(size: 24),
+    ],
+  );
 }
 
 /// Sort field + direction picker.

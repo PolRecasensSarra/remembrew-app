@@ -1,4 +1,4 @@
-package com.polrecasens.remembrew.widget
+package com.polrecasens.brewari.widget
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -16,7 +16,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Icon
 import android.os.Build
-import com.polrecasens.remembrew.R
+import com.polrecasens.brewari.R
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ShortBuffer

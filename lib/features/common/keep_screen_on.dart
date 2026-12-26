@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 
 /// Keeps the phone's screen on while anyone holds it.
 abstract final class ScreenOn {
-  static const _phone = MethodChannel('remembrew/screen');
+  static const _phone = MethodChannel('brewari/screen');
   static int _holders = 0;
 
   static void hold() {

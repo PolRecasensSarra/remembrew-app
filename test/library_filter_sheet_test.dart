@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/countries.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/equipment.dart';
-import 'package:remembrew/domain/flavor_wheel.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/common/filter_menu.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/countries.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/equipment.dart';
+import 'package:brewari/domain/flavor_wheel.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/common/filter_menu.dart';
 
 import 'library_harness.dart';
 

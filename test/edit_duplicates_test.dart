@@ -4,18 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:remembrew/core/providers.dart';
-import 'package:remembrew/core/router.dart';
-import 'package:remembrew/data/catalog/catalog_sync.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/data/db/catalog_database.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
-import 'package:remembrew/features/edit/duplicate_check.dart';
-import 'package:remembrew/main.dart';
+import 'package:brewari/core/providers.dart';
+import 'package:brewari/core/router.dart';
+import 'package:brewari/data/catalog/catalog_sync.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/data/db/catalog_database.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
+import 'package:brewari/features/edit/duplicate_check.dart';
+import 'package:brewari/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -47,7 +47,7 @@ Future<void> _pumpForm(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   sqfliteFfiInit();
-  final root = Directory.systemTemp.createTempSync('remembrew_duplicates_');
+  final root = Directory.systemTemp.createTempSync('brewari_duplicates_');
   addTearDown(() => root.deleteSync(recursive: true));
   final content = FakeContent();
   late CatalogDatabase catalog;
@@ -79,7 +79,7 @@ Future<void> _pumpForm(WidgetTester tester) async {
         sharedPrefsProvider.overrideWithValue(prefs),
         catalogSyncProvider.overrideWithValue(sync),
       ],
-      child: const RemembrewApp(),
+      child: const BrewariApp(),
     ),
   );
   await _settle(tester);

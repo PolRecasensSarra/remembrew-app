@@ -1,17 +1,17 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remembrew/data/backup_service.dart';
-import 'package:remembrew/data/catalog/catalog_sync.dart';
-import 'package:remembrew/data/catalog/library_reconciler.dart';
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/catalog_database.dart';
-import 'package:remembrew/domain/catalog_coffee.dart';
-import 'package:remembrew/domain/catalog_files.dart';
-import 'package:remembrew/domain/catalog_submission.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/enums.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/data/backup_service.dart';
+import 'package:brewari/data/catalog/catalog_sync.dart';
+import 'package:brewari/data/catalog/library_reconciler.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/catalog_database.dart';
+import 'package:brewari/domain/catalog_coffee.dart';
+import 'package:brewari/domain/catalog_files.dart';
+import 'package:brewari/domain/catalog_submission.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/enums.dart';
+import 'package:brewari/domain/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

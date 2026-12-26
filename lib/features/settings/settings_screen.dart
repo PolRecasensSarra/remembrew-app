@@ -205,7 +205,7 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.licenses),
             onTap: () => showLicensePage(
-                context: context, applicationName: 'Remembrew', applicationVersion: version),
+                context: context, applicationName: 'Brewari', applicationVersion: version),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/auth/auth_service.dart';
 import '../../l10n/l10n.dart';
+import '../common/wordmark.dart';
 import 'auth_widgets.dart';
 import 'google_logo.dart';
 import 'reset_password_screen.dart';
@@ -132,18 +133,24 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               'assets/icon/icon.png',
               width: 64,
               height: 64,
-              semanticLabel: 'Remembrew',
+              excludeFromSemantics: true,
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        // 18 and 10 as seen: up to the letters, not to the box of the text.
+        const SizedBox(height: 13.5),
+        const Center(
+          child: FittedBox(fit: BoxFit.scaleDown, child: Wordmark(size: 42.6)),
+        ),
+        const SizedBox(height: 5),
         Text(
-          _creating ? l10n.createYourAccount : l10n.signInTo,
+          _creating ? l10n.createYourAccount : l10n.signIn,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 24,
-            height: 32 / 24,
-            fontWeight: FontWeight.w600,
+          style: TextStyle(
+            fontSize: 16,
+            height: 24 / 16,
+            fontWeight: FontWeight.w400,
+            color: scheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 24),

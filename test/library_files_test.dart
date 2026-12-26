@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:remembrew/data/coffee_repository.dart';
-import 'package:remembrew/data/db/app_database.dart';
-import 'package:remembrew/data/library_files.dart';
-import 'package:remembrew/domain/coffee_filter.dart';
-import 'package:remembrew/domain/models.dart';
+import 'package:brewari/data/coffee_repository.dart';
+import 'package:brewari/data/db/app_database.dart';
+import 'package:brewari/data/library_files.dart';
+import 'package:brewari/domain/coffee_filter.dart';
+import 'package:brewari/domain/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -19,7 +19,7 @@ void main() {
   setUpAll(sqfliteFfiInit);
 
   setUp(() async {
-    root = Directory.systemTemp.createTempSync('remembrew_files_');
+    root = Directory.systemTemp.createTempSync('brewari_files_');
     addTearDown(() => root.deleteSync(recursive: true));
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();

@@ -1,4 +1,4 @@
-package com.polrecasens.remembrew.widget
+package com.polrecasens.brewari.widget
 
 import android.app.ActivityOptions
 import android.app.PendingIntent
@@ -16,8 +16,8 @@ import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
-import com.polrecasens.remembrew.MainActivity
-import com.polrecasens.remembrew.R
+import com.polrecasens.brewari.MainActivity
+import com.polrecasens.brewari.R
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
 import java.time.LocalDate
@@ -62,7 +62,7 @@ abstract class BaseWidget : HomeWidgetProvider() {
       manager.updateAppWidget(id, both(context, manager.getAppWidgetOptions(id), id))
     } catch (e: Exception) {
       // The old drawing is better than a widget that says it cannot load.
-      Log.w("RemembrewWidget", "Not drawn: ${javaClass.simpleName}", e)
+      Log.w("BrewariWidget", "Not drawn: ${javaClass.simpleName}", e)
     }
   }
 
@@ -105,7 +105,7 @@ abstract class BaseWidget : HomeWidgetProvider() {
       return views
     }
 
-    fun uri(route: String): Uri = Uri.parse("remembrew://widget$route")
+    fun uri(route: String): Uri = Uri.parse("brewari://widget$route")
 
     /** Opens the app at [route]; at "/", just as it was. */
     fun open(context: Context, route: String = "/"): PendingIntent =
