@@ -16,7 +16,6 @@ import '../domain/tasting_words.dart';
 import '../domain/uuid_v7.dart';
 import 'db/filter_query.dart';
 import 'db/schema.dart';
-import 'legacy_migration.dart';
 
 /// Aggregated numbers for You and its Stats screen.
 class LibraryStats {
@@ -947,14 +946,12 @@ class CoffeeRepository {
         'wishlist': await db.query('wishlist'),
       };
 
-  /// Restores a dump in the v10 shape (see `BackupService`, which converts
-  /// older copies first). With [replace] every existing row (coffees and
-  /// equipment) is deleted first; otherwise coffees are added as new rows
+  /// Restores a dump in the v10 shape (see `BackupService`). With [replace]
+  /// every existing row (coffees and equipment) is deleted first; otherwise coffees are added as new rows
   /// (ids are remapped), coffees with the same name + roaster as an existing
   /// one are skipped and equipment with the same name and type is reused.
   /// A row keeps its `uuid` unless this library already has it: then it gets
   /// a new one, so importing the same copy twice never clashes.
-  /// Old v1 dumps with `brew_settings` are converted to Magnifica recipes.
   /// Returns the number of coffees imported.
   ///
   /// [photoFor] is called only for coffees that are actually inserted, so
@@ -1045,8 +1042,7 @@ class CoffeeRepository {
           ..['uuid'] = uuidFor('purchases', row['uuid']));
       }
 
-      // Backups made before v4 have no wishlist. Entries of the Coffee DB
-      // (catalog_id only) are kept as they are.
+      // Entries of the Coffee DB (catalog_id only) are kept as they are.
       for (final row in data['wishlist'] ?? const <Map<String, Object?>>[]) {
         final oldCoffee = (row['coffee_id'] as num?)?.toInt();
         final coffeeId = oldCoffee == null ? null : idMap[oldCoffee];
@@ -1070,8 +1066,6 @@ class CoffeeRepository {
         eqMap[(row['id'] as num).toInt()] = reuse ??
             await txn.insert('equipment', {
               ...row,
-              // Older backups hold every default value per drink: keep the volume.
-              'defaults_json': Equipment.fromRow(row).toRow()['defaults_json'],
               'uuid': uuidFor('equipment', row['uuid']),
             }..remove('id'));
       }
@@ -1084,25 +1078,6 @@ class CoffeeRepository {
           ..['coffee_id'] = coffeeId
           ..['equipment_id'] = equipmentId
           ..['uuid'] = uuidFor('recipes', row['uuid']));
-      }
-
-      // Backups made before equipment existed (Magnifica-only settings).
-      final legacy = [
-        for (final row in data['brew_settings'] ?? const <Map<String, Object?>>[])
-          if (idMap.containsKey((row['coffee_id'] as num).toInt())) row,
-      ];
-      if (legacy.isNotEmpty) {
-        final preset = magnificaStartPreset();
-        final equipmentId = existingEquipment[_equipmentKey(preset.toRow())] ??
-            await txn.insert('equipment', preset.toRow());
-        for (final row in legacy) {
-          final recipe = legacyBrewToRecipeRow(row, equipmentId,
-              coffeeId: idMap[(row['coffee_id'] as num).toInt()]);
-          if (recipe != null) {
-            recipe['uuid'] = uuidFor('recipes', null);
-            await txn.insert('recipes', recipe);
-          }
-        }
       }
     });
     _notify();
