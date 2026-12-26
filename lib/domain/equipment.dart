@@ -248,7 +248,7 @@ class Equipment {
     return e;
   }
 
-  /// Reads `{drink: ml}`. Rows from before v5 (and older backups) hold
+  /// Reads `{drink: ml}`. Rows from before v5 hold
   /// `{drink: {param key: value}}`: only the volume setting's value is kept.
   static Map<String, num> _decodeVolumes(Object? raw, String? volumeKey) {
     if (raw is! String || raw.isEmpty) return {};

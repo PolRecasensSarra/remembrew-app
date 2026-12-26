@@ -11,8 +11,8 @@ import 'db/schema.dart';
 /// Converts one v1 `brew_settings` row (Magnifica-only) into a recipe row
 /// for [equipmentId]. Returns null for rows without a coffee.
 Map<String, Object?>? legacyBrewToRecipeRow(
-    Map<String, Object?> row, int equipmentId, {int? coffeeId}) {
-  final coffee = coffeeId ?? (row['coffee_id'] as num?)?.toInt();
+    Map<String, Object?> row, int equipmentId) {
+  final coffee = (row['coffee_id'] as num?)?.toInt();
   if (coffee == null) return null;
   final drinkName = row['drink_type'] as String?;
   final drink = LegacyDrink.values
@@ -63,8 +63,8 @@ Future<void> keepOnlyDrinkVolumes(DatabaseExecutor db) async {
 /// v5 → v8: farm, altitude, varieties and harvest move from the coffee to
 /// its first origin. Each value fills the origin only where it has none of
 /// its own (altitude as a min–max pair). The process goes to every origin
-/// without one. Coffees without any origin keep them on the coffee. Also run after restoring a backup, so older backups
-/// end up in the same shape. Safe to run more than once.
+/// without one. Coffees without any origin keep them on the coffee.
+/// Safe to run more than once.
 Future<void> moveOriginDetails(DatabaseExecutor db) async {
   const fields = ['producer', 'altitude_min', 'altitude_max', 'varieties', 'harvest'];
   final coffees = await db.rawQuery(
@@ -120,8 +120,8 @@ Future<void> migrateBrewSettingsTable(DatabaseExecutor db, {int grindMax = 13}) 
 
 // ------------------------------------------------------------------- v9 → v10
 
-/// A coffee of an older shape (database v9 or a backup up to version 4) turned
-/// into the v10 shape: its row, its components and its one format.
+/// A coffee of an older shape (database v9) turned into the v10 shape: its row,
+/// its components and its one format.
 class LegacyCoffee {
   LegacyCoffee(this.coffee, this.origins, this.package);
 
@@ -153,8 +153,8 @@ List<String> _oldVarieties(Object? v) {
   return splitVarieties(text);
 }
 
-/// Converts a coffee as v9 (or a backup up to version 4) stored it into the v10
-/// shape. Pure: it only reads the rows it is given.
+/// Converts a coffee as v9 stored it into the v10 shape. Pure: it
+/// only reads the rows it is given.
 ///
 /// - The format takes the coffee's `form` and `barcode`, and the weight of
 ///   the latest purchase that has one.

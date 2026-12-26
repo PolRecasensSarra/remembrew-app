@@ -509,32 +509,6 @@ void main() {
     expect(photos.existsSync() ? photos.listSync() : const [], isEmpty);
   });
 
-  test('version 1 backups (Magnifica settings) import as recipes', () async {
-    final legacy = {
-      'format': 'coffee-beans-log-backup',
-      'version': 1,
-      'coffees': [
-        {
-          'id': 7, 'name': 'Old Bag', 'roaster': 'X', 'form': 'wholeBean',
-          'composition': 'singleOrigin', 'is_favorite': 0, 'is_specialty': 0,
-          'is_decaf': 0, 'created_at': 0, 'updated_at': 0,
-        },
-      ],
-      'brew_settings': [
-        {'coffee_id': 7, 'drink_type': 'coffeeWithMilk', 'temperature': 2,
-         'coffee_amount': 3, 'grind_level': 5, 'volume_ml': 120, 'notes': 'Double'},
-      ],
-    };
-    final n = await BackupService(repo)
-        .restore(Uint8List.fromList(utf8.encode(jsonEncode(legacy))), replace: false);
-    expect(n, 1);
-    final c = (await repo.search(const CoffeeFilter(query: 'old bag'))).single.coffee;
-    final r = (await repo.getDetail(c.id!))!.recipes.single;
-    expect(r.drink, 'Coffee with milk');
-    expect(r.values, {'temperature': 2, 'strength': 3, 'grind': 5, 'volume': 120});
-    expect(r.notes, 'Double');
-  });
-
   Future<int> idOf(String name) async =>
       (await repo.search(CoffeeFilter(query: name))).first.coffee.id!;
 
@@ -826,14 +800,6 @@ void main() {
       expect((await repo.getEquipment(id))!.drinkVolumes, {'Regular': 300});
     });
 
-    test('restoring an old backup keeps only drink volumes', () async {
-      final row = magnificaStartPreset().toRow()
-        ..['id'] = 7
-        ..['defaults_json'] = jsonEncode({'Espresso': {'temperature': 2, 'volume': 45}});
-      await repo.restoreTables({'equipment': [row]}, replace: true);
-      expect((await repo.listEquipment()).single.drinkVolumes, {'Espresso': 45});
-    });
-
     test('photo paths only lists coffees with a photo', () async {
       await repo.saveCoffee(Coffee(name: 'Pic', photoPath: '/photos/a.jpg'));
       expect(await repo.photoPaths(), ['/photos/a.jpg']);
@@ -1051,14 +1017,6 @@ void main() {
       await BackupService(other).restore(bytes, replace: true);
       expect(inOrder(await other.wishlist()), ['Kieni AA']);
       expect(await other.db.query('wishlist'), hasLength(2));
-    });
-
-    test('backups before version 4 restore without a wishlist', () async {
-      final dump = await repo.dumpTables()
-        ..remove('wishlist');
-      final other = await openTestRepo(separate: true);
-      expect(await other.restoreTables(dump, replace: true), 3);
-      expect(await other.wishlist(), isEmpty);
     });
 
     test('rows that point to a coffee not in the backup are skipped', () async {
@@ -1421,114 +1379,51 @@ void main() {
       }
     });
 
-    test('a version 4 copy imports with its formats, varieties as a list and a component '
-        'without country', () async {
-      final v4 = {
-        'format': 'brewari-backup',
-        'version': 4,
-        'coffees': [
-          {
-            'id': 1, 'name': 'Old one', 'roaster': 'R', 'form': 'ground', 'barcode': ' 555 ',
-            'composition': 'singleOrigin', 'created_at': 5, 'updated_at': 6,
-            'photo_base64': base64Encode([1, 2, 3]), 'photo_ext': '.png',
-          },
-          {
-            'id': 2, 'name': 'Loose', 'form': 'wholeBean', 'composition': 'singleOrigin',
-            'process': 'natural', 'varieties': 'Bourbon, Caturra', 'created_at': 5,
-            'updated_at': 6,
-          },
-        ],
-        'coffee_origins': [
-          {'id': 1, 'coffee_id': 1, 'country_code': 'CO', 'varieties': 'SL28 and SL34',
-            'position': 0},
-        ],
-        'purchases': [
-          {'id': 1, 'coffee_id': 1, 'date': 10, 'weight_g': 250},
-          {'id': 2, 'coffee_id': 1, 'date': 20, 'weight_g': 500},
-        ],
-        'equipment': [],
-        'recipes': [],
-      };
-      final docs = Directory.systemTemp.createTempSync('brewari_v4_');
+    test('a photo and a component without country travel with their coffee', () async {
+      final docs = Directory.systemTemp.createTempSync('brewari_photo_');
       final original = PhotoStorage.documentsDirectory;
       PhotoStorage.documentsDirectory = () async => docs;
       addTearDown(() {
         PhotoStorage.documentsDirectory = original;
         docs.deleteSync(recursive: true);
       });
+      final photo = File(p.join(docs.path, 'mine.png'))..writeAsBytesSync([1, 2, 3]);
+      await repo.saveCoffee(Coffee(
+        name: 'Pictured',
+        photoPath: photo.path,
+        packages: [CoffeePackage(form: CoffeeForm.ground, weightG: 500, barcode: '555')],
+        origins: [Origin(process: ProcessMethod.natural, varieties: ['Bourbon', 'Caturra'])],
+      ));
+      final json = await BackupService(repo).buildBackup();
       final other = await openTestRepo(separate: true);
-      expect(
-          await BackupService(other)
-              .restore(Uint8List.fromList(utf8.encode(jsonEncode(v4))), replace: true),
-          2);
-      final old = (await other.search(const CoffeeFilter(query: 'old one'))).single.coffee;
-      expect(isUuidV7(old.uuid), isTrue);
-      expect(old.packages.single.label, 'Ground · 500 g');
-      expect(old.barcodes, ['555']);
-      expect(old.origins.single.varieties, ['SL28', 'SL34']);
-      expect(old.photoPath, isNotNull); // the photo travelled with the coffee
-      expect(File(old.photoPath!).existsSync(), isTrue);
-      expect(old.catalogStatus, CatalogStatus.personal);
-      expect((await other.getDetail(old.id!))!.purchases, hasLength(2));
-      final loose = (await other.search(const CoffeeFilter(query: 'loose'))).single.coffee;
-      expect(loose.origins.single.countryCode, isNull);
-      expect(loose.origins.single.process, ProcessMethod.natural);
-      expect(loose.origins.single.varieties, ['Bourbon', 'Caturra']);
+      await BackupService(other).restore(
+          Uint8List.fromList(utf8.encode(jsonEncode(json))), replace: true);
+      final c = (await other.search(const CoffeeFilter(query: 'pictured'))).single.coffee;
+      expect(c.photoPath, isNot(photo.path));
+      expect(File(c.photoPath!).readAsBytesSync(), [1, 2, 3]);
+      expect(c.packages.single.label, 'Ground · 500 g');
+      expect(c.barcodes, ['555']);
+      expect(c.origins.single.countryCode, isNull);
+      expect(c.origins.single.process, ProcessMethod.natural);
+      expect(c.origins.single.varieties, ['Bourbon', 'Caturra']);
     });
 
-    test('a version 1 copy imports too, with its formats and recipes', () async {
-      final v1 = {
-        'format': 'coffee-beans-log-backup',
-        'version': 1,
-        'coffees': [
-          {'id': 1, 'name': 'Ancient', 'form': 'ground', 'barcode': '77',
-            'composition': 'singleOrigin', 'created_at': 0, 'updated_at': 0},
-        ],
-        'brew_settings': [
-          {'coffee_id': 1, 'drink_type': 'espresso', 'temperature': 3, 'coffee_amount': 2,
-            'grind_level': 9},
-        ],
-      };
-      final other = await openTestRepo(separate: true);
-      await BackupService(other)
-          .restore(Uint8List.fromList(utf8.encode(jsonEncode(v1))), replace: true);
-      final c = (await other.findByBarcode('77')).single;
-      expect(c.packages.single.form, CoffeeForm.ground);
-      expect((await other.getDetail(c.id!))!.recipes, hasLength(1));
-      expect(isUuidV7(
-          (await other.db.query('recipes')).single['uuid'] as String), isTrue);
-    });
-
-    test('copies made under every name of the app import, and new ones say brewari', () async {
-      for (final format in ['brewari-backup', 'remembrew-backup', 'coffee-beans-log-backup']) {
-        final copy = {
-          'format': format,
-          'coffees': [
-            {'id': 1, 'name': 'Kept', 'form': 'ground', 'composition': 'singleOrigin',
-              'created_at': 0, 'updated_at': 0},
-          ],
-        };
-        final other = await openTestRepo(separate: true);
-        await BackupService(other)
-            .restore(Uint8List.fromList(utf8.encode(jsonEncode(copy))), replace: true);
-        expect(await other.search(const CoffeeFilter()), hasLength(1), reason: format);
-        final exported = await BackupService(other).buildBackup(includePhotos: false);
-        expect(exported['format'], 'brewari-backup');
+    test('copies with an old name or an old version are refused and change nothing', () async {
+      for (final change in [
+        {'format': 'remembrew-backup'},
+        {'format': 'coffee-beans-log-backup'},
+        {'version': BackupService.version - 1},
+        {'version': null},
+      ]) {
+        final json = {...await BackupService(repo).buildBackup(includePhotos: false), ...change};
+        await expectLater(
+            BackupService(repo)
+                .restore(Uint8List.fromList(utf8.encode(jsonEncode(json))), replace: true),
+            throwsA(isA<FormatException>()
+                .having((e) => e.message, 'message', 'This is not a Brewari backup.')),
+            reason: '$change');
+        expect(await repo.search(const CoffeeFilter()), hasLength(3));
       }
-    });
-
-    test('a copy with no version counts as old', () async {
-      final noVersion = {
-        'format': 'brewari-backup',
-        'coffees': [
-          {'id': 1, 'name': 'No version', 'form': 'ground', 'barcode': '5',
-            'composition': 'singleOrigin', 'created_at': 0, 'updated_at': 0},
-        ],
-      };
-      final other = await openTestRepo(separate: true);
-      await BackupService(other)
-          .restore(Uint8List.fromList(utf8.encode(jsonEncode(noVersion))), replace: true);
-      expect((await other.findByBarcode('5')).single.form, CoffeeForm.ground);
     });
   });
 }

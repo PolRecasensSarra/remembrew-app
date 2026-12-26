@@ -710,10 +710,10 @@ void main() {
       expect(r.rating, 4);
     });
 
-    test('coffee id can be remapped; missing values are left out', () {
+    test('missing values are left out', () {
       final r = Recipe.fromRow(legacyBrewToRecipeRow(
-          {'coffee_id': 7, 'drink_type': 'long', 'grind_level': 6}, 2, coffeeId: 70)!);
-      expect(r.coffeeId, 70);
+          {'coffee_id': 7, 'drink_type': 'long', 'grind_level': 6}, 2)!);
+      expect(r.coffeeId, 7);
       expect(r.drink, 'Long');
       expect(r.values, {'grind': 6});
     });
