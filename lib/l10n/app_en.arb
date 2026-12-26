@@ -220,7 +220,6 @@
   "signIn": "Sign in",
   "createAnAccount": "Create an account",
   "createYourAccount": "Create your account",
-  "signInTo": "Sign in to Brewari",
   "forgotPassword": "Forgot password?",
   "atLeastCharacters": "At least {n} characters",
   "@atLeastCharacters": {

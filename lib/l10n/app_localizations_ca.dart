@@ -507,9 +507,6 @@ class AppLocalizationsCa extends AppLocalizations {
   String get createYourAccount => 'Crea el teu compte';
 
   @override
-  String get signInTo => 'Inicia la sessió a Brewari';
-
-  @override
   String get forgotPassword => 'Has oblidat la contrasenya?';
 
   @override

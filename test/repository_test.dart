@@ -1499,6 +1499,24 @@ void main() {
           (await other.db.query('recipes')).single['uuid'] as String), isTrue);
     });
 
+    test('copies made under every name of the app import, and new ones say brewari', () async {
+      for (final format in ['brewari-backup', 'remembrew-backup', 'coffee-beans-log-backup']) {
+        final copy = {
+          'format': format,
+          'coffees': [
+            {'id': 1, 'name': 'Kept', 'form': 'ground', 'composition': 'singleOrigin',
+              'created_at': 0, 'updated_at': 0},
+          ],
+        };
+        final other = await openTestRepo(separate: true);
+        await BackupService(other)
+            .restore(Uint8List.fromList(utf8.encode(jsonEncode(copy))), replace: true);
+        expect(await other.search(const CoffeeFilter()), hasLength(1), reason: format);
+        final exported = await BackupService(other).buildBackup(includePhotos: false);
+        expect(exported['format'], 'brewari-backup');
+      }
+    });
+
     test('a copy with no version counts as old', () async {
       final noVersion = {
         'format': 'brewari-backup',

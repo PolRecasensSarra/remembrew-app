@@ -508,9 +508,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get createYourAccount => 'Crea tu cuenta';
 
   @override
-  String get signInTo => 'Inicia sesión en Brewari';
-
-  @override
   String get forgotPassword => '¿Has olvidado la contraseña?';
 
   @override

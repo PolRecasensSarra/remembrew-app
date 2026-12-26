@@ -961,12 +961,6 @@ abstract class AppLocalizations {
   /// **'Create your account'**
   String get createYourAccount;
 
-  /// No description provided for @signInTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to Brewari'**
-  String get signInTo;
-
   /// No description provided for @forgotPassword.
   ///
   /// In en, this message translates to:

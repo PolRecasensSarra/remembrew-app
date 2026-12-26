@@ -73,6 +73,22 @@ void main() {
     expect(obscured(), isTrue);
   });
 
+  testWidgets('the name of the app, with what the screen is for under it', (
+    tester,
+  ) async {
+    await _show(tester, FakeAuthService());
+    final name = find.text('Brewari', findRichText: true);
+    final line = find.byWidgetPredicate(
+      (w) => w is Text && w.style?.height == 1.5 && w.style?.fontSize == 16,
+    );
+    expect(name, findsOneWidget);
+    expect(tester.widget<Text>(line).data, 'Sign in');
+    expect(tester.getTopLeft(line).dy, greaterThan(tester.getBottomLeft(name).dy));
+    await tester.tap(find.textContaining('Create an account'));
+    await tester.pump();
+    expect(tester.widget<Text>(line).data, 'Create your account');
+  });
+
   testWidgets('empty and badly typed fields show errors under the field', (
     tester,
   ) async {
