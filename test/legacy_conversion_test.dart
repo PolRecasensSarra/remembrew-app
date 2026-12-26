@@ -221,7 +221,7 @@ void main() {
       expect(varietiesOf(c.origins.single), isEmpty);
     });
 
-    test('a backup row with little in it still converts', () {
+    test('a row with little in it still converts', () {
       final c = convertV9Coffee({'id': 1, 'name': 'Bare'}, [], []);
       expect(c.package['form'], 'wholeBean');
       expect(c.coffee['composition'], 'singleOrigin');

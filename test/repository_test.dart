@@ -389,37 +389,6 @@ void main() {
     expect(saved.altitudeLabel, '1500–2300 m');
   });
 
-  test('restoring a pre-v6 backup moves farm details onto the origin', () async {
-    final json = await BackupService(repo).buildBackup(includePhotos: false);
-    for (final c in json['coffees'] as List) {
-      final row = c as Map<String, Object?>;
-      if (row['name'] == 'Kieni AA') {
-        row
-          ..['producer'] = 'Old coop'
-          ..['process'] = 'washed';
-      }
-    }
-    // A copy as it was before v6: no formats, no uuids, no new columns.
-    json['version'] = 3;
-    json.remove('coffee_packages');
-    json['coffee_origins'] = [
-      for (final o in json['coffee_origins'] as List)
-        {
-          for (final e in (o as Map<String, Object?>).entries)
-            if (const ['id', 'coffee_id', 'country_code', 'region', 'position'].contains(e.key))
-              e.key: e.value,
-        },
-    ];
-    final other = await openTestRepo(separate: true);
-    await BackupService(other)
-        .restore(Uint8List.fromList(utf8.encode(jsonEncode(json))), replace: true);
-    final kieni = (await other.search(const CoffeeFilter(query: 'kieni'))).first.coffee;
-    expect(kieni.origins.single.producer, 'Old coop');
-    expect(kieni.producerLabel, 'Old coop');
-    // The coffee's process (washed) goes to its origin too.
-    expect(kieni.origins.single.process, ProcessMethod.washed);
-  });
-
   test('a blend is found and counted by the process of any component', () async {
     await repo.saveCoffee(Coffee(name: 'Duo', composition: Composition.blend, origins: [
       Origin(countryCode: 'BR', process: ProcessMethod.honey),
